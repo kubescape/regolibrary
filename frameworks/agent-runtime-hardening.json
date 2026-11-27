@@ -67,6 +67,12 @@
             "patch": {
                 "name": "Agent Substrate Worker Pod resource ceilings"
             }
+        },
+        {
+            "controlID": "C-0327",
+            "patch": {
+                "name": "Kagent MCP server unauthenticated"
+            }
         }
     ]
 }

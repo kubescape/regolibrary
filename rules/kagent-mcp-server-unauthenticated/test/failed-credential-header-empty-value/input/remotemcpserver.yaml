@@ -1,0 +1,11 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: failed-credential-header-empty-value
+  namespace: kagent
+spec:
+  description: d
+  url: https://mcp.example.com/mcp
+  headersFrom:
+  - name: Authorization
+    value: ''

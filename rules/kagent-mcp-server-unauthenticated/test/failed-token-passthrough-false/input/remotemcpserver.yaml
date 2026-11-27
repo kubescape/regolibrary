@@ -1,0 +1,9 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: failed-token-passthrough-false
+  namespace: kagent
+spec:
+  description: d
+  url: https://mcp.example.com/mcp
+  tokenPassthrough: false

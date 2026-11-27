@@ -1,0 +1,25 @@
+{
+    "name": "Kagent MCP server unauthenticated",
+    "attributes": {
+        "controlTypeTags": [
+            "security"
+        ]
+    },
+    "description": "Ensure Kagent RemoteMCPServer resources declare an authentication mechanism, so the MCP tools they expose can't be called by anything that can reach the server.",
+    "remediation": "Add an authentication header to spec.headersFrom with valueFrom pointing at a Secret, or set spec.tokenPassthrough to true, or configure spec.actorJwt. If the server is only reachable through a service mesh that enforces mTLS, record a risk acceptance instead.",
+    "rulesNames": [
+        "kagent-mcp-server-unauthenticated"
+    ],
+    "test": "Check that each RemoteMCPServer has spec.tokenPassthrough set to true, has spec.actorJwt, or has a credential header (Authorization, a name containing api-key or apikey, or a name ending in token) with a value in spec.headersFrom.",
+    "controlID": "C-0327",
+    "baseScore": 8.0,
+    "category": {
+        "name": "Workload"
+    },
+    "scanningScope": {
+        "matches": [
+            "cluster",
+            "file"
+        ]
+    }
+}

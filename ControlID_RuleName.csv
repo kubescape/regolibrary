@@ -248,3 +248,4 @@ C-0319,mount-security-options-v1
 C-0320,component-vulnerabilities-api-server
 C-0321,component-vulnerabilities-kubelet
 C-0322,component-vulnerabilities-container-runtime
+C-0327,kagent-mcp-server-unauthenticated

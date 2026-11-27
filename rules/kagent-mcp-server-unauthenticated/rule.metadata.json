@@ -1,0 +1,27 @@
+{
+  "name": "kagent-mcp-server-unauthenticated",
+  "attributes": {
+    "hostSensorRule": "false",
+    "imageScanRelated": false
+  },
+  "ruleLanguage": "Rego",
+  "match": [
+    {
+      "apiGroups": [
+        "api.kagent.dev"
+      ],
+      "apiVersions": [
+        "v1alpha3"
+      ],
+      "resources": [
+        "RemoteMCPServer"
+      ]
+    }
+  ],
+  "ruleDependencies": [],
+  "configInputs": [],
+  "controlConfigInputs": [],
+  "description": "Fails when a Kagent RemoteMCPServer declares no authentication: no credential header in spec.headersFrom, spec.tokenPassthrough not true, and no spec.actorJwt.",
+  "remediation": "Add an authentication header (Authorization, an API key header or a token header) to spec.headersFrom with valueFrom pointing at a Secret, or set spec.tokenPassthrough to true, or configure spec.actorJwt. If the server is only reachable through a service mesh that enforces mTLS, record a risk acceptance instead.",
+  "ruleQuery": "armo_builtins"
+}

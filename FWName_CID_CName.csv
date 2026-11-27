@@ -307,6 +307,7 @@ AgentRuntimeHardening,C-0314,Agent Sandbox managed network policy
 AgentRuntimeHardening,C-0315,Agent Sandbox strict egress policy
 AgentRuntimeHardening,C-0316,Agent Sandbox claim override restrictions
 AgentRuntimeHardening,C-0317,Agent Substrate Worker Pod resource ceilings
+AgentRuntimeHardening,C-0327,Kagent MCP server unauthenticated
 AllControls,C-0311,Agent Sandbox container resource limits
 AllControls,C-0312,Agent runtime image digest pinning
 AllControls,C-0313,Agent runtime image registries

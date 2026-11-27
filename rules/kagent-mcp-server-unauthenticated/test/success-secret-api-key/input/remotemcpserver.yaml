@@ -1,0 +1,16 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: success-secret-api-key
+  namespace: kagent
+spec:
+  description: d
+  url: https://mcp.example.com/mcp
+  headersFrom:
+  - name: X-Tenant
+    value: acme
+  - name: X-Api-Key
+    valueFrom:
+      type: Secret
+      name: mcp
+      key: token

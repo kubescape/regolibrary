@@ -1,0 +1,14 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: success-configmap-authorization
+  namespace: kagent
+spec:
+  description: d
+  url: https://mcp.example.com/mcp
+  headersFrom:
+  - name: Authorization
+    valueFrom:
+      type: ConfigMap
+      name: mcp
+      key: token

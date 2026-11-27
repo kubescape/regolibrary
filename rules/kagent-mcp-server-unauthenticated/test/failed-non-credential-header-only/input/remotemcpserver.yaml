@@ -1,0 +1,11 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: failed-non-credential-header-only
+  namespace: kagent
+spec:
+  description: d
+  url: https://mcp.example.com/mcp
+  headersFrom:
+  - name: X-Tenant
+    value: acme
