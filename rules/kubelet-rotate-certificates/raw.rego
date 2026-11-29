@@ -11,8 +11,9 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	contains(command, "--rotate-certificates")
-	not contains(command, "--rotate-certificates=true")
+	flags := split(command, " ")
+	i := last_flag_index(flags)
+	not flag_is_true(flags[i])
 
 	external_obj := json.filter(obj, ["apiVersion", "data/cmdLine", "kind", "metadata"])
 
@@ -82,6 +83,18 @@ deny contains msga if {
 			"data": obj.data,
 		}},
 	}
+}
+
+# A repeated flag takes its value from the last occurrence on the command line,
+# the same way pflag parses it.
+last_flag_index(flags) := max({i |
+	some i, arg in flags
+	split(arg, "=")[0] == "--rotate-certificates"
+})
+
+# A bare boolean flag means true, and pflag accepts every true spelling of strconv.ParseBool.
+flag_is_true(flag) if {
+	trim_prefix(flag, "--rotate-certificates") in {"", "=1", "=t", "=T", "=true", "=TRUE", "=True"}
 }
 
 is_kubelet_info(obj) if {
