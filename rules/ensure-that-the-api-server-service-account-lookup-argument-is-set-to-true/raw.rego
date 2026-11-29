@@ -34,18 +34,12 @@ invalid_flag(container) := result if {
 		some i, arg in flags
 		arg == "--"
 	})
-	arguments := [argument_tokens(arg) | some arg in array.slice(flags, 0, end)]
-
-	# Preserve the legacy packed-argument fixture. Order matches first by
-	# argument index and then by token index within that argument.
-	[i, j] := max({[arg_index, token_index] |
-		some arg_index, tokens in arguments
-		arg_index > 0
-		some token_index, token in tokens
-		split(token, "=")[0] == "--service-account-lookup"
+	i := max({index |
+		some index, arg in array.slice(flags, 0, end)
+		index > 0
+		split(arg, "=")[0] == "--service-account-lookup"
 	})
-	tokens := arguments[i]
-	parts := split(tokens[j], "=")
+	parts := split(flags[i], "=")
 	count(parts) == 2
 	# These are the false spellings accepted by strconv.ParseBool.
 	parts[1] in {"0", "f", "F", "false", "False", "FALSE"}
@@ -53,21 +47,9 @@ invalid_flag(container) := result if {
 	path := flag_path(container, i)
 	result := {
 		"failed_paths": [path],
-		"fix_paths": packed_fix(tokens, j, path),
+		"fix_paths": [{"path": path, "value": "--service-account-lookup=true"}],
 	}
 }
-
-# Only split arguments that look like multiple whitespace-separated long flags.
-argument_tokens(arg) := regex.find_n(`\s+|\S+`, arg, -1) if {
-	regex.match(`^--[^\s]+(\s+--[^\s]+)+$`, arg)
-} else := [arg]
-
-packed_fix(tokens, index, path) := [{"path": path, "value": value}] if {
-	count(tokens) > 1
-	before := concat("", array.slice(tokens, 0, index))
-	after := concat("", array.slice(tokens, index + 1, count(tokens)))
-	value := concat("", [before, "--service-account-lookup=true", after])
-} else := []
 
 # Combine command and args so flags are detected regardless of where the
 # distribution places them. kubeadm puts flags in command; RKE2/k3s keep

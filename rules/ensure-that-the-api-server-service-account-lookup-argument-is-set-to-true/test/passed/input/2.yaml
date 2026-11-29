@@ -12,3 +12,4 @@ spec:
         - --service-account-lookup=false
       args:
         - --service-account-lookup
+        - "--allow-privileged=true --service-account-lookup=false"
