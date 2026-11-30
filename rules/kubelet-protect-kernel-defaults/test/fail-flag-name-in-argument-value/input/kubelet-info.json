@@ -1,0 +1,7 @@
+{
+    "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+    "kind": "KubeletInfo",
+    "data": {
+        "cmdLine": "kubelet --root-dir=/var/lib/--protect-kernel-defaults"
+    }
+}
