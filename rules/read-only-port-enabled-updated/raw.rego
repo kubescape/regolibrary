@@ -11,8 +11,9 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	contains(command, "--read-only-port")
-	not contains(command, "--read-only-port=0")
+	flags := command_flags(command)
+	last_flag_index(flags)
+	not port_disabled(flag_value(flags))
 
 	external_obj := json.filter(obj, ["apiVersion", "data/cmdLine", "kind", "metadata"])
 
@@ -30,8 +31,8 @@ deny contains msga if {
 	obj := input[_]
 	is_kubelet_info(obj)
 
-	not contains(obj, "--read-only-port")
 	command := obj.data.cmdLine
+	not last_flag_index(command_flags(command))
 	contains(command, "--config")
 
 	decodedConfigContent := base64.decode(obj.data.configFile.content)
@@ -61,8 +62,8 @@ deny contains msga if {
 	obj := input[_]
 	is_kubelet_info(obj)
 
-	not contains(obj, "--read-only-port")
 	command := obj.data.cmdLine
+	not last_flag_index(command_flags(command))
 	contains(command, "--config")
 
 	not obj.data.configFile.content
@@ -81,6 +82,27 @@ deny contains msga if {
 		}},
 	}
 }
+
+# The command line, split into arguments. Repeated spaces leave no empty ones.
+command_flags(command) := [arg | some arg in split(command, " "); arg != ""]
+
+# A repeated flag takes its value from the last occurrence on the command line,
+# the same way pflag parses it. The command line takes precedence over the
+# config file.
+last_flag_index(flags) := max({i |
+	some i, arg in flags
+	split(arg, "=")[0] == "--read-only-port"
+})
+
+# The value of the last --read-only-port, given as --read-only-port=<port> or
+# --read-only-port <port>.
+flag_value(flags) := value if {
+	flag := flags[last_flag_index(flags)]
+	contains(flag, "=")
+	value := substring(flag, count("--read-only-port="), -1)
+} else := flags[last_flag_index(flags) + 1]
+
+port_disabled(value) if to_number(value) == 0
 
 is_kubelet_info(obj) if {
 	obj.kind == "KubeletInfo"
