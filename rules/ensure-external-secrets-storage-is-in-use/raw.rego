@@ -17,7 +17,7 @@ deny contains msga if {
 
 	# continue if secretProviderClass not found in resource
 	# regal ignore:use-object-keys
-    having_secretProviderClass := {i | volumes[i].csi.volumeAttributes.secretProviderClass}    
+    having_secretProviderClass := {i | volumes[i].csi.driver == "secrets-store.csi.k8s.io"; volumes[i].csi.volumeAttributes.secretProviderClass}
     count(having_secretProviderClass) == 0
 
 	# prepare message data.

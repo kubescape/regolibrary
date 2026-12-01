@@ -1,0 +1,20 @@
+kind: Pod
+apiVersion: v1
+metadata:
+  name: wrong-csi-driver
+spec:
+  containers:
+  - image: k8s.gcr.io/e2e-test-images/busybox:1.29
+    name: busybox
+    imagePullPolicy: IfNotPresent
+    volumeMounts:
+    - name: not-secrets-store
+      mountPath: "/mnt/data"
+      readOnly: true
+  volumes:
+    - name: not-secrets-store
+      csi:
+        driver: other.csi.example.com
+        readOnly: true
+        volumeAttributes:
+          secretProviderClass: "vault-foo"
