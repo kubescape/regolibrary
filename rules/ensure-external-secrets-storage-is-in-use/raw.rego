@@ -22,7 +22,10 @@ deny contains msga if {
 
 	# prepare message data.
 	alert_message := sprintf("%s: %v is not using external secret storage", [resources.kind, resources.metadata.name])
-	fixed_paths := [{"path": sprintf("%s[0].csi.volumeAttributes.secretProviderClass", [concat(".", volumes_path)]), "value": "YOUR_VALUE"}]
+	fixed_paths := [
+		{"path": sprintf("%s[0].csi.driver", [concat(".", volumes_path)]), "value": "secrets-store.csi.k8s.io"},
+		{"path": sprintf("%s[0].csi.volumeAttributes.secretProviderClass", [concat(".", volumes_path)]), "value": "YOUR_VALUE"},
+	]
 
 	msga := {
 		"alertMessage": alert_message,
