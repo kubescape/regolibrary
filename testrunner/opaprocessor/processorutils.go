@@ -83,6 +83,7 @@ func GetInputRawResources(dir string, policyRule *reporthandling.PolicyRule) ([]
 	if err != nil {
 		return nil, err
 	}
+	resources = filterByMatch(policyRule, resources)
 	for _, resp := range resources {
 		if resp == nil {
 			return nil, fmt.Errorf("resource is nil")
