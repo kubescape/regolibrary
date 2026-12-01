@@ -156,10 +156,11 @@ deny contains msga if {
 	}
 }
 
-volume_mounts(name, volume_mounts, str) := [path] if {
+volume_mounts(name, volume_mounts, str) := [path |
+	some j
 	name == volume_mounts[j].name
 	path := sprintf("%s.volumeMounts[%v]", [str, j])
-} else := []
+]
 
 is_runtime_socket_mounting(host_path) if {
 	host_path.path == "/var/run/docker.sock"
