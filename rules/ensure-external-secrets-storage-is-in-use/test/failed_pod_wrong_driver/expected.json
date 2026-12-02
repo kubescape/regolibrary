@@ -1,7 +1,11 @@
 [{
     "alertMessage": "Pod: wrong-csi-driver is not using external secret storage",
     "failedPaths":[],
-    "fixPaths":[{"path":"spec.volumes[0].csi.driver", "value":"secrets-store.csi.k8s.io"}, {"path":"spec.volumes[0].csi.volumeAttributes.secretProviderClass", "value":"YOUR_VALUE"}],
+    "fixPaths": [
+        {"path": "spec.volumes[1].name", "value": "YOUR_VOLUME_NAME"},
+        {"path": "spec.volumes[1].csi.driver", "value": "secrets-store.csi.k8s.io"},
+        {"path": "spec.volumes[1].csi.volumeAttributes.secretProviderClass", "value": "YOUR_VALUE"}
+    ],
     "ruleStatus": "",
     "packagename": "armo_builtins",
     "alertScore": 7,

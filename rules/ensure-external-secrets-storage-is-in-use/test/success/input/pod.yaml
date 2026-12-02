@@ -12,6 +12,9 @@ spec:
       mountPath: "/mnt/secrets-store"
       readOnly: true
   volumes:
+    - name: incomplete
+      csi:
+        driver: secrets-store.csi.k8s.io
     - name: secrets-store-inline
       csi:
         driver: secrets-store.csi.k8s.io
