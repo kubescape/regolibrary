@@ -42,6 +42,6 @@
     ],
     "ruleDependencies": [],
     "description": "Requires exact lowercase SHA-256 image pins on Sandbox, SandboxTemplate and WorkerPool resources.",
-    "remediation": "Use image@sha256:<64 lowercase or uppercase hexadecimal characters>.",
+    "remediation": "Use image@sha256:<64 lowercase hexadecimal characters>.",
     "ruleQuery": "armo_builtins"
 }
