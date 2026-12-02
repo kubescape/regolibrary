@@ -56,6 +56,7 @@ func TestAgentRuntimeFrameworkContract(t *testing.T) {
 		"C-0315": {"agent-sandbox-strict-egress", []string{"SandboxTemplate"}},
 		"C-0316": {"agent-sandbox-claim-overrides", []string{"SandboxTemplate"}},
 		"C-0317": {"worker-pod-resource-ceilings", []string{"WorkerPool"}},
+		"C-0327": {"kagent-mcp-server-unauthenticated", []string{"RemoteMCPServer"}},
 	}
 
 	actualControls := make(map[string]struct{}, len(framework.ActiveControls))
