@@ -89,6 +89,28 @@ deny contains msga if {
 	}
 }
 
+# handles ephemeralContainers for Pod
+deny contains msga if {
+	pod := input[_]
+	pod.kind == "Pod"
+	volume := pod.spec.volumes[i]
+	host_path := volume.hostPath
+	is_runtime_socket_mounting(host_path)
+	path := sprintf("spec.volumes[%v]", [format_int(i, 10)])
+	volumeMounts := pod.spec.ephemeralContainers[j].volumeMounts
+	pathMounts = volume_mounts(volume.name, volumeMounts, sprintf("spec.ephemeralContainers[%v]", [j]))
+	finalPath := array.concat([path], pathMounts)
+	msga := {
+		"alertMessage": sprintf("volume: %v in pod: %v has mounting to Docker internals.", [volume.name, pod.metadata.name]),
+		"packagename": "armo_builtins",
+		"deletePaths": finalPath,
+		"failedPaths": finalPath,
+		"fixPaths": [],
+		"alertScore": 5,
+		"alertObject": {"k8sApiObjects": [pod]},
+	}
+}
+
 # handles initContainers for majority of workload resources
 deny contains msga if {
 	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
@@ -134,10 +156,11 @@ deny contains msga if {
 	}
 }
 
-volume_mounts(name, volume_mounts, str) := [path] if {
+volume_mounts(name, volume_mounts, str) := [path |
+	some j
 	name == volume_mounts[j].name
 	path := sprintf("%s.volumeMounts[%v]", [str, j])
-} else := []
+]
 
 is_runtime_socket_mounting(host_path) if {
 	host_path.path == "/var/run/docker.sock"
