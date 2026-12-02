@@ -17,12 +17,15 @@ deny contains msga if {
 
 	# continue if secretProviderClass not found in resource
 	# regal ignore:use-object-keys
-    having_secretProviderClass := {i | volumes[i].csi.volumeAttributes.secretProviderClass}    
+    having_secretProviderClass := {i | volumes[i].csi.driver == "secrets-store.csi.k8s.io"; volumes[i].csi.volumeAttributes.secretProviderClass}
     count(having_secretProviderClass) == 0
 
 	# prepare message data.
 	alert_message := sprintf("%s: %v is not using external secret storage", [resources.kind, resources.metadata.name])
-	fixed_paths := [{"path": sprintf("%s[0].csi.volumeAttributes.secretProviderClass", [concat(".", volumes_path)]), "value": "YOUR_VALUE"}]
+	fixed_paths := [
+		{"path": sprintf("%s[0].csi.driver", [concat(".", volumes_path)]), "value": "secrets-store.csi.k8s.io"},
+		{"path": sprintf("%s[0].csi.volumeAttributes.secretProviderClass", [concat(".", volumes_path)]), "value": "YOUR_VALUE"},
+	]
 
 	msga := {
 		"alertMessage": alert_message,
