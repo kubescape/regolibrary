@@ -1,13 +1,18 @@
 [
     {
-        "alertMessage": "Please validate that audit-log-maxsize has an appropriate value",
+        "alertMessage": "Audit log max size is 50 MB, which is too small (should be at least 100 MB)",
         "reviewPaths": [
             "spec.containers[0].command[26]"
         ],
         "failedPaths": [
             "spec.containers[0].command[26]"
         ],
-        "fixPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[26]",
+                "value": "--audit-log-maxsize=100"
+            }
+        ],
         "ruleStatus": "",
         "packagename": "armo_builtins",
         "alertScore": 2,

@@ -27,21 +27,23 @@ is_api_server(obj) if {
 	endswith(obj.spec.containers[0].command[0], "kube-apiserver")
 }
 
-# Assume flag set only once
+# pflag keeps the last occurrence of a repeated flag, so that is the value
+# the API server runs with.
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	contains(cmd[i], "--audit-log-maxsize")
+	i := last_flag_index(cmd)
+	value := flag_value(cmd, i)
+	not at_least(value, 100)
 	result = {
-		"alert": "Please validate that audit-log-maxsize has an appropriate value",
+		"alert": sprintf("Audit log max size is %v MB, which is too small (should be at least 100 MB)", [value]),
 		"failed_paths": [flag_path(container, i)],
-		"fix_paths": [],
+		"fix_paths": [value_fix(container, cmd, i)],
 	}
 }
 
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	full_cmd = concat(" ", cmd)
-	not contains(full_cmd, "--audit-log-maxsize")
+	not has_flag(cmd)
 	path = append_path(container, 0)
 	result = {
 		"alert": "Audit log max size not set",
@@ -49,6 +51,36 @@ invalid_flag(container) := result if {
 		"fix_paths": [{"path": path, "value": "--audit-log-maxsize=YOUR_VALUE"}],
 	}
 }
+
+has_flag(cmd) if {
+	some arg in cmd
+	split(arg, "=")[0] == "--audit-log-maxsize"
+}
+
+last_flag_index(cmd) := max({i |
+	some i, arg in cmd
+	split(arg, "=")[0] == "--audit-log-maxsize"
+})
+
+# The value is given as --audit-log-maxsize=<n> or --audit-log-maxsize <n>.
+flag_value(cmd, i) := substring(cmd[i], count("--audit-log-maxsize="), -1) if {
+	contains(cmd[i], "=")
+} else := cmd[i + 1] if {
+	i + 1 < count(cmd)
+} else := ""
+
+at_least(value, minimum) if {
+	regex.match(`^[0-9]+$`, value)
+	to_number(value) >= minimum
+}
+
+# Fix the value where it is written: the flag itself for the = form, the
+# argument after it for the separate form.
+value_fix(container, cmd, i) := {"path": flag_path(container, i), "value": "--audit-log-maxsize=100"} if {
+	contains(cmd[i], "=")
+} else := {"path": flag_path(container, i + 1), "value": "100"} if {
+	i + 1 < count(cmd)
+} else := {"path": flag_path(container, i), "value": "--audit-log-maxsize=100"}
 
 # Combine command and args so flags are detected regardless of where the
 # distribution places them. kubeadm puts flags in command; RKE2/k3s keep

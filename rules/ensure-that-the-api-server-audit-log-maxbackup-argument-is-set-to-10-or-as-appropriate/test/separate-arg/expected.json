@@ -1,0 +1,35 @@
+[
+    {
+        "alertMessage": "Audit log max backup is 5, which is too small (should be at least 10)",
+        "reviewPaths": [
+            "spec.containers[0].args[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].args[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].args[2]",
+                "value": "10"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-separate-arg"
+                    }
+                }
+            ]
+        }
+    }
+]
