@@ -1,0 +1,12 @@
+apiVersion: ate.dev/v1
+kind: WorkerPool
+metadata:
+  name: cpu-milli
+spec:
+  replicas: 1
+  workerImage: gcr.io/team/worker@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  template:
+    resources:
+      limits:
+        cpu: 1500m
+        memory: 256Mi

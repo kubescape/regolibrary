@@ -113,7 +113,12 @@ Notes on the choices:
 ## API scope
 
 The WorkerPool field and resource ceilings were checked against
-[WorkerPoolSpec at a9c1bd3](https://github.com/agent-substrate/substrate/blob/a9c1bd389403af59520e419d3884d447cf40edd2/pkg/api/v1alpha1/workerpool_types.go).
+[WorkerPoolSpec at v1.0.1](https://github.com/agent-substrate/substrate/blob/20778a6dbb01f13024642851bb592bf67c9fec05/api/infra/k8s/ate/v1/workerpool_types.go)
+(`ate.dev/v1`). The rules match WorkerPool at both `ate.dev/v1alpha1` and
+`ate.dev/v1`: Substrate served it only at `v1alpha1` up to v0.6.0 and only at
+`v1` from v1.0.0. `spec.workerImage` and `spec.template.resources` are the same
+in `v1` and in `v1alpha1` from v0.1.0 to v0.6.0 (v0.0.0 used `spec.ateomImage`
+and had no `spec.template.resources`).
 ActorTemplate is an [ATE protobuf resource](https://github.com/agent-substrate/substrate/blob/a9c1bd389403af59520e419d3884d447cf40edd2/pkg/proto/ateapipb/ateapi.proto),
 not a Kubernetes CRD. Its environment variables carry literal name/value pairs,
 not Kubernetes `secretKeyRef` fields. ActorTemplate image, secret-reference,
