@@ -1,0 +1,24 @@
+[
+  {
+    "alertMessage": "RemoteMCPServer 'failed-credential-header-empty-value' declares no authentication for its MCP server",
+    "failedPaths": [],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.headersFrom"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 8,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "RemoteMCPServer",
+          "metadata": {
+            "name": "failed-credential-header-empty-value"
+          }
+        }
+      ]
+    }
+  }
+]

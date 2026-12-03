@@ -1,0 +1,14 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: success-token-header
+  namespace: kagent
+spec:
+  description: d
+  url: https://mcp.example.com/mcp
+  headersFrom:
+  - name: X-Auth-Token
+    valueFrom:
+      type: Secret
+      name: mcp
+      key: token

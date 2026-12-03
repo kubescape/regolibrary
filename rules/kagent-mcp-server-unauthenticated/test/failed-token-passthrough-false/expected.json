@@ -1,0 +1,24 @@
+[
+  {
+    "alertMessage": "RemoteMCPServer 'failed-token-passthrough-false' declares no authentication for its MCP server",
+    "failedPaths": [],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.url"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 8,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "RemoteMCPServer",
+          "metadata": {
+            "name": "failed-token-passthrough-false"
+          }
+        }
+      ]
+    }
+  }
+]

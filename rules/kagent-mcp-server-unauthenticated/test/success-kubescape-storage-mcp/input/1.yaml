@@ -1,0 +1,22 @@
+# Kubescape's own in-cluster MCP endpoint, served by kubescape/storage through
+# kube-apiserver (storage docs/features/mcp-endpoint.md). The agent sends a
+# ServiceAccount token (the Secret holds "Bearer <token>"), so C-0327 passes.
+# Kagent v1.0 cannot trust the cluster CA (kagent-dev/kagent#3662), so this
+# shape also sets disableVerify, which is C-0324's concern, not this rule's.
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: kubescape-storage-mcp
+  namespace: kagent
+spec:
+  description: Kubescape read-only MCP endpoint served through kube-apiserver
+  protocol: STREAMABLE_HTTP
+  url: https://kubernetes.default.svc/apis/spdx.softwarecomposition.kubescape.io/v1beta1/namespaces/kubescape/mcpservers/default/mcp
+  tls:
+    disableVerify: true
+  headersFrom:
+  - name: Authorization
+    valueFrom:
+      type: Secret
+      name: kubescape-mcp-agent-token
+      key: token
