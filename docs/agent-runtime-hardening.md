@@ -1,7 +1,8 @@
 # Agent Runtime Hardening
 
 The framework scans Kubernetes resources that Kubescape can discover: Agent
-Sandbox `Sandbox` and `SandboxTemplate`, and Agent Substrate `WorkerPool`.
+Sandbox `Sandbox` and `SandboxTemplate`, Agent Substrate `WorkerPool`, and
+Kagent `RemoteMCPServer`.
 
 | Control | Evidence |
 | --- | --- |
@@ -14,6 +15,7 @@ Sandbox `Sandbox` and `SandboxTemplate`, and Agent Substrate `WorkerPool`.
 | C-0315 | Opt-in, explicit empty SandboxTemplate egress list |
 | C-0316 | SandboxTemplate claim override policies |
 | C-0317 | WorkerPool `spec.template.resources.limits` ceilings |
+| C-0327 | Kagent RemoteMCPServer authentication: a credential header in `spec.headersFrom`, `spec.tokenPassthrough: true`, or `spec.actorJwt` |
 
 Runtime isolation reuses C-0297 and its `hardenedSandboxRuntimeClasses` input
 (default: `gvisor`); there is no second runtime-class control or allowlist.
@@ -58,6 +60,7 @@ or prevent the prompt-level cause (for example LLM01 prompt injection).
 | C-0315 strict egress policy | LLM02 Sensitive Information Disclosure; LLM06 Excessive Agency (template policy only) | AML.T0025 Exfiltration via Cyber Means; AML.T0086 Exfiltration via AI Agent Tool Invocation (template policy only) | AML.M0032 Segmentation of AI Agent Components (template policy only) |
 | C-0316 claim override restrictions | — | — | — |
 | C-0317 Worker Pod resource ceilings | LLM10 Unbounded Consumption (only for a resource whose maximum is configured) | AML.T0029 Denial of AI Service; AML.T0034.002 Agentic Resource Consumption (local compute only; only for a resource whose maximum is configured) | AML.M0032 Segmentation of AI Agent Components (only for a resource whose maximum is configured) |
+| C-0327 MCP server authentication | LLM06 Excessive Agency (partial: a credential must be declared; whether the server enforces it is not checked) | — | AML.M0028 Enforce Access Controls for AI Agent Tools (caller authentication only, as declared) |
 
 Notes on the choices:
 
@@ -109,6 +112,18 @@ Notes on the choices:
 - **C-0316** stops claims from replacing template environment variables or
   volume claim templates. No OWASP entry or ATLAS technique describes this
   Kubernetes-level override cleanly, so it is left unmapped.
+- **C-0327** checks only what a Kagent `RemoteMCPServer` declares: a non-empty
+  `Authorization`, API key or token header in `spec.headersFrom`,
+  `spec.tokenPassthrough: true`, or `spec.actorJwt`. It does not check that the
+  MCP server rejects calls without that credential, what the credential is
+  allowed to do, or where the header value comes from. AML.M0028 asks the MCP
+  server to authenticate callers and to authorize each request; a declared
+  credential is evidence for caller authentication only. LLM06's complete
+  mediation likewise wants the downstream system to authorize requests, so the
+  OWASP mapping is partial. The technique column is empty: the risk is a
+  direct call to the MCP server that skips the agent, which no ATLAS technique
+  describes, and AML.T0053 covers tools invoked through the agent, which this
+  check does not limit on its own.
 
 ## API scope
 
@@ -119,6 +134,8 @@ The WorkerPool field and resource ceilings were checked against
 `v1` from v1.0.0. `spec.workerImage` and `spec.template.resources` are the same
 in `v1` and in `v1alpha1` from v0.1.0 to v0.6.0 (v0.0.0 used `spec.ateomImage`
 and had no `spec.template.resources`).
+The `RemoteMCPServer` fields were checked against the
+[`api.kagent.dev/v1alpha3` CRD at kagent v1.0.1](https://github.com/kagent-dev/kagent/blob/558e3d761d8ed2b0d23bfef1867a9d1915210121/helm/kagent-crds/templates/api.kagent.dev_remotemcpservers.yaml).
 ActorTemplate is an [ATE protobuf resource](https://github.com/agent-substrate/substrate/blob/a9c1bd389403af59520e419d3884d447cf40edd2/pkg/proto/ateapipb/ateapi.proto),
 not a Kubernetes CRD. Its environment variables carry literal name/value pairs,
 not Kubernetes `secretKeyRef` fields. ActorTemplate image, secret-reference,
@@ -134,8 +151,8 @@ Docker Hub resolution match the corresponding Rego rules.
 
 The focused framework contract check verifies that the published framework
 contains the intended controls, that each control targets file and cluster
-scans, and that its rule matches only the supported Agent Sandbox and Agent
-Substrate resources:
+scans, and that its rule matches only the supported Agent Sandbox, Agent
+Substrate and Kagent resources:
 
 ```shell
 go test ./gitregostore -run TestAgentRuntimeFrameworkContract -count=1
