@@ -33,9 +33,9 @@ is_insecure_port_flag(container, i) := path if {
 	path := flag_path(container, i, j)
 }
 
-# Combine command and args so the flag is found wherever the distribution puts
-# it: kubeadm uses command, RKE2/k3s keep command as ["kube-apiserver"] and pass
-# the flags in args. The comprehension over args is null-safe.
+# Combine command and args so the flag is found in either: a Pod can keep
+# command as ["kube-apiserver"] and pass the flags in args, which come after
+# command. The comprehension over args is null-safe.
 get_flags(container) := array.concat(container.command, [arg | arg := container.args[_]])
 
 # Map an index into the combined command+args list back to its real path.
