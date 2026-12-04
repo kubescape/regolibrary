@@ -64,7 +64,7 @@ deny contains msga if {
 
 # handles majority of workload resources — containers
 deny contains msga if {
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	start_of_path := "spec.template.spec."
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
@@ -84,7 +84,7 @@ deny contains msga if {
 
 # handles majority of workload resources — initContainers
 deny contains msga if {
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	start_of_path := "spec.template.spec."
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
@@ -104,7 +104,7 @@ deny contains msga if {
 
 # handles majority of workload resources — ephemeralContainers
 deny contains msga if {
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	start_of_path := "spec.template.spec."
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
