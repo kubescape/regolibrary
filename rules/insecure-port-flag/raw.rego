@@ -27,10 +27,21 @@ deny contains msga if {
 # line, the one pflag keeps, has a value other than 0. Any port counts, not
 # only ones starting with 1 (8080 was the historical default).
 is_insecure_port_flag(container, i) := path if {
-	j := last_flag_index(container.command)
-	not port_disabled(flag_value(container.command, j))
-	path := sprintf("spec.containers[%v].command[%v]", [format_int(i, 10), format_int(j, 10)])
+	flags := get_flags(container)
+	j := last_flag_index(flags)
+	not port_disabled(flag_value(flags, j))
+	path := flag_path(container, i, j)
 }
+
+# Combine command and args so the flag is found in either: a Pod can keep
+# command as ["kube-apiserver"] and pass the flags in args, which come after
+# command. The comprehension over args is null-safe.
+get_flags(container) := array.concat(container.command, [arg | arg := container.args[_]])
+
+# Map an index into the combined command+args list back to its real path.
+flag_path(container, i, j) := sprintf("spec.containers[%d].command[%d]", [i, j]) if {
+	j < count(container.command)
+} else := sprintf("spec.containers[%d].args[%d]", [i, j - count(container.command)])
 
 last_flag_index(args) := max({j |
 	some j, arg in args
