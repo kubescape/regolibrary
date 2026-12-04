@@ -12,8 +12,9 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	contains(command, "--authorization-mode")
-	contains(command, "--authorization-mode=AlwaysAllow")
+	flags := command_flags(command)
+	last_flag_index(flags)
+	flag_value(flags) == "AlwaysAllow"
 
 	external_obj := json.filter(obj, ["apiVersion", "data/cmdLine", "kind", "metadata"])
 
@@ -35,7 +36,7 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	not contains(command, "--authorization-mode")
+	not last_flag_index(command_flags(command))
 	contains(command, "--config")
 
 	decodedConfigContent := base64.decode(obj.data.configFile.content)
@@ -65,7 +66,7 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	not contains(command, "--authorization-mode")
+	not last_flag_index(command_flags(command))
 	not contains(command, "--config")
 
 	external_obj := json.filter(obj, ["apiVersion", "data/cmdLine", "kind", "metadata"])
@@ -87,7 +88,7 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	not contains(command, "--authorization-mode")
+	not last_flag_index(command_flags(command))
 	contains(command, "--config")
 
 	not obj.data.configFile.content
@@ -107,6 +108,25 @@ deny contains msga if {
 		}},
 	}
 }
+
+# The command line, split into arguments. Repeated spaces leave no empty ones.
+command_flags(command) := [arg | some arg in split(command, " "); arg != ""]
+
+# A repeated flag takes its value from the last occurrence on the command line,
+# the same way pflag parses it. The command line takes precedence over the
+# config file.
+last_flag_index(flags) := max({i |
+	some i, arg in flags
+	split(arg, "=")[0] == "--authorization-mode"
+})
+
+# The value of the last --authorization-mode, given as
+# --authorization-mode=<mode> or --authorization-mode <mode>.
+flag_value(flags) := value if {
+	flag := flags[last_flag_index(flags)]
+	contains(flag, "=")
+	value := substring(flag, count("--authorization-mode="), -1)
+} else := flags[last_flag_index(flags) + 1]
 
 is_kubelet_info(obj) if {
 	obj.kind == "KubeletInfo"
