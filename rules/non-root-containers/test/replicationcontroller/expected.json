@@ -1,0 +1,48 @@
+[{
+    "alertMessage": "container: nginx in ReplicationController: nginx-replicationcontroller may run as root",
+    "reviewPaths": [],
+    "failedPaths": [],
+    "fixPaths": [{
+        "path": "spec.template.spec.containers[0].securityContext.runAsNonRoot",
+        "value": "true"
+    }],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+        "k8sApiObjects": [{
+            "apiVersion": "v1",
+            "kind": "ReplicationController",
+            "metadata": {
+                "labels": {
+                    "app": "nginx"
+                },
+                "name": "nginx-replicationcontroller"
+            }
+        }]
+    }
+},
+{
+    "alertMessage": "container: nginx2 in ReplicationController: nginx-replicationcontroller may run as root",
+    "reviewPaths": [],
+    "failedPaths": [],
+    "fixPaths": [{
+        "path": "spec.template.spec.containers[1].securityContext.runAsGroup",
+        "value": "1000"
+    }],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+        "k8sApiObjects": [{
+            "apiVersion": "v1",
+            "kind": "ReplicationController",
+            "metadata": {
+                "labels": {
+                    "app": "nginx"
+                },
+                "name": "nginx-replicationcontroller"
+            }
+        }]
+    }
+}]

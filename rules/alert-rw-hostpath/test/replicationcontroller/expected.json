@@ -1,0 +1,54 @@
+[
+    {
+        "alertMessage": "ReplicationController: my-replicationcontroller has: test-volume as hostPath volume",
+        "fixPaths": [
+            {
+                "path": "spec.template.spec.containers[0].volumeMounts[0].readOnly",
+                "value": "true"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "ReplicationController",
+                    "metadata": {
+                        "labels": {
+                            "purpose": "demonstrate-command"
+                        },
+                        "name": "my-replicationcontroller"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "ReplicationController: my-replicationcontroller has: test-volume as hostPath volume",
+        "fixPaths": [
+            {
+                "path": "spec.template.spec.containers[0].volumeMounts[1].readOnly",
+                "value": "true"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "ReplicationController",
+                    "metadata": {
+                        "labels": {
+                            "purpose": "demonstrate-command"
+                        },
+                        "name": "my-replicationcontroller"
+                    }
+                }
+            ]
+        }
+    }
+]
