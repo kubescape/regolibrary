@@ -1,0 +1,35 @@
+[
+    {
+        "alertMessage": "Audit log max size is 50 MB, which is too small (should be at least 100 MB)",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "kube-apiserver-separate-fail",
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        }
+                    }
+                }
+            ]
+        },
+        "alertScore": 2,
+        "failedPaths": [
+            "spec.containers[0].command[2]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[2]",
+                "value": "100"
+            }
+        ],
+        "packagename": "armo_builtins",
+        "reviewPaths": [
+            "spec.containers[0].command[2]"
+        ],
+        "ruleStatus": ""
+    }
+]
