@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"testing"
 
@@ -30,8 +31,8 @@ type controlManifest struct {
 }
 
 type agentRuntimeControlContract struct {
-	rule      string
-	resources []string
+	rule    string
+	targets []string
 }
 
 func TestAgentRuntimeFrameworkContract(t *testing.T) {
@@ -46,17 +47,21 @@ func TestAgentRuntimeFrameworkContract(t *testing.T) {
 		reporthandling.ScopeFile,
 	}, framework.ScanningScope.Matches)
 
+	betaSandboxes := []string{"agents.x-k8s.io/v1beta1/Sandbox", "extensions.agents.x-k8s.io/v1beta1/SandboxTemplate"}
+	sandboxes := slices.Concat(betaSandboxes, []string{"agents.x-k8s.io/v1alpha1/Sandbox", "extensions.agents.x-k8s.io/v1alpha1/SandboxTemplate"})
+	templates := []string{"extensions.agents.x-k8s.io/v1alpha1/SandboxTemplate", "extensions.agents.x-k8s.io/v1beta1/SandboxTemplate"}
+	workers := []string{"ate.dev/v1alpha1/WorkerPool", "ate.dev/v1/WorkerPool"}
 	expected := map[string]agentRuntimeControlContract{
-		"C-0297": {"agent-sandbox-hardened-runtime-class", []string{"Sandbox", "SandboxTemplate"}},
-		"C-0309": {"agent-sandbox-service-account-token", []string{"Sandbox", "SandboxTemplate"}},
-		"C-0311": {"agent-sandbox-container-limits", []string{"Sandbox", "SandboxTemplate"}},
-		"C-0312": {"agent-runtime-image-digests", []string{"Sandbox", "SandboxTemplate", "WorkerPool"}},
-		"C-0313": {"agent-runtime-image-registries", []string{"Sandbox", "SandboxTemplate", "WorkerPool"}},
-		"C-0314": {"agent-sandbox-managed-networking", []string{"SandboxTemplate"}},
-		"C-0315": {"agent-sandbox-strict-egress", []string{"SandboxTemplate"}},
-		"C-0316": {"agent-sandbox-claim-overrides", []string{"SandboxTemplate"}},
-		"C-0317": {"worker-pod-resource-ceilings", []string{"WorkerPool"}},
-		"C-0327": {"kagent-mcp-server-unauthenticated", []string{"RemoteMCPServer"}},
+		"C-0297": {"agent-sandbox-hardened-runtime-class", betaSandboxes},
+		"C-0309": {"agent-sandbox-service-account-token", betaSandboxes},
+		"C-0311": {"agent-sandbox-container-limits", sandboxes},
+		"C-0312": {"agent-runtime-image-digests", slices.Concat(sandboxes, workers)},
+		"C-0313": {"agent-runtime-image-registries", slices.Concat(sandboxes, workers)},
+		"C-0314": {"agent-sandbox-managed-networking", templates},
+		"C-0315": {"agent-sandbox-strict-egress", templates},
+		"C-0316": {"agent-sandbox-claim-overrides", templates},
+		"C-0317": {"worker-pod-resource-ceilings", workers},
+		"C-0327": {"kagent-mcp-server-unauthenticated", []string{"api.kagent.dev/v1alpha3/RemoteMCPServer"}},
 	}
 
 	actualControls := make(map[string]struct{}, len(framework.ActiveControls))
@@ -76,11 +81,17 @@ func TestAgentRuntimeFrameworkContract(t *testing.T) {
 			require.Equal(t, []string{want.rule}, control.RulesNames)
 
 			rule := readAgentRuntimeRule(t, want.rule)
-			actualResources := make([]string, 0)
+			var targets []string
 			for _, match := range rule.Match {
-				actualResources = append(actualResources, match.Resources...)
+				for _, group := range match.APIGroups {
+					for _, version := range match.APIVersions {
+						for _, kind := range match.Resources {
+							targets = append(targets, group+"/"+version+"/"+kind)
+						}
+					}
+				}
 			}
-			require.ElementsMatch(t, want.resources, actualResources)
+			require.ElementsMatch(t, want.targets, targets)
 		})
 	}
 }
