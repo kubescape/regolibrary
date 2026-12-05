@@ -5,6 +5,7 @@ import rego.v1
 
 deny contains msga if {
 	resource := input[_]
+	not is_kubernetes_default_resource(resource)
 	result := is_default_namespace(resource.metadata)
 	failed_path := get_failed_path(result)
 	fixed_path := get_fixed_path(result)
@@ -38,3 +39,13 @@ get_failed_path(paths) := [paths[0]] if {
 get_fixed_path(paths) := [paths[1]] if {
 	paths[1] != ""
 } else := []
+
+# The kube-root-ca.crt ConfigMap is published to every namespace, default
+# included, by the root-ca-cert-publisher controller in kube-controller-manager,
+# which recreates it if it is deleted, so it cannot be moved out of the default
+# namespace. It is matched by its exact name.
+is_kubernetes_default_resource(resource) if {
+	resource.kind == "ConfigMap"
+	resource.metadata.name == "kube-root-ca.crt"
+	resource.metadata.namespace == "default"
+}
