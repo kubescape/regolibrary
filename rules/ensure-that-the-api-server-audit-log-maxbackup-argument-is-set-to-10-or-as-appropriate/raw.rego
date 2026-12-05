@@ -35,7 +35,7 @@ invalid_flag(container) := result if {
 	value := flag_value(cmd, i)
 	not at_least(value, 10)
 	result = {
-		"alert": sprintf("Audit log max backup is %v, which is too small (should be at least 10)", [value]),
+		"alert": too_small_alert(value),
 		"failed_paths": [flag_path(container, i)],
 		"fix_paths": [value_fix(container, cmd, i)],
 	}
@@ -69,9 +69,40 @@ flag_value(cmd, i) := substring(cmd[i], count("--audit-log-maxbackup="), -1) if 
 	i + 1 < count(cmd)
 } else := ""
 
-at_least(value, minimum) if {
-	regex.match(`^[0-9]+$`, value)
-	to_number(value) >= minimum
+at_least(value, minimum) if parse_int(value) >= minimum
+
+too_small_alert(value) := sprintf("Audit log max backup is %v, which is too small (should be at least 10)", [n]) if {
+	n := parse_int(value)
+} else := "Audit log max backup has no valid value (should be at least 10)"
+
+# kube-apiserver reads the value with pflag, which calls
+# strconv.ParseInt(value, 0, 64): 0x is hex, 0b binary, 0o or a leading 0
+# octal, and _ can separate digits. So 010 is 8, not 10.
+parse_int(value) := sign(value) * digits_value(base, digits) if {
+	regex.match(`^[+-]?(0[xX](_?[0-9a-fA-F])+|0[bB](_?[01])+|0[oO](_?[0-7])+|0(_?[0-7])*|[1-9](_?[0-9])*)$`, value)
+	[base, digits] := split_base(lower(replace(trim_left(value, "+-"), "_", "")))
+}
+
+sign(value) := -1 if {
+	startswith(value, "-")
+} else := 1
+
+split_base(s) := [16, substring(s, 2, -1)] if {
+	startswith(s, "0x")
+} else := [2, substring(s, 2, -1)] if {
+	startswith(s, "0b")
+} else := [8, substring(s, 2, -1)] if {
+	startswith(s, "0o")
+} else := [8, s] if {
+	startswith(s, "0")
+} else := [10, s]
+
+# Each digit times base to the power of the number of digits after it.
+digits_value(base, digits) := sum([v |
+	some i, d in chars
+	v := indexof("0123456789abcdef", d) * product([base | some _ in array.slice(chars, i + 1, count(chars))])
+]) if {
+	chars := split(digits, "")
 }
 
 # Fix the value where it is written: the flag itself for the = form, the
