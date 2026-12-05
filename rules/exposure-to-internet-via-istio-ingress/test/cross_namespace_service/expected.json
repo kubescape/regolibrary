@@ -1,0 +1,158 @@
+[
+   {
+      "alertMessage": "workload 'nginx' is exposed through virtualservice 'nginx'",
+      "failedPaths": [],
+      "reviewPaths": null,
+      "deletePaths": null,
+      "fixPaths": [],
+      "ruleStatus": "",
+      "packagename": "armo_builtins",
+      "alertScore": 7,
+      "alertObject": {
+         "k8sApiObjects": [
+            {
+               "apiVersion": "apps/v1",
+               "kind": "Deployment",
+               "metadata": {
+                  "labels": {
+                     "app": "nginx"
+                  },
+                  "name": "nginx"
+               }
+            }
+         ]
+      },
+      "relatedObjects": [
+         {
+            "object": {
+               "apiVersion": "networking.istio.io/v1beta1",
+               "kind": "VirtualService",
+               "metadata": {
+                  "name": "nginx",
+                  "namespace": "ns-a"
+               },
+               "spec": {
+                  "gateways": [
+                     "nginx-gateway"
+                  ],
+                  "hosts": [
+                     "*"
+                  ],
+                  "http": [
+                     {
+                        "route": [
+                           {
+                              "destination": {
+                                 "host": "nginx.ns-b",
+                                 "port": {
+                                    "number": 80
+                                 }
+                              }
+                           }
+                        ]
+                     }
+                  ]
+               }
+            },
+            "failedPaths": [
+               "spec.http[0].route[0].destination.host"
+            ],
+            "reviewPaths": [
+               "spec.http[0].route[0].destination.host"
+            ],
+            "deletePaths": null,
+            "fixPaths": null
+         },
+         {
+            "object": {
+               "apiVersion": "v1",
+               "kind": "Service",
+               "metadata": {
+                  "labels": {
+                     "app": "istio-ingressgateway",
+                     "istio": "ingressgateway"
+                  },
+                  "name": "istio-ingressgateway",
+                  "namespace": "istio-system"
+               },
+               "spec": {
+                  "ports": [
+                     {
+                        "name": "http2",
+                        "port": 80,
+                        "protocol": "TCP",
+                        "targetPort": 8080
+                     }
+                  ],
+                  "selector": {
+                     "app": "istio-ingressgateway",
+                     "istio": "ingressgateway"
+                  },
+                  "type": "LoadBalancer"
+               }
+            },
+            "failedPaths": null,
+            "reviewPaths": null,
+            "deletePaths": null,
+            "fixPaths": null
+         },
+         {
+            "object": {
+               "apiVersion": "networking.istio.io/v1beta1",
+               "kind": "Gateway",
+               "metadata": {
+                  "name": "nginx-gateway",
+                  "namespace": "ns-a"
+               },
+               "spec": {
+                  "selector": {
+                     "istio": "ingressgateway"
+                  },
+                  "servers": [
+                     {
+                        "hosts": [
+                           "*"
+                        ],
+                        "port": {
+                           "name": "http",
+                           "number": 80,
+                           "protocol": "HTTP"
+                        }
+                     }
+                  ]
+               }
+            },
+            "failedPaths": null,
+            "reviewPaths": null,
+            "deletePaths": null,
+            "fixPaths": null
+         },
+         {
+            "object": {
+               "apiVersion": "v1",
+               "kind": "Service",
+               "metadata": {
+                  "name": "nginx",
+                  "namespace": "ns-b"
+               },
+               "spec": {
+                  "ports": [
+                     {
+                        "port": 80,
+                        "protocol": "TCP",
+                        "targetPort": 80
+                     }
+                  ],
+                  "selector": {
+                     "app": "nginx"
+                  }
+               }
+            },
+            "failedPaths": null,
+            "reviewPaths": null,
+            "deletePaths": null,
+            "fixPaths": null
+         }
+      ]
+   }
+]

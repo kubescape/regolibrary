@@ -54,10 +54,10 @@
                }
             },
             "failedPaths": [
-               "spec.http[0].routes[0].destination.host"
+               "spec.http[0].route[0].destination.host"
             ],
             "reviewPaths": [
-               "spec.http[0].routes[0].destination.host"
+               "spec.http[0].route[0].destination.host"
             ],
             "deletePaths": null,
             "fixPaths": null

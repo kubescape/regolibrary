@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: my-cronjob
+spec:
+  schedule: "*/5 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: my-cronjob
+        spec:
+          containers:
+          - name: my-cronjob
+            image: busybox
+          restartPolicy: OnFailure
