@@ -43,10 +43,20 @@
                         "route": [
                            {
                               "destination": {
-                                 "host": "nginx.ns-b",
+                                 "host": "nginx.ns-b.svc.cluster.local",
                                  "port": {
                                     "number": 80
                                  }
+                              }
+                           },
+                           {
+                              "destination": {
+                                 "host": "nginx.ns-b"
+                              }
+                           },
+                           {
+                              "destination": {
+                                 "host": "nginx.ns-b.example.com"
                               }
                            }
                         ]

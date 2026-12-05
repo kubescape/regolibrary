@@ -59,5 +59,13 @@
   ],
   "description": "fails if the running workload is bound to a Service that is exposed to the Internet through Istio Gateway.",
   "remediation": "",
+  "configInputs": ["settings.postureControlInputs.clusterDomain"],
+  "controlConfigInputs": [
+    {
+      "name": "clusterDomain",
+      "path": "settings.postureControlInputs.clusterDomain",
+      "description": "Kubernetes service DNS domain used by the Istio registry. Defaults to cluster.local."
+    }
+  ],
   "ruleQuery": "armo_builtins"
 }
