@@ -7,7 +7,12 @@
         "failedPaths": [
             "spec.containers[0].args[1]"
         ],
-        "fixPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].args[1]",
+                "value": "--service-account-lookup=true"
+            }
+        ],
         "ruleStatus": "",
         "packagename": "armo_builtins",
         "alertScore": 2,

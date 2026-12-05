@@ -2,15 +2,15 @@
     {
         "alertMessage": "anonymous requests is enabled",
         "reviewPaths": [
-            "spec.containers[0].command[2]"
+            "spec.containers[0].command[4]"
         ],
         "failedPaths": [
-            "spec.containers[0].command[2]"
+            "spec.containers[0].command[4]"
         ],
         "fixPaths": [
             {
-                "path": "spec.containers[0].command[2]",
-                "value": "--allow-privileged=true --service-account-lookup=true"
+                "path": "spec.containers[0].command[4]",
+                "value": "--service-account-lookup=true"
             }
         ],
         "ruleStatus": "",
@@ -40,7 +40,12 @@
         "failedPaths": [
             "spec.containers[0].command[2]"
         ],
-        "fixPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[2]",
+                "value": "--service-account-lookup=true"
+            }
+        ],
         "ruleStatus": "",
         "packagename": "armo_builtins",
         "alertScore": 2,
