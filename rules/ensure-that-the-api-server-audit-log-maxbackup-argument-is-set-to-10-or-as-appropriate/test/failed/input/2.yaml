@@ -52,7 +52,7 @@ spec:
     - "--tls-cert-file=/var/lib/minikube/certs/apiserver.crt"
     - "--tls-private-key-file=/var/lib/minikube/certs/apiserver.key --token-auth-file=<file>"
     - "--anonymous-auth=true"
-    - "--audit-log-maxbackup=10"
+    - "--audit-log-maxbackup=5"
     image: k8s.gcr.io/kube-apiserver:v1.24.1
     imagePullPolicy: IfNotPresent
     livenessProbe:

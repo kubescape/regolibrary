@@ -33,14 +33,19 @@
         }
     },
     {
-        "alertMessage": "Please validate that the audit log max backup is set to an appropriate value",
+        "alertMessage": "Audit log max backup is 5, which is too small (should be at least 10)",
         "reviewPaths": [
             "spec.containers[0].command[27]"
         ],
         "failedPaths": [
             "spec.containers[0].command[27]"
         ],
-        "fixPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[27]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
         "ruleStatus": "",
         "packagename": "armo_builtins",
         "alertScore": 2,
