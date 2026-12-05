@@ -1,6 +1,6 @@
 {
     "name": "AgentRuntimeHardening",
-    "description": "Evidence-based posture checks for Agent Sandbox and Agent Substrate custom resources.",
+    "description": "Evidence-based posture checks for Agent Sandbox, Agent Substrate, and Kagent RemoteMCPServer custom resources.",
     "attributes": {
         "builtin": true
     },
