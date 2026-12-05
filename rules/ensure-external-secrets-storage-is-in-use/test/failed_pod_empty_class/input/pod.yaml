@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty-provider-class
+spec:
+  containers:
+    - name: app
+      image: busybox
+  volumes:
+    - name: scratch
+      emptyDir: {}
+    - name: secrets
+      csi:
+        driver: secrets-store.csi.k8s.io
+        volumeAttributes:
+          secretProviderClass: ""
+    - name: other-secrets
+      csi:
+        driver: secrets-store.csi.k8s.io
