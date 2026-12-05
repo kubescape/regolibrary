@@ -68,6 +68,6 @@ deny contains msga if {
 }
 
 is_host_port(container, i, start_of_path, container_type) := path if {
-	path = [sprintf("%v%v[%v].ports[%v].hostPort", [start_of_path, container_type, format_int(i, 10), format_int(j, 10)]) | port = container.ports[j]; port.hostPort]
+	path = [sprintf("%v%v[%v].ports[%v].hostPort", [start_of_path, container_type, format_int(i, 10), format_int(j, 10)]) | port = container.ports[j]; port.hostPort > 0]
 	count(path) > 0
 }
