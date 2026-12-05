@@ -112,11 +112,16 @@ Notes on the choices:
 - **C-0316** stops claims from replacing template environment variables or
   volume claim templates. No OWASP entry or ATLAS technique describes this
   Kubernetes-level override cleanly, so it is left unmapped.
-- **C-0327** checks only what a Kagent `RemoteMCPServer` declares: a non-empty
-  `Authorization`, API key or token header in `spec.headersFrom`,
-  `spec.tokenPassthrough: true`, or `spec.actorJwt`. It does not check that the
-  MCP server rejects calls without that credential, what the credential is
-  allowed to do, or where the header value comes from. AML.M0028 asks the MCP
+- **C-0327** checks only what a Kagent `RemoteMCPServer` declares:
+  `spec.tokenPassthrough: true`, `spec.actorJwt`, or a credential header in
+  `spec.headersFrom`. A header counts when its name, ignoring case, is
+  `Authorization`, contains `api-key` or `apikey`, or ends in `token`, and it
+  has a non-empty literal `value` or any `valueFrom` reference. The match is on
+  the name only, so a header such as `X-Apikey-Debug` also counts, and a
+  `valueFrom` reference is not resolved, so a missing or empty Secret or
+  ConfigMap key still passes. It does not check that the MCP server rejects
+  calls without that credential, what the credential is allowed to do, or
+  where the header value comes from. AML.M0028 asks the MCP
   server to authenticate callers and to authorize each request; a declared
   credential is evidence for caller authentication only. LLM06's complete
   mediation likewise wants the downstream system to authorize requests, so the
