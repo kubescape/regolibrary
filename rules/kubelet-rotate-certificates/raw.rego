@@ -34,7 +34,7 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	not contains(command, "--rotate-certificates")
+	not last_flag_index(split(command, " "))
 	contains(command, "--config")
 
 	decodedConfigContent := base64.decode(obj.data.configFile.content)
@@ -64,7 +64,7 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	not contains(command, "--rotate-certificates")
+	not last_flag_index(split(command, " "))
 	contains(command, "--config")
 
 	not obj.data.configFile.content
