@@ -9,6 +9,7 @@
     "settings": {
         "postureControlInputs": {
             "imageRepositoryAllowList": [],
+            "clusterDomain": ["cluster.local"],
             "agentSandboxEgressMode": ["managed"],
             "imageDigestExemptRepositories": [],
             "floatingImageTags": [],
