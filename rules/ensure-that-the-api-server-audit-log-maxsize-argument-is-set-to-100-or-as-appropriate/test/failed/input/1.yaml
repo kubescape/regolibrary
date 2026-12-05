@@ -51,7 +51,7 @@ spec:
     - "--service-cluster-ip-range=10.96.0.0/12"
     - "--tls-cert-file=/var/lib/minikube/certs/apiserver.crt"
     - "--tls-private-key-file=/var/lib/minikube/certs/apiserver.key"
-    - "--audit-log-maxsize=100"
+    - "--audit-log-maxsize=50"
     image: k8s.gcr.io/kube-apiserver:v1.24.1
     imagePullPolicy: IfNotPresent
     livenessProbe:
