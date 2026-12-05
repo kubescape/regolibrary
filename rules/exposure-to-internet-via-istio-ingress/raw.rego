@@ -55,7 +55,7 @@ deny contains msga if {
 
 	# print("Found the workload that the service is connected to", wl)
 
-	failedPaths := [sprintf("spec.http[%d].routes[%d].destination.host", [i, j])]
+	failedPaths := [sprintf("spec.http[%d].route[%d].destination.host", [i, j])]
 
 	# print("Found the failed paths", failedPaths)
 
@@ -161,22 +161,22 @@ wl_connected_to_service(wl, svc) if {
 svc_connected_to_virtualservice(svc, virtualservice) := result if {
 	host := virtualservice.spec.http[i].route[j].destination.host
 	svc.metadata.name == host
-	result := [sprintf("spec.http[%d].routes[%d].destination.host", [i, j])]
+	result := [sprintf("spec.http[%d].route[%d].destination.host", [i, j])]
 }
 
 get_fqsn(ns, dest_host) := fqsn if {
 	# verify that this name is without the namespace
-	count(split(".", dest_host)) == 1
+	count(split(dest_host, ".")) == 1
 	fqsn := sprintf("%v.%v.svc.cluster.local", [dest_host, ns])
 }
 
 get_fqsn(ns, dest_host) := fqsn if {
-	count(split(".", dest_host)) == 2
+	count(split(dest_host, ".")) == 2
 	fqsn := sprintf("%v.svc.cluster.local", [dest_host])
 }
 
 get_fqsn(ns, dest_host) := dest_host if {
-	count(split(".", dest_host)) == 4
+	count(split(dest_host, ".")) >= 3
 }
 
 # get_volume - get resource spec paths for {"Deployment","ReplicaSet","DaemonSet","StatefulSet","Job"}
@@ -195,5 +195,5 @@ get_pod_spec(resources) := result if {
 # get_volume - get resource spec paths for "CronJob"
 get_pod_spec(resources) := result if {
 	resources.kind == "CronJob"
-	result = {"spec": resources.spec.jobTemplate.spec.template.spec, "start_of_path": "spec.jobTemplate.spec.template.spec."}
+	result = {"spec": resources.spec.jobTemplate.spec.template, "start_of_path": "spec.jobTemplate.spec.template."}
 }
