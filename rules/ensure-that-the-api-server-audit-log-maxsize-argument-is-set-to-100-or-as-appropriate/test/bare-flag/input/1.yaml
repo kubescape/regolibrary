@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    component: kube-apiserver
+    tier: control-plane
+  name: kube-apiserver-bare-flag-option
+  namespace: kube-system
+spec:
+  containers:
+    - command:
+        - kube-apiserver
+        - --advertise-address=10.0.4.1
+        - --audit-log-maxsize
+        - --audit-log-maxage=30
+      image: registry.k8s.io/kube-apiserver:v1.32.11
+      name: kube-apiserver
+  hostNetwork: true
+  nodeName: control-plane

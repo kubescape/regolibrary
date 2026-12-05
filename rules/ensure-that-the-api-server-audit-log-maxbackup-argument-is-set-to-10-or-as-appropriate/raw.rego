@@ -105,13 +105,21 @@ digits_value(base, digits) := sum([v |
 	chars := split(digits, "")
 }
 
-# Fix the value where it is written: the flag itself for the = form, the
-# argument after it for the separate form.
-value_fix(container, cmd, i) := {"path": flag_path(container, i), "value": "--audit-log-maxbackup=10"} if {
-	contains(cmd[i], "=")
-} else := {"path": flag_path(container, i + 1), "value": "10"} if {
+# Fix the value where it is written: the argument after the flag for the
+# separate form, otherwise the flag itself. A bare flag followed by another
+# option has no value, so the fix rewrites the flag and keeps the option.
+value_fix(container, cmd, i) := {"path": flag_path(container, i + 1), "value": "10"} if {
+	not contains(cmd[i], "=")
 	i + 1 < count(cmd)
+	not is_option(cmd[i + 1])
 } else := {"path": flag_path(container, i), "value": "--audit-log-maxbackup=10"}
+
+# An argument starting with - is another option, unless it is a negative
+# number, which pflag reads as the value.
+is_option(arg) if {
+	startswith(arg, "-")
+	not parse_int(arg)
+}
 
 # Combine command and args so flags are detected regardless of where the
 # distribution places them. kubeadm puts flags in command; RKE2/k3s keep
