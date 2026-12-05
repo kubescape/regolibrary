@@ -35,13 +35,17 @@ is_insecure_port_flag(container, i) := path if {
 
 # Combine command and args so the flag is found in either: a Pod can keep
 # command as ["kube-apiserver"] and pass the flags in args, which come after
-# command. The comprehension over args is null-safe.
-get_flags(container) := array.concat(container.command, [arg | arg := container.args[_]])
+# command. The comprehensions are null-safe.
+get_flags(container) := array.concat(container_command(container), [arg | arg := container.args[_]])
+
+# A container without command runs the image's entrypoint with its args, so an
+# omitted command counts as an empty one.
+container_command(container) := [arg | arg := container.command[_]]
 
 # Map an index into the combined command+args list back to its real path.
 flag_path(container, i, j) := sprintf("spec.containers[%d].command[%d]", [i, j]) if {
-	j < count(container.command)
-} else := sprintf("spec.containers[%d].args[%d]", [i, j - count(container.command)])
+	j < count(container_command(container))
+} else := sprintf("spec.containers[%d].args[%d]", [i, j - count(container_command(container))])
 
 last_flag_index(args) := max({j |
 	some j, arg in args
