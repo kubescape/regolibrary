@@ -14,7 +14,10 @@ spec:
         host: nginx.ns-b.svc.cluster.local
         port:
           number: 80
+      weight: 34
     - destination:
         host: nginx.ns-b
+      weight: 33
     - destination:
         host: nginx.ns-b.example.com
+      weight: 33
