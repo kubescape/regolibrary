@@ -42,11 +42,24 @@
                      {
                         "route": [
                            {
+                              "weight": 34,
                               "destination": {
-                                 "host": "nginx.ns-b",
+                                 "host": "nginx.ns-b.svc.cluster.local",
                                  "port": {
                                     "number": 80
                                  }
+                              }
+                           },
+                           {
+                              "weight": 33,
+                              "destination": {
+                                 "host": "nginx.ns-b"
+                              }
+                           },
+                           {
+                              "weight": 33,
+                              "destination": {
+                                 "host": "nginx.ns-b.example.com"
                               }
                            }
                         ]

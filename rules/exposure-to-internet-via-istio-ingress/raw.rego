@@ -34,15 +34,8 @@ deny contains msga if {
 	# First, find the service that the VirtualService is connected to
 	connected_service := input[_]
 	connected_service.kind == "Service"
-	fqsn := get_fqsn(get_namespace(virtualservice), virtualservice.spec.http[i].route[j].destination.host)
-	target_ns := split(fqsn, ".")[1]
-
-	# Check if the service is in the same namespace as the VirtualService
-	get_namespace(connected_service) == target_ns
-
-    target_name := split(fqsn, ".")[0]
-	# Check if the service is the target of the VirtualService
-	connected_service.metadata.name == target_name
+	host := virtualservice.spec.http[i].route[j].destination.host
+	get_fqsn(vs_ns, host) == service_hostname(get_namespace(connected_service), connected_service.metadata.name)
 
 	# print("Found the service that the virtualservice is connected to", connected_service)
 
@@ -164,20 +157,16 @@ svc_connected_to_virtualservice(svc, virtualservice) := result if {
 	result := [sprintf("spec.http[%d].route[%d].destination.host", [i, j])]
 }
 
-get_fqsn(ns, dest_host) := fqsn if {
-	# verify that this name is without the namespace
-	count(split(dest_host, ".")) == 1
-	fqsn := sprintf("%v.%v.svc.cluster.local", [dest_host, ns])
-}
+service_hostname(ns, name) := sprintf("%s.%s.svc.%s", [name, ns, domain]) if {
+	domain := data.postureControlInputs.clusterDomain[0]
+	is_string(domain)
+	domain != ""
+} else := sprintf("%s.%s.svc.cluster.local", [name, ns])
 
-get_fqsn(ns, dest_host) := fqsn if {
-	count(split(dest_host, ".")) == 2
-	fqsn := sprintf("%v.svc.cluster.local", [dest_host])
-}
-
-get_fqsn(ns, dest_host) := dest_host if {
-	count(split(dest_host, ".")) >= 3
-}
+# Istio expands short names in the VirtualService namespace and leaves dotted hosts as given.
+get_fqsn(ns, host) := service_hostname(ns, host) if {
+	not contains(host, ".")
+} else := host
 
 # get_volume - get resource spec paths for {"Deployment","ReplicaSet","DaemonSet","StatefulSet","Job"}
 get_pod_spec(resources) := result if {

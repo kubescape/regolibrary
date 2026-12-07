@@ -108,7 +108,7 @@ def copy_rules(regolibrary_path, dst) -> None:
     :param dst: path to the destination directory
     """
     shutil.copytree(path.join(regolibrary_path, RULES_DIR),
-                    path.join(dst, RULES_DIR))
+                    path.join(dst, RULES_DIR), ignore=shutil.ignore_patterns('*_test.rego'))
 
 
 def copy_modules(regolibrary_path, dst) -> None:
