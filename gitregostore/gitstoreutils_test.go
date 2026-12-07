@@ -791,9 +791,9 @@ func TestFetchTrustedRootWithReadOnlyHome(t *testing.T) {
 		trustedRootCache.mu.Unlock()
 	}()
 
-	home, err := os.MkdirTemp("", "sigstore-readonly-home-*")
-	if err != nil {
-		t.Fatalf("failed to create temporary HOME: %v", err)
+	home, mkdirErr := os.MkdirTemp("", "sigstore-readonly-home-*")
+	if mkdirErr != nil {
+		t.Fatalf("failed to create temporary HOME: %v", mkdirErr)
 	}
 
 	defer func() {
@@ -826,7 +826,7 @@ func TestFetchTrustedRootWithReadOnlyHome(t *testing.T) {
 		return &root.LiveTrustedRoot{TrustedRoot: &root.TrustedRoot{}}, nil
 	}
 
-	_, err = fetchTrustedRoot(context.Background(), DefaultRequestTimeout)
+	_, err := fetchTrustedRoot(context.Background(), DefaultRequestTimeout)
 	if err != nil {
 		t.Fatalf("expected trusted-root fetch to succeed with read-only HOME: %v", err)
 	}
@@ -895,25 +895,25 @@ func TestVerifyChecksumManifestSignatureJSONBundle(t *testing.T) {
 	for _, entry := range tlogEntries {
 		protoEntry := entry.TransparencyLogEntry()
 
-		inclusionProof, err := virtualSigstore.GetInclusionProof(
+		inclusionProof, entryErr := virtualSigstore.GetInclusionProof(
 			protoEntry.CanonicalizedBody,
 		)
-		if err != nil {
-			t.Fatalf("failed to generate inclusion proof: %v", err)
+		if entryErr != nil {
+			t.Fatalf("failed to generate inclusion proof: %v", entryErr)
 		}
 
 		hashes := make([][]byte, 0, len(inclusionProof.Hashes))
 		for _, hash := range inclusionProof.Hashes {
-			decodedHash, err := hex.DecodeString(hash)
-			if err != nil {
-				t.Fatalf("failed to decode inclusion proof hash: %v", err)
+			decodedHash, decodeErr := hex.DecodeString(hash)
+			if decodeErr != nil {
+				t.Fatalf("failed to decode inclusion proof hash: %v", decodeErr)
 			}
 			hashes = append(hashes, decodedHash)
 		}
 
-		rootHash, err := hex.DecodeString(*inclusionProof.RootHash)
-		if err != nil {
-			t.Fatalf("failed to decode inclusion proof root hash: %v", err)
+		rootHash, entryErr := hex.DecodeString(*inclusionProof.RootHash)
+		if entryErr != nil {
+			t.Fatalf("failed to decode inclusion proof root hash: %v", entryErr)
 		}
 
 		protoEntry.KindVersion = &rekorpb.KindVersion{
@@ -921,7 +921,7 @@ func TestVerifyChecksumManifestSignatureJSONBundle(t *testing.T) {
 			Version: "0.0.1",
 		}
 
-		signedEntryTimestamp, err := virtualSigstore.RekorSignPayload(
+		signedEntryTimestamp, entryErr := virtualSigstore.RekorSignPayload(
 			tlog.RekorPayload{
 				Body:           protoEntry.CanonicalizedBody,
 				IntegratedTime: protoEntry.IntegratedTime,
@@ -929,8 +929,8 @@ func TestVerifyChecksumManifestSignatureJSONBundle(t *testing.T) {
 				LogID:          rekorLogID,
 			},
 		)
-		if err != nil {
-			t.Fatalf("failed to generate Rekor signed entry timestamp: %v", err)
+		if entryErr != nil {
+			t.Fatalf("failed to generate Rekor signed entry timestamp: %v", entryErr)
 		}
 
 		protoEntry.InclusionPromise = &rekorpb.InclusionPromise{
