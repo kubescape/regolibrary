@@ -1,0 +1,134 @@
+[
+    {
+        "alertMessage": "Audit log max size is 99 MB, which is too small (should be at least 100 MB)",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxsize=100"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-07-hex-below-threshold"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max size is 99 MB, which is too small (should be at least 100 MB)",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxsize=100"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-08-binary-below-threshold"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max size is 99 MB, which is too small (should be at least 100 MB)",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxsize=100"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-09-octal-below-threshold"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max size is 99 MB, which is too small (should be at least 100 MB)",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxsize=100"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-10-legacy-octal-below-threshold"
+                    }
+                }
+            ]
+        }
+    }
+]
