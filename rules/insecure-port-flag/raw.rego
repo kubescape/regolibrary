@@ -3,8 +3,6 @@ package armo_builtins
 
 import rego.v1
 
-import data.cautils
-
 # Fails if pod has insecure-port flag enabled
 deny contains msga if {
 	pod := input[_]
