@@ -519,8 +519,8 @@ func TestSecondCallerIsNotBlockedByAStalledTrustedRootFetch(t *testing.T) {
 		fetchTrustedRootFromSigstore = original
 	})
 
-	_, err := fetchTrustedRoot(context.Background(), 100*time.Millisecond)
-	require.ErrorIs(t, err, context.DeadlineExceeded)
+	_, firstErr := fetchTrustedRoot(context.Background(), 100*time.Millisecond)
+	require.ErrorIs(t, firstErr, context.DeadlineExceeded)
 
 	errCh := make(chan error, 1)
 	go func() {
