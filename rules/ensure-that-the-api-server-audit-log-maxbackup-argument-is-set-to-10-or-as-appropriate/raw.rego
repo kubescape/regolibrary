@@ -27,26 +27,182 @@ is_api_server(obj) if {
 	endswith(obj.spec.containers[0].command[0], "kube-apiserver")
 }
 
-# Assume flag set only once
+# A token that looks like another flag (not a signed numeric value) must not
+# be consumed as this flag's value; consuming it would produce a bad remediation.
+is_flag_like(token) if startswith(token, "--")
+is_flag_like(token) if regex.match(`^-[a-zA-Z]`, token)
+
+# Locate --audit-log-maxbackup in the combined command/args list. pflag accepts
+# both "--audit-log-maxbackup=10" and the separate "--audit-log-maxbackup", "10"
+# form, so handle both. path_index is the element to rewrite when remediating.
+find_maxbackup_flag(cmd) := {
+	"path_index": i,
+	"raw_value": raw,
+	"fix_value": "--audit-log-maxbackup=10",
+} if {
+	some i, token in cmd
+	startswith(token, "--audit-log-maxbackup=")
+	raw := trim_prefix(token, "--audit-log-maxbackup=")
+}
+
+find_maxbackup_flag(cmd) := {
+	"path_index": i + 1,
+	"raw_value": cmd[i + 1],
+	"fix_value": "10",
+} if {
+	some i, token in cmd
+	token == "--audit-log-maxbackup"
+	i + 1 < count(cmd)
+	not is_flag_like(cmd[i + 1])
+}
+
+find_maxbackup_flag(cmd) := {
+	"path_index": i,
+	"raw_value": "",
+	"fix_value": "--audit-log-maxbackup=10",
+} if {
+	some i, token in cmd
+	token == "--audit-log-maxbackup"
+	is_flag_like(cmd[i + 1])
+}
+
+find_maxbackup_flag(cmd) := {
+	"path_index": i,
+	"raw_value": "",
+	"fix_value": "--audit-log-maxbackup=10",
+} if {
+	some i, token in cmd
+	token == "--audit-log-maxbackup"
+	i + 1 == count(cmd)
+}
+
+# pflag parses int flags with strconv.ParseInt(s, 0, 64): base 0, optional sign,
+# and optional underscores between digits (including after a base prefix, as Go
+# allows). Reject values outside the signed 64-bit range and bound input length
+# to keep evaluation cheap on long tokens.
+
+audit_log_parse_int(s) := value if {
+	count(s) > 0
+	count(s) <= 128
+	value := audit_log_parse_clean_int(s)
+	value >= -9223372036854775808
+	value <= 9223372036854775807
+}
+
+# Decimal (base 10). Strip underscores, then parse; to_number does not accept
+# a leading '+', so handle it explicitly.
+audit_log_parse_clean_int(s) := audit_log_signed_decimal(s) if {
+	regex.match(`^[+-]?(0|[1-9](_?[0-9])*)$`, s)
+}
+
+# Hexadecimal.
+audit_log_parse_clean_int(s) := audit_log_signed_base_int(s, 2, 16) if {
+	regex.match(`^[+-]?0[xX]_?[0-9a-fA-F](_?[0-9a-fA-F])*$`, s)
+}
+
+# Binary.
+audit_log_parse_clean_int(s) := audit_log_signed_base_int(s, 2, 2) if {
+	regex.match(`^[+-]?0[bB]_?[01](_?[01])*$`, s)
+}
+
+# Octal with 0o/0O prefix.
+audit_log_parse_clean_int(s) := audit_log_signed_base_int(s, 2, 8) if {
+	regex.match(`^[+-]?0[oO]_?[0-7](_?[0-7])*$`, s)
+}
+
+# Legacy octal with leading 0 (also matches 00, 0_0, etc.; plain "0" is decimal).
+audit_log_parse_clean_int(s) := audit_log_signed_base_int(s, 1, 8) if {
+	regex.match(`^[+-]?0_?[0-7](_?[0-7])*$`, s)
+}
+
+audit_log_signed_decimal(s) := value if {
+	sign := audit_log_sign(s)
+	raw := substring(s, audit_log_sign_len(s), count(s) - audit_log_sign_len(s))
+	digits := replace(raw, "_", "")
+	n := to_number(digits)
+	value := sign * n
+}
+
+audit_log_signed_base_int(s, prefix_len, base) := value if {
+	sign := audit_log_sign(s)
+	raw := substring(s, prefix_len + audit_log_sign_len(s), count(s) - (prefix_len + audit_log_sign_len(s)))
+	digits := replace(raw, "_", "")
+	count(digits) > 0
+	count(digits) <= 64
+	value := sign * audit_log_digits_to_int(digits, base)
+}
+audit_log_sign(s) := -1 if startswith(s, "-")
+else := 1
+
+audit_log_sign_len(s) := 1 if startswith(s, "-")
+else := 1 if startswith(s, "+")
+else := 0
+
+audit_log_digits_to_int(digits, _) := 0 if {
+	trimmed := trim_left(digits, "0")
+	trimmed == ""
+}
+
+audit_log_digits_to_int(digits, base) := sum([
+audit_log_digit_weight(chars, base, i) |
+	some i in numbers.range(0, count(chars) - 1)
+]) if {
+	trimmed := trim_left(digits, "0")
+	trimmed != ""
+	chars := split(trimmed, "")
+}
+
+audit_log_digit_weight(chars, base, i) := audit_log_digit_value(chars[i]) * audit_log_int_pow(base, (count(chars) - 1) - i)
+
+audit_log_int_pow(_, 0) := 1
+audit_log_int_pow(base, exp) := product([base | some _ in numbers.range(1, exp)]) if exp > 0
+
+audit_log_digit_value(c) := n if {
+	n := indexof("0123456789abcdef", lower(c))
+	n >= 0
+}
+
+# Normalize the value to a string: command/args entries from a manifest can
+# be parsed as numbers even though Pod specs declare them as strings.
+audit_log_normalize_value(flag) := sprintf("%v", [flag.raw_value])
+
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	contains(cmd[i], "--audit-log-maxbackup")
-	result = {
-		"alert": "Please validate that the audit log max backup is set to an appropriate value",
-		"failed_paths": [flag_path(container, i)],
-		"fix_paths": [],
+	flag := find_maxbackup_flag(cmd)
+	raw_value := audit_log_normalize_value(flag)
+	value := audit_log_parse_int(raw_value)
+	value < 10
+	path := flag_path(container, flag.path_index)
+	result := {
+		"alert": sprintf("Audit log max backup is %v, which is too small (should be at least 10)", [value]),
+		"failed_paths": [path],
+		"fix_paths": [{"path": path, "value": flag.fix_value}],
 	}
 }
 
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	full_cmd = concat(" ", cmd)
-	not contains(full_cmd, "--audit-log-maxbackup")
-	path = append_path(container, 0)
-	result = {
-		"alert": "Audit log max backup is not set",
+	flag := find_maxbackup_flag(cmd)
+	raw_value := audit_log_normalize_value(flag)
+	not audit_log_parse_int(raw_value)
+	path := flag_path(container, flag.path_index)
+	result := {
+		"alert": sprintf("Audit log max backup value %q is not a valid integer", [raw_value]),
 		"failed_paths": [path],
-		"fix_paths": [{"path": path, "value": "--audit-log-maxbackup=YOUR_VALUE"}],
+		"fix_paths": [{"path": path, "value": flag.fix_value}],
+	}
+}
+
+invalid_flag(container) := result if {
+	cmd := get_flags(container)
+	not find_maxbackup_flag(cmd)
+	result := {
+		"alert": "Audit log max backup is not set",
+		"failed_paths": [],
+		"fix_paths": [{
+			"path": append_path(container, 0),
+			"value": "--audit-log-maxbackup=10",
+		}],
 	}
 }
 

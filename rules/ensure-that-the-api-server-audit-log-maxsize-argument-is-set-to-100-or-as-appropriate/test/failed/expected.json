@@ -1,63 +1,64 @@
 [
     {
-        "alertMessage": "Please validate that audit-log-maxsize has an appropriate value",
-        "reviewPaths": [
-            "spec.containers[0].command[26]"
-        ],
-        "failedPaths": [
-            "spec.containers[0].command[26]"
-        ],
-        "fixPaths": [],
-        "ruleStatus": "",
-        "packagename": "armo_builtins",
-        "alertScore": 2,
+        "alertMessage": "Audit log max size is 50 MB, which is too small (should be at least 100 MB)",
         "alertObject": {
             "k8sApiObjects": [
                 {
                     "apiVersion": "v1",
                     "kind": "Pod",
                     "metadata": {
+                        "name": "kube-apiserver-minikube",
                         "labels": {
                             "component": "kube-apiserver",
                             "tier": "control-plane"
-                        },
-                        "name": "kube-apiserver-minikube"
+                        }
                     }
                 }
             ]
-        }
-    },
-    {
-        "alertMessage": "Audit log max size not set",
-        "reviewPaths": [
-            "spec.containers[0].command[27]"
-        ],
+        },
+        "alertScore": 2,
         "failedPaths": [
-            "spec.containers[0].command[27]"
+            "spec.containers[0].command[26]"
         ],
         "fixPaths": [
             {
-                "path": "spec.containers[0].command[27]",
-                "value": "--audit-log-maxsize=YOUR_VALUE"
+                "path": "spec.containers[0].command[26]",
+                "value": "--audit-log-maxsize=100"
             }
         ],
-        "ruleStatus": "",
         "packagename": "armo_builtins",
-        "alertScore": 2,
+        "reviewPaths": [
+            "spec.containers[0].command[26]"
+        ],
+        "ruleStatus": ""
+    },
+    {
+        "alertMessage": "Audit log max size is not set",
         "alertObject": {
             "k8sApiObjects": [
                 {
                     "apiVersion": "v1",
                     "kind": "Pod",
                     "metadata": {
+                        "name": "kube-apiserver-minikube",
                         "labels": {
                             "component": "kube-apiserver",
                             "tier": "control-plane"
-                        },
-                        "name": "kube-apiserver-minikube"
+                        }
                     }
                 }
             ]
-        }
+        },
+        "alertScore": 2,
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[27]",
+                "value": "--audit-log-maxsize=100"
+            }
+        ],
+        "packagename": "armo_builtins",
+        "reviewPaths": [],
+        "ruleStatus": ""
     }
 ]

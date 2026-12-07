@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-apiserver-flag-followed-by-short-flag
+  namespace: kube-system
+  labels:
+    component: kube-apiserver
+    tier: control-plane
+spec:
+  containers:
+  - name: kube-apiserver
+    image: k8s.gcr.io/kube-apiserver:v1.24.1
+    command:
+    - kube-apiserver
+    - "--audit-log-maxsize"
+    - "-v=2"

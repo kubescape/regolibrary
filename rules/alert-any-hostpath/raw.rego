@@ -96,6 +96,29 @@ deny contains msga if {
 	}
 }
 
+# handles ephemeralContainers for Pod
+deny contains msga if {
+	start_of_path := "spec."
+	pod := input[_]
+	pod.kind == "Pod"
+	volumes := pod.spec.volumes
+	volume := volumes[i]
+	result := is_dangerous_volume(volume, start_of_path, i)
+	podname := pod.metadata.name
+	volumeMounts := pod.spec.ephemeralContainers[j].volumeMounts
+	pathMounts = volume_mounts(volume.name, volumeMounts, sprintf("spec.ephemeralContainers[%v]", [j]))
+	finalPath := array.concat([result], pathMounts)
+	msga := {
+		"alertMessage": sprintf("pod: %v has: %v as hostPath volume", [podname, volume.name]),
+		"packagename": "armo_builtins",
+		"alertScore": 7,
+		"deletePaths": finalPath,
+		"failedPaths": finalPath,
+		"fixPaths": [],
+		"alertObject": {"k8sApiObjects": [pod]},
+	}
+}
+
 # handles initContainers for majority of workload resources
 deny contains msga if {
 	start_of_path := "spec.template.spec."
