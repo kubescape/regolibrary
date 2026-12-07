@@ -23,14 +23,16 @@ deny contains msga if {
 	}
 }
 
-# SandboxTemplate processing defaults an omitted value to false. Only an
-# explicit true opts out of that protection and should fail posture checks.
+# SandboxTemplate processing defaults an omitted value to false. Fail closed when
+# the field is present with any value other than false/null (including schema-
+# invalid strings like "true"), since that opts out of the secure default.
 deny contains msga if {
 	template := input[_]
 	template.kind == "SandboxTemplate"
 
-	automount := object.get(template, ["spec", "podTemplate", "spec", "automountServiceAccountToken"], false)
-	automount == true
+	automount := template.spec.podTemplate.spec.automountServiceAccountToken
+	automount != false
+	automount != null
 
 	msga := {
 		"alertMessage": sprintf("SandboxTemplate '%v' explicitly enables service account token automounting; omit the field or set it to false.", [resource_name(template)]),
