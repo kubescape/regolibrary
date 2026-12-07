@@ -1,63 +1,64 @@
 [
     {
-        "alertMessage": "Audit log max backup is not set",
-        "reviewPaths": [
-            "spec.containers[0].command[26]"
-        ],
+        "alertMessage": "Audit log max backup is 5, which is too small (should be at least 10)",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "kube-apiserver-minikube",
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        }
+                    }
+                }
+            ]
+        },
+        "alertScore": 2,
         "failedPaths": [
-            "spec.containers[0].command[26]"
+            "spec.containers[0].command[27]"
         ],
         "fixPaths": [
             {
-                "path": "spec.containers[0].command[26]",
-                "value": "--audit-log-maxbackup=YOUR_VALUE"
+                "path": "spec.containers[0].command[27]",
+                "value": "--audit-log-maxbackup=10"
             }
         ],
-        "ruleStatus": "",
         "packagename": "armo_builtins",
-        "alertScore": 2,
-        "alertObject": {
-            "k8sApiObjects": [
-                {
-                    "apiVersion": "v1",
-                    "kind": "Pod",
-                    "metadata": {
-                        "labels": {
-                            "component": "kube-apiserver",
-                            "tier": "control-plane"
-                        },
-                        "name": "kube-apiserver-minikube"
-                    }
-                }
-            ]
-        }
-    },
-    {
-        "alertMessage": "Please validate that the audit log max backup is set to an appropriate value",
         "reviewPaths": [
             "spec.containers[0].command[27]"
         ],
-        "failedPaths": [
-            "spec.containers[0].command[27]"
-        ],
-        "fixPaths": [],
-        "ruleStatus": "",
-        "packagename": "armo_builtins",
-        "alertScore": 2,
+        "ruleStatus": ""
+    },
+    {
+        "alertMessage": "Audit log max backup is not set",
         "alertObject": {
             "k8sApiObjects": [
                 {
                     "apiVersion": "v1",
                     "kind": "Pod",
                     "metadata": {
+                        "name": "kube-apiserver-minikube",
                         "labels": {
                             "component": "kube-apiserver",
                             "tier": "control-plane"
-                        },
-                        "name": "kube-apiserver-minikube"
+                        }
                     }
                 }
             ]
-        }
+        },
+        "alertScore": 2,
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[26]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
+        "packagename": "armo_builtins",
+        "reviewPaths": [],
+        "ruleStatus": ""
     }
 ]
