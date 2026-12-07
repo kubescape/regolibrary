@@ -38,10 +38,22 @@
             "resources": [
                 "WorkerPool"
             ]
+        },
+        {
+            "apiGroups": [
+                "api.kagent.dev"
+            ],
+            "apiVersions": [
+                "v1alpha3"
+            ],
+            "resources": [
+                "Harness",
+                "SandboxTemplate"
+            ]
         }
     ],
     "ruleDependencies": [],
-    "description": "Checks Sandbox, SandboxTemplate and WorkerPool image registries against imageRepositoryAllowList.",
+    "description": "Checks Agent Sandbox pod images, Substrate worker images and Kagent workload images against imageRepositoryAllowList.",
     "remediation": "Use a registry listed in imageRepositoryAllowList.",
     "ruleQuery": "armo_builtins",
     "configInputs": [

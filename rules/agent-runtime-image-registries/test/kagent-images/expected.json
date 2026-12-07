@@ -1,0 +1,48 @@
+[
+  {
+    "alertMessage": "Harness image uses a registry outside imageRepositoryAllowList",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "Harness",
+          "metadata": {
+            "name": "harness-outside"
+          }
+        }
+      ]
+    },
+    "alertScore": 8,
+    "failedPaths": [
+      "spec.workload.image"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.workload.image"
+    ]
+  },
+  {
+    "alertMessage": "SandboxTemplate image uses a registry outside imageRepositoryAllowList",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "SandboxTemplate",
+          "metadata": {
+            "name": "template-outside"
+          }
+        }
+      ]
+    },
+    "alertScore": 8,
+    "failedPaths": [
+      "spec.workload.image"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.workload.image"
+    ]
+  }
+]
