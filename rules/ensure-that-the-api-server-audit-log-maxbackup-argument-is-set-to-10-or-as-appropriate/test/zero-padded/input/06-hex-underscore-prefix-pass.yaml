@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-apiserver-06-hex-underscore-prefix-pass
+  namespace: kube-system
+  labels:
+    component: kube-apiserver
+    tier: control-plane
+spec:
+  containers:
+  - name: kube-apiserver
+    image: k8s.gcr.io/kube-apiserver:v1.24.1
+    command:
+    - kube-apiserver
+    - "--audit-log-maxbackup=0x_00000000000000000000000000000000000000000000000000000000000000000a"

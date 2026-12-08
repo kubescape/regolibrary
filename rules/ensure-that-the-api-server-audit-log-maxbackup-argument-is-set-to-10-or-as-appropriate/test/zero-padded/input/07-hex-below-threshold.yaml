@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-apiserver-07-hex-below-threshold
+  namespace: kube-system
+  labels:
+    component: kube-apiserver
+    tier: control-plane
+spec:
+  containers:
+  - name: kube-apiserver
+    image: k8s.gcr.io/kube-apiserver:v1.24.1
+    command:
+    - kube-apiserver
+    - "--audit-log-maxbackup=0x000000000000000000000000000000000000000000000000000000000000000009"
