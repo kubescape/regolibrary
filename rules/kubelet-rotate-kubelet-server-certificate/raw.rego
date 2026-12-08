@@ -69,16 +69,21 @@ is_kubelet_info(obj) if {
 	obj.apiVersion == "hostdata.kubescape.cloud/v1beta0"
 }
 
-# The individual gate assignments inside the --feature-gates argument, so that
-# the token is only ever matched where it actually configures a feature gate.
-# Handles both "--feature-gates=A=true,B=false" and "--feature-gates A=true,B=false".
-feature_gate_settings(command) := settings if {
+# The values assigned to RotateKubeletServerCertificate in --feature-gates, in
+# command-line order. Handles both "--feature-gates=A=true,B=false" and
+# "--feature-gates A=true,B=false", so the gate is only matched where it
+# actually configures a feature gate.
+gate_values(command) := [assignment[2] |
+	some assignment in sort(gate_assignments(command))
+]
+
+gate_assignments(command) := {[i, j, trim_space(substring(gate, indexof(gate, "=") + 1, -1))] |
 	args := regex.split(` +`, command)
-	settings := {trim_space(gate) |
-		some i, arg in args
-		value := feature_gates_value(args, i, arg)
-		some gate in split(value, ",")
-	}
+	some i, arg in args
+	gates := feature_gates_value(args, i, arg)
+	some j, gate in split(gates, ",")
+	contains(gate, "=")
+	trim_space(substring(gate, 0, indexof(gate, "="))) == "RotateKubeletServerCertificate"
 }
 
 feature_gates_value(_, _, arg) := trim_prefix(arg, "--feature-gates=") if {
@@ -87,12 +92,14 @@ feature_gates_value(_, _, arg) := trim_prefix(arg, "--feature-gates=") if {
 
 feature_gates_value(args, i, "--feature-gates") := args[i + 1]
 
+# The kubelet parses each gate value with strconv.ParseBool, and a later
+# assignment of the same gate overrides an earlier one, within one
+# --feature-gates and across repeated flags.
 is_feature_gate_set_via_cli(command) if {
-	some setting in feature_gate_settings(command)
-	startswith(setting, "RotateKubeletServerCertificate=")
+	count(gate_values(command)) > 0
 }
 
 is_feature_gate_disabled_via_cli(command) if {
-	some setting in feature_gate_settings(command)
-	setting == "RotateKubeletServerCertificate=false"
+	values := gate_values(command)
+	values[count(values) - 1] in {"0", "f", "F", "false", "FALSE", "False"}
 }

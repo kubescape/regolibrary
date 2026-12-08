@@ -27,17 +27,40 @@ is_controller_manager(obj) if {
 	endswith(obj.spec.containers[0].command[0], "kube-controller-manager")
 }
 
-# Assume flag set only once
+# The controller manager parses each gate value with strconv.ParseBool, and a
+# later assignment of the same gate overrides an earlier one, within one
+# --feature-gates and across repeated flags. Report the last assignment when it
+# is false.
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	contains(cmd[i], "RotateKubeletServerCertificate=false")
-	fixed = replace(cmd[i], "RotateKubeletServerCertificate=false", "RotateKubeletServerCertificate=true")
-	path := flag_path(container, i)
+	assignments := gate_assignments(cmd)
+	[k, _, gate, value] := assignments[count(assignments) - 1]
+	value in {"0", "f", "F", "false", "FALSE", "False"}
+	fixed := replace(cmd[k], gate, "RotateKubeletServerCertificate=true")
+	path := flag_path(container, k)
 	result = {
 		"failed_paths": [path],
 		"fix_paths": [{"path": path, "value": fixed}],
 	}
 }
+
+# The assignments of RotateKubeletServerCertificate in --feature-gates, in
+# command-line order: [index of the argument holding the gate list, position in
+# the list, the assignment as written, its value]. Handles both
+# "--feature-gates=A=true,B=false" and "--feature-gates", "A=true,B=false".
+gate_assignments(cmd) := sort([[k, j, gate, trim_space(substring(gate, indexof(gate, "=") + 1, -1))] |
+	some i, arg in cmd
+	[k, gates] := feature_gates_arg(cmd, i, arg)
+	some j, gate in split(gates, ",")
+	contains(gate, "=")
+	trim_space(substring(gate, 0, indexof(gate, "="))) == "RotateKubeletServerCertificate"
+])
+
+feature_gates_arg(_, i, arg) := [i, trim_prefix(arg, "--feature-gates=")] if {
+	startswith(arg, "--feature-gates=")
+}
+
+feature_gates_arg(cmd, i, "--feature-gates") := [i + 1, cmd[i + 1]]
 
 # Combine command and args so flags are detected regardless of where the
 # distribution places them. kubeadm puts flags in command; RKE2/k3s keep
