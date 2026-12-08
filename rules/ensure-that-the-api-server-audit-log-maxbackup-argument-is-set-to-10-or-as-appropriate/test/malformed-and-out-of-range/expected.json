@@ -1,0 +1,299 @@
+[
+    {
+        "alertMessage": "Audit log max backup value \"-9223372036854775809\" is not a valid integer",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-08-decimal-negative-overflow"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max backup value \"0b_\" is not a valid integer",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-06-binary-empty-after-prefix"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max backup value \"0x00000000000000000000000000000000000000000000000000000000000000008000000000000000\" is not a valid integer",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-09-hex-zero-padded-overflow"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max backup value \"0x1__0\" is not a valid integer",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-05-hex-double-underscore"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max backup value \"0x8000000000000000\" is not a valid integer",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-07-hex-positive-overflow"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max backup value \"0x_\" is not a valid integer",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-04-hex-empty-after-prefix"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max backup value \"10_\" is not a valid integer",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-02-decimal-trailing-underscore"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max backup value \"1__0\" is not a valid integer",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-01-decimal-double-underscore"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Audit log max backup value \"_10\" is not a valid integer",
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--audit-log-maxbackup=10"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-03-decimal-leading-underscore"
+                    }
+                }
+            ]
+        }
+    }
+]

@@ -78,19 +78,19 @@ find_maxsize_flag(cmd) := {
 
 # pflag parses int flags with strconv.ParseInt(s, 0, 64): base 0, optional sign,
 # and optional underscores between digits (including after a base prefix, as Go
-# allows). Reject values outside the signed 64-bit range and bound input length
-# to keep evaluation cheap on long tokens.
+# allows). Reject values outside the signed 64-bit range and bound the
+# conversion by significant digits (after stripping leading zeros), so
+# arbitrarily long zero-padded values stay cheap and remain valid.
 
 audit_log_parse_int(s) := value if {
 	count(s) > 0
-	count(s) <= 128
 	value := audit_log_parse_clean_int(s)
 	value >= -9223372036854775808
 	value <= 9223372036854775807
 }
 
 # Decimal (base 10). Strip underscores, then parse; to_number does not accept
-# a leading '+', so handle it explicitly.
+# a leading '+', so handle it explicitly. int64 has at most 19 decimal digits.
 audit_log_parse_clean_int(s) := audit_log_signed_decimal(s) if {
 	regex.match(`^[+-]?(0|[1-9](_?[0-9])*)$`, s)
 }
@@ -119,17 +119,21 @@ audit_log_signed_decimal(s) := value if {
 	sign := audit_log_sign(s)
 	raw := substring(s, audit_log_sign_len(s), count(s) - audit_log_sign_len(s))
 	digits := replace(raw, "_", "")
+	count(digits) <= 19
 	n := to_number(digits)
 	value := sign * n
 }
 
+# Strip leading zeros before applying the significant-digit cap: they do not
+# change the value, so a long zero-padded literal must not be rejected. 64
+# significant digits cover every valid int64 value in any of these bases.
 audit_log_signed_base_int(s, prefix_len, base) := value if {
 	sign := audit_log_sign(s)
 	raw := substring(s, prefix_len + audit_log_sign_len(s), count(s) - (prefix_len + audit_log_sign_len(s)))
 	digits := replace(raw, "_", "")
-	count(digits) > 0
-	count(digits) <= 64
-	value := sign * audit_log_digits_to_int(digits, base)
+	significant := trim_left(digits, "0")
+	count(significant) <= 64
+	value := sign * audit_log_digits_to_int(significant, base)
 }
 audit_log_sign(s) := -1 if startswith(s, "-")
 else := 1
