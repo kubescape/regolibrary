@@ -1,0 +1,7 @@
+{
+    "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+    "kind": "KubeletInfo",
+    "data": {
+        "cmdLine": "/usr/bin/kubelet --pod-max-pids=100"
+    }
+}

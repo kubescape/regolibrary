@@ -6,25 +6,78 @@ import rego.v1
 # CIS 4.2.13 https://workbench.cisecurity.org/sections/2633393/recommendations/4262020
 
 deny contains msga if {
-	kubelet_info := input[_]
-	kubelet_info.kind == "KubeletInfo"
-	kubelet_info.apiVersion == "hostdata.kubescape.cloud/v1beta0"
-	command := kubelet_info.data.cmdLine
+	some obj in input
+	is_kubelet_info(obj)
 
-	not contains(command, "--pod-max-pids")
+	flags := command_flags(object.get(obj.data, "cmdLine", ""))
+	last_flag_index(flags)
+	not has_valid_cli_pod_max_pids(flags)
 
-	decodedConfigContent := base64.decode(kubelet_info.data.configFile.content)
-	yamlConfig := yaml.unmarshal(decodedConfigContent)
-	not yamlConfig.podPidsLimit
+	msga := build_alert(obj)
+}
 
-	external_obj := json.filter(kubelet_info, ["apiVersion", "data/cmdLine", "kind", "metadata"])
+deny contains msga if {
+	some obj in input
+	is_kubelet_info(obj)
 
-	msga := {
-		"alertMessage": "Neither argument --pod-max-pids nor podPidsLimit is set.",
-		"alertScore": 3,
-		"failedPaths": [],
-		"fixPaths": [],
-		"packagename": "armo_builtins",
-		"alertObject": {"externalObjects": external_obj},
-	}
+	flags := command_flags(object.get(obj.data, "cmdLine", ""))
+	not last_flag_index(flags)
+	not has_valid_config_pod_pids_limit(obj, flags)
+
+	msga := build_alert(obj)
+}
+
+build_alert(obj) := {
+	"alertMessage": "Neither argument --pod-max-pids nor podPidsLimit is set.",
+	"alertScore": 3,
+	"failedPaths": [],
+	"fixPaths": [],
+	"packagename": "armo_builtins",
+	"alertObject": {"externalObjects": json.filter(obj, ["apiVersion", "data/cmdLine", "kind", "metadata"])},
+}
+
+# The command line, split into arguments. Repeated spaces leave no empty ones.
+command_flags(command) := [arg | some arg in split(command, " "); arg != ""]
+
+# A repeated flag takes its value from the last occurrence on the command line,
+# the same way pflag parses it. The command line takes precedence over the
+# config file.
+last_flag_index(flags) := max({i |
+	some i, arg in flags
+	split(arg, "=")[0] == "--pod-max-pids"
+})
+
+# The value of the last --pod-max-pids, given as --pod-max-pids=<n> or
+# --pod-max-pids <n>.
+flag_value(flags) := value if {
+	flag := flags[last_flag_index(flags)]
+	contains(flag, "=")
+	value := substring(flag, count("--pod-max-pids="), -1)
+} else := flags[last_flag_index(flags) + 1]
+
+has_valid_cli_pod_max_pids(flags) if {
+	value := flag_value(flags)
+	limit := to_number(value)
+	round(limit) == limit
+	limit > 0
+}
+
+has_config_flag(flags) if {
+	some arg in flags
+	split(arg, "=")[0] == "--config"
+}
+
+has_valid_config_pod_pids_limit(obj, flags) if {
+	has_config_flag(flags)
+	decoded_config := base64.decode(obj.data.configFile.content)
+	yaml_config := yaml.unmarshal(decoded_config)
+	limit := yaml_config.podPidsLimit
+	is_number(limit)
+	round(limit) == limit
+	limit > 0
+}
+
+is_kubelet_info(obj) if {
+	obj.kind == "KubeletInfo"
+	obj.apiVersion == "hostdata.kubescape.cloud/v1beta0"
 }
