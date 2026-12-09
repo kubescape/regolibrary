@@ -34,9 +34,9 @@ is_controller_manager(obj) if {
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
 	assignments := gate_assignments(cmd)
-	[k, _, gate, value] := assignments[count(assignments) - 1]
+	[k, j, _, value] := assignments[count(assignments) - 1]
 	value in {"0", "f", "F", "false", "FALSE", "False"}
-	fixed := replace(cmd[k], gate, "RotateKubeletServerCertificate=true")
+	fixed := fixed_gates_arg(cmd[k], j)
 	path := flag_path(container, k)
 	result = {
 		"failed_paths": [path],
@@ -61,6 +61,25 @@ feature_gates_arg(_, i, arg) := [i, trim_prefix(arg, "--feature-gates=")] if {
 }
 
 feature_gates_arg(cmd, i, "--feature-gates") := [i + 1, cmd[i + 1]]
+
+# The argument holding the gate list, with only entry j of the list set to
+# RotateKubeletServerCertificate=true. Other entries, including earlier
+# assignments of the same gate, are kept as written.
+fixed_gates_arg(arg, j) := concat("", [prefix, concat(",", entries)]) if {
+	prefix := gates_prefix(arg)
+	entries := [entry |
+		some n, gate in split(trim_prefix(arg, prefix), ",")
+		entry := fixed_entry(n, j, gate)
+	]
+}
+
+gates_prefix(arg) := "--feature-gates=" if {
+	startswith(arg, "--feature-gates=")
+} else := ""
+
+fixed_entry(j, j, _) := "RotateKubeletServerCertificate=true"
+
+fixed_entry(n, j, gate) := gate if n != j
 
 # Combine command and args so flags are detected regardless of where the
 # distribution places them. kubeadm puts flags in command; RKE2/k3s keep
