@@ -11,7 +11,7 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 	flags := command_flags(command)
-	last_flag_index(flags)
+	has_tls_cipher_flag(flags)
 
 	not has_strong_cipher_set_via_cli(flags)
 
@@ -34,7 +34,7 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	not last_flag_index(command_flags(command))
+	not has_tls_cipher_flag(command_flags(command))
 	contains(command, "--config")
 
 	decodedConfigContent := base64.decode(obj.data.configFile.content)
@@ -63,7 +63,7 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	not last_flag_index(command_flags(command))
+	not has_tls_cipher_flag(command_flags(command))
 	not contains(command, "--config")
 
 	external_obj := json.filter(obj, ["apiVersion", "data/cmdLine", "kind", "metadata"])
@@ -82,34 +82,48 @@ deny contains msga if {
 # The command line, split into arguments. Repeated spaces leave no empty ones.
 command_flags(command) := [arg | some arg in split(command, " "); arg != ""]
 
-# A repeated flag takes its value from the last occurrence on the command line,
-# the same way pflag parses it. The command line takes precedence over the
-# config file.
-last_flag_index(flags) := max({i |
+# Kubelet registers --tls-cipher-suites as a StringSlice, so pflag appends
+# values across repeated occurrences rather than overwriting. Every occurrence
+# must be validated. The command line takes precedence over the config file.
+tls_cipher_flag_indices(flags) := [i |
 	some i, arg in flags
 	split(arg, "=")[0] == "--tls-cipher-suites"
-})
+]
 
-# The value of the last --tls-cipher-suites, given as
+has_tls_cipher_flag(flags) if {
+	count(tls_cipher_flag_indices(flags)) > 0
+}
+
+# The value of --tls-cipher-suites at index i, given as
 # --tls-cipher-suites=<list> or --tls-cipher-suites <list>.
-flag_value(flags) := value if {
-	flag := flags[last_flag_index(flags)]
+flag_value_at(flags, i) := value if {
+	flag := flags[i]
 	contains(flag, "=")
 	value := substring(flag, count("--tls-cipher-suites="), -1)
-} else := flags[last_flag_index(flags) + 1]
+} else := flags[i + 1]
 
 has_strong_cipher_set_via_cli(flags) if {
-	value := flag_value(flags)
-	value != ""
-	ciphers := split(value, ",")
-	count(ciphers) > 0
-	every cipher in ciphers {
-		is_strong_cipher(trim_space(cipher))
+	indices := tls_cipher_flag_indices(flags)
+	count(indices) > 0
+	every i in indices {
+		value := flag_value_at(flags, i)
+		value != ""
+		ciphers := split(value, ",")
+		count(ciphers) > 0
+		every cipher in ciphers {
+			is_strong_cipher(trim_space(cipher))
+		}
 	}
 }
 
+config_cipher_suites(yamlConfig) := yamlConfig.tlsCipherSuites
+
+config_cipher_suites(yamlConfig) := yamlConfig.TLSCipherSuites if {
+	not "tlsCipherSuites" in object.keys(yamlConfig)
+}
+
 has_strong_ciphers_in_config(yamlConfig) if {
-	ciphers := yamlConfig.TLSCipherSuites
+	ciphers := config_cipher_suites(yamlConfig)
 	is_array(ciphers)
 	count(ciphers) > 0
 	every cipher in ciphers {
