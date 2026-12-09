@@ -77,7 +77,7 @@ gates_prefix(arg) := "--feature-gates=" if {
 	startswith(arg, "--feature-gates=")
 } else := ""
 
-fixed_entry(j, j, _) := "RotateKubeletServerCertificate=true"
+fixed_entry(n, j, _) := "RotateKubeletServerCertificate=true" if n == j
 
 fixed_entry(n, j, gate) := gate if n != j
 
