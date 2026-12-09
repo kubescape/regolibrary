@@ -1,6 +1,6 @@
 [
    {
-      "alertMessage": "Neither argument --pod-max-pids nor podPidsLimit is set.",
+      "alertMessage": "Neither argument --pod-max-pids nor podPidsLimit is set to a positive value.",
       "failedPaths": [],
       "reviewPaths": null,
       "deletePaths": null,
