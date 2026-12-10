@@ -9,3 +9,5 @@ data:
   policy-secrets-namespace: cilium-secrets
   policy-secrets-only-from-secrets-namespace: "true"
   cluster-label-key: internal/instance
+  some-annotation-key: example.com/annotation
+  some-taint-key: example.com/taint

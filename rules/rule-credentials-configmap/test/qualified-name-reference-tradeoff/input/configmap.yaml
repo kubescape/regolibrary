@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: c0012-reference-tradeoff
+data:
+  # A label-key value is expected to be a qualified name, so a credential that happens to have that
+  # shape under a reference key is still suppressed. This test documents the intended trade-off.
+  label-key: abc/def
