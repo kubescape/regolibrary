@@ -1,0 +1,74 @@
+[
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-credentials",
+    "deletePaths": [
+      "data[password]"
+    ],
+    "failedPaths": [
+      "data[password]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-credentials"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-credentials",
+    "deletePaths": [
+      "data[password-name]"
+    ],
+    "failedPaths": [
+      "data[password-name]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-credentials"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-credentials",
+    "deletePaths": [
+      "data[secret]"
+    ],
+    "failedPaths": [
+      "data[secret]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-credentials"
+          }
+        }
+      ]
+    }
+  }
+]
