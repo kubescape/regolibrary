@@ -13,7 +13,7 @@ deny contains msga if {
 	last_flag_index(flags)
 	not has_valid_cli_pod_max_pids(flags)
 
-	msga := build_alert(obj)
+	msga := build_alert(obj, "The effective pod PID limit must be a positive integer (--pod-max-pids is set to an invalid or non-positive value).")
 }
 
 deny contains msga if {
@@ -24,11 +24,11 @@ deny contains msga if {
 	not last_flag_index(flags)
 	not has_valid_config_pod_pids_limit(obj, flags)
 
-	msga := build_alert(obj)
+	msga := build_alert(obj, "Neither argument --pod-max-pids nor podPidsLimit is set to a positive value.")
 }
 
-build_alert(obj) := {
-	"alertMessage": "Neither argument --pod-max-pids nor podPidsLimit is set.",
+build_alert(obj, msg) := {
+	"alertMessage": msg,
 	"alertScore": 3,
 	"failedPaths": [],
 	"fixPaths": [],
