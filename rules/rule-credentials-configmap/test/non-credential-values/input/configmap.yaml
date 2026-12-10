@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: c0012-key-names
+data:
+  application.instanceLabelKey: argocd.argoproj.io/instance
+  agent-not-ready-taint-key: node.cilium.io/agent-not-ready
+  enable-policy-secrets-sync: "true"
+  policy-secrets-namespace: cilium-secrets
+  policy-secrets-only-from-secrets-namespace: "true"
+  cluster-label-key: internal/instance

@@ -20,6 +20,9 @@ deny contains msga if {
 	not is_allowed_value(map_secret)
 	not is_allowed_key_name(map_key)
 
+	# a key-name hit alone is not enough when the value/key clearly identifies a reference
+	not is_reference_for_generic_key_name(map_secret, map_key, key_name)
+
 	path := sprintf("data[%v]", [map_key])
 
 	msga := {
@@ -104,3 +107,24 @@ is_allowed_key_name(key_name) if {
 	allow_key := data.postureControlInputs.sensitiveKeyNamesAllowed[_]
 	contains(lower(key_name), lower(allow_key))
 }
+
+# Generic sensitive names ("key"/"secret") often match config metadata. Suppress only when the value/key
+# clearly identifies a reference, not a credential.
+is_reference_for_generic_key_name(map_secret, _, key_name) if {
+	is_generic_sensitive_key_name(key_name)
+	regex.match(`^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)/[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?$`, map_secret)
+}
+
+is_reference_for_generic_key_name(map_secret, map_key, key_name) if {
+	is_generic_sensitive_key_name(key_name)
+	regex.match(`(?i)^(true|false)$`, map_secret)
+	regex.match(`(?i)(^|[-_.])(enable|enabled|disable|disabled|sync|allow|deny|use)([-_.]|$)`, map_key)
+}
+
+is_reference_for_generic_key_name(_, map_key, key_name) if {
+	is_generic_sensitive_key_name(key_name)
+	regex.match(`(?i)(^|[-_.])secrets?[-_.](namespace|name)$`, map_key)
+}
+
+is_generic_sensitive_key_name(key_name) if lower(key_name) == "key"
+is_generic_sensitive_key_name(key_name) if lower(key_name) == "secret"
