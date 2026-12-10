@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: c0012-qualified-name-credentials
+data:
+  # A qualified-name value is not enough to suppress a credential-shaped entry when the key does
+  # not name a label, annotation or taint key. These stay reported.
+  api-key: abc/def
+  api-secret: abc/def
+  auth-token-key: example.io/token

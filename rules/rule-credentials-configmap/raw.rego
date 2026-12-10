@@ -108,11 +108,14 @@ is_allowed_key_name(key_name) if {
 	contains(lower(key_name), lower(allow_key))
 }
 
-# Generic sensitive names ("key"/"secret") often match config metadata. Suppress only when the value/key
-# clearly identifies a reference, not a credential.
-is_reference_for_generic_key_name(map_secret, _, key_name) if {
+# Generic sensitive names ("key"/"secret") often match config metadata. Suppress only when the key
+# names a Kubernetes reference (a label, annotation or taint key) and the value is a qualified name.
+# A qualified-name value under any other key (e.g. api-key: abc/def) is still reported: its shape
+# alone does not prove that it is a reference rather than a credential.
+is_reference_for_generic_key_name(map_secret, map_key, key_name) if {
 	is_generic_sensitive_key_name(key_name)
-	regex.match(`^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)/[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?$`, map_secret)
+	is_qualified_name(map_secret)
+	is_reference_key(map_key)
 }
 
 is_reference_for_generic_key_name(map_secret, map_key, key_name) if {
@@ -124,6 +127,15 @@ is_reference_for_generic_key_name(map_secret, map_key, key_name) if {
 is_reference_for_generic_key_name(_, map_key, key_name) if {
 	is_generic_sensitive_key_name(key_name)
 	regex.match(`(?i)(^|[-_.])secrets?[-_.](namespace|name)$`, map_key)
+}
+
+is_qualified_name(value) if {
+	regex.match(`^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)/[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?$`, value)
+}
+
+# Keys whose value is another Kubernetes key, not a credential: label, annotation and taint keys.
+is_reference_key(key) if {
+	regex.match(`(?i)(label|annotation|taint)[-_.]?key$`, key)
 }
 
 is_generic_sensitive_key_name(key_name) if lower(key_name) == "key"
