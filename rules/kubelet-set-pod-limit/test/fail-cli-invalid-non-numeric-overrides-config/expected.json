@@ -1,0 +1,24 @@
+[
+   {
+      "alertMessage": "The effective pod PID limit must be a positive integer: --pod-max-pids takes precedence over podPidsLimit and is set to an invalid or non-positive value.",
+      "failedPaths": [],
+      "reviewPaths": null,
+      "deletePaths": null,
+      "fixPaths": [],
+      "ruleStatus": "",
+      "packagename": "armo_builtins",
+      "alertScore": 3,
+      "alertObject": {
+         "externalObjects": {
+            "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+            "data": {
+               "cmdLine": "/usr/bin/kubelet --pod-max-pids=auto --config=/var/lib/kubelet/config.yaml"
+            },
+            "kind": "KubeletInfo",
+            "metadata": {
+               "name": ""
+            }
+         }
+      }
+   }
+]

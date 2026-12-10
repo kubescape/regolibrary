@@ -1,6 +1,6 @@
 [
    {
-      "alertMessage": "Neither argument --pod-max-pids nor podPidsLimit is set to a positive value.",
+      "alertMessage": "The kubelet configuration file content is unavailable, so podPidsLimit cannot be checked. --pod-max-pids is not set; verify the PID limit manually.",
       "failedPaths": [],
       "reviewPaths": null,
       "deletePaths": null,
