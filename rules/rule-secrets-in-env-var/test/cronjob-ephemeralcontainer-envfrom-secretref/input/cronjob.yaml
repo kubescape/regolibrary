@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ephemeralcontainer-secret-cronjob
+spec:
+  schedule: "*/5 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          ephemeralContainers:
+          - name: ephemeral-secret
+            image: busybox:1.36.1
+            envFrom:
+            - secretRef:
+                name: my-secret
+            command: ["sh", "-c", "echo debugging"]
+          containers:
+          - name: main-container
+            image: busybox:1.36.1
+            command:
+            - /bin/sh
+            - -c
+            - date; echo hello
