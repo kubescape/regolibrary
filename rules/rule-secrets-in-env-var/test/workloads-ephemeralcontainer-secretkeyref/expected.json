@@ -1,0 +1,26 @@
+[
+    {
+        "alertMessage": "Deployment: ephemeralcontainer-secretkeyref-deploy has secrets in environment variables",
+        "deletePaths": [
+            "spec.template.spec.ephemeralContainers[0].env[0].name"
+        ],
+        "failedPaths": [
+            "spec.template.spec.ephemeralContainers[0].env[0].name"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 9,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "Deployment",
+                    "metadata": {
+                        "name": "ephemeralcontainer-secretkeyref-deploy"
+                    }
+                }
+            ]
+        }
+    }
+]
