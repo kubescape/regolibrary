@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ephemeralcontainer-secretkeyref-pod
+  labels:
+    app: ephemeralcontainer-secretkeyref-pod
+spec:
+  ephemeralContainers:
+  - name: ephemeral-secret
+    image: busybox:1.36.1
+    env:
+    - name: DB_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: db-credentials
+          key: password
+    command: ["sh", "-c", "echo debugging"]
+  containers:
+  - name: main-container
+    image: nginx:1.25

@@ -1,0 +1,29 @@
+[
+    {
+        "alertMessage": "Pod: ephemeralcontainer-secretkeyref-pod has secrets in environment variables",
+        "deletePaths": [
+            "spec.ephemeralContainers[0].env[0].name"
+        ],
+        "failedPaths": [
+            "spec.ephemeralContainers[0].env[0].name"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 9,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "app": "ephemeralcontainer-secretkeyref-pod"
+                        },
+                        "name": "ephemeralcontainer-secretkeyref-pod"
+                    }
+                }
+            ]
+        }
+    }
+]
