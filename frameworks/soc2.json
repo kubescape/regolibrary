@@ -65,8 +65,8 @@
             "controlID": "C-0264",
             "patch": {
                 "name": "Data in rest encryption - Persistent Volumes are encrypted (CC1.1,CC6.7)",
-                "description": "Transport Layer Security (TLS) is used to protect the transmission of data sent over the internet to and from the organization's application server.",
-                "long_description": "Transport Layer Security (TLS) is used to protect the transmission of data sent over the internet to and from the organization's application server."
+                "description": "Data stored on persistent volumes is encrypted at rest to protect it from unauthorized access. The control identifies PersistentVolumes whose StorageClass does not enable encryption; it evaluates the StorageClass, not the encryption state of the underlying volume.",
+                "long_description": "Data stored on persistent volumes should be encrypted at rest to protect it from unauthorized access. This control reports PersistentVolumes whose StorageClass does not enable encryption, treating a StorageClass as encrypted when its parameters set `encrypted: \"true\"` or its provisioner name contains `azure` or `csi.storage.gke.io`. It evaluates only the StorageClass named by the PersistentVolume: the underlying volume's encryption state is not inspected, and PersistentVolumes without a matching StorageClass are not assessed."
             }
         }
 
