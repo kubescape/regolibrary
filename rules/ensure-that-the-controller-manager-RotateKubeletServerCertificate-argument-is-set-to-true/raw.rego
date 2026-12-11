@@ -48,6 +48,8 @@ invalid_flag(container) := result if {
 # command-line order: [index of the argument holding the gate list, position in
 # the list, the assignment as written, its value]. Handles both
 # "--feature-gates=A=true,B=false" and "--feature-gates", "A=true,B=false".
+# The controller manager normalizes "_" to "-" in flag names (cli.Run sets
+# WordSepNormalizeFunc), so --feature_gates is the same flag.
 gate_assignments(cmd) := sort([[k, j, gate, trim_space(substring(gate, indexof(gate, "=") + 1, -1))] |
 	some i, arg in cmd
 	[k, gates] := feature_gates_arg(cmd, i, arg)
@@ -56,11 +58,14 @@ gate_assignments(cmd) := sort([[k, j, gate, trim_space(substring(gate, indexof(g
 	trim_space(substring(gate, 0, indexof(gate, "="))) == "RotateKubeletServerCertificate"
 ])
 
-feature_gates_arg(_, i, arg) := [i, trim_prefix(arg, "--feature-gates=")] if {
-	startswith(arg, "--feature-gates=")
+feature_gates_arg(_, i, arg) := [i, trim_prefix(arg, prefix)] if {
+	some prefix in {"--feature-gates=", "--feature_gates="}
+	startswith(arg, prefix)
 }
 
-feature_gates_arg(cmd, i, "--feature-gates") := [i + 1, cmd[i + 1]]
+feature_gates_arg(cmd, i, arg) := [i + 1, cmd[i + 1]] if {
+	arg in {"--feature-gates", "--feature_gates"}
+}
 
 # The argument holding the gate list, with only entry j of the list set to
 # RotateKubeletServerCertificate=true. Other entries, including earlier
@@ -73,8 +78,11 @@ fixed_gates_arg(arg, j) := concat("", [prefix, concat(",", entries)]) if {
 	]
 }
 
-gates_prefix(arg) := "--feature-gates=" if {
-	startswith(arg, "--feature-gates=")
+# The flag prefix of an "=" form argument, as written, so the fix keeps the
+# spelling. The value argument of the separate form has none.
+gates_prefix(arg) := prefix if {
+	some prefix in {"--feature-gates=", "--feature_gates="}
+	startswith(arg, prefix)
 } else := ""
 
 fixed_entry(n, j, _) := "RotateKubeletServerCertificate=true" if n == j

@@ -86,11 +86,16 @@ gate_assignments(command) := {[i, j, trim_space(substring(gate, indexof(gate, "=
 	trim_space(substring(gate, 0, indexof(gate, "="))) == "RotateKubeletServerCertificate"
 }
 
-feature_gates_value(_, _, arg) := trim_prefix(arg, "--feature-gates=") if {
-	startswith(arg, "--feature-gates=")
+# The kubelet normalizes "_" to "-" in flag names (WordSepNormalizeFunc), so
+# --feature_gates is the same flag.
+feature_gates_value(_, _, arg) := trim_prefix(arg, prefix) if {
+	some prefix in {"--feature-gates=", "--feature_gates="}
+	startswith(arg, prefix)
 }
 
-feature_gates_value(args, i, "--feature-gates") := args[i + 1]
+feature_gates_value(args, i, arg) := args[i + 1] if {
+	arg in {"--feature-gates", "--feature_gates"}
+}
 
 # The kubelet parses each gate value with strconv.ParseBool, and a later
 # assignment of the same gate overrides an earlier one, within one
