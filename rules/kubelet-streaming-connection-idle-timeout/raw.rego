@@ -11,8 +11,8 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	contains(command, "--streaming-connection-idle-timeout")
-	contains(command, "--streaming-connection-idle-timeout=0")
+	flags := command_flags(command)
+	timeout_is_zero(flag_value(flags, last_flag_index(flags)))
 
 	external_obj := json.filter(obj, ["apiVersion", "data/cmdLine", "kind", "metadata"])
 
@@ -33,12 +33,12 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	not contains(command, "--streaming-connection-idle-timeout")
+	not last_flag_index(command_flags(command))
 	contains(command, "--config")
 
 	decodedConfigContent := base64.decode(obj.data.configFile.content)
 	yamlConfig := yaml.unmarshal(decodedConfigContent)
-	yamlConfig.streamingConnectionIdleTimeout == 0
+	timeout_is_zero(yamlConfig.streamingConnectionIdleTimeout)
 
 	msga := {
 		"alertMessage": "Timeouts on streaming connections are enabled",
@@ -63,7 +63,7 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	not contains(command, "--streaming-connection-idle-timeout")
+	not last_flag_index(command_flags(command))
 	contains(command, "--config")
 
 	not obj.data.configFile.content
@@ -83,6 +83,34 @@ deny contains msga if {
 		}},
 	}
 }
+
+# The command line, split into arguments. Repeated spaces leave no empty ones.
+command_flags(command) := [arg | some arg in split(command, " "); arg != ""]
+
+# A repeated flag takes its value from the last occurrence on the command line,
+# the same way pflag parses it. The kubelet normalizes "_" to "-" in flag names
+# (WordSepNormalizeFunc), so --streaming_connection_idle_timeout is the same flag.
+last_flag_index(flags) := max({i |
+	some i, arg in flags
+	split(arg, "=")[0] in {"--streaming-connection-idle-timeout", "--streaming_connection_idle_timeout"}
+})
+
+# The value given as --streaming-connection-idle-timeout=<value> or as the
+# next argument.
+flag_value(flags, i) := substring(flags[i], indexof(flags[i], "=") + 1, -1) if {
+	contains(flags[i], "=")
+} else := flags[i + 1]
+
+# The flag and streamingConnectionIdleTimeout are Go durations, such as 0, 0s,
+# 4h or 0.5h. Only a zero duration disables the timeout, so compare the parsed
+# value rather than the text. The config field is a metav1.Duration string; a
+# bare number 0 is also reported.
+timeout_is_zero(value) if {
+	is_string(value)
+	time.parse_duration_ns(value) == 0
+}
+
+timeout_is_zero(0)
 
 is_kubelet_info(obj) if {
 	obj.kind == "KubeletInfo"
