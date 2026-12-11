@@ -1,8 +1,8 @@
 # Description:
 # Regenerates frameworks/allcontrols.json so that it contains every control
-# found in the controls/ directory. This fixes drift where AllControls
-# claims to contain "all the controls from all the frameworks" but is
-# actually a hand-maintained, out-of-date subset.
+# found in the controls/ directory, except the ones in EXCLUDED_CONTROL_IDS.
+# This fixes drift where AllControls claims to contain "all the controls from
+# all the frameworks" but is actually a hand-maintained, out-of-date subset.
 #
 # To use:
 # Run from the repo root:
@@ -20,6 +20,15 @@ repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 controls_dir = os.path.join(repo_root, 'controls')
 allcontrols_path = os.path.join(repo_root, 'frameworks', 'allcontrols.json')
 
+# Controls that are deliberately left out of AllControls. Add a control here
+# only with a maintainer decision, and link that decision.
+EXCLUDED_CONTROL_IDS = {
+    # Kagent controls extend AgentRuntimeHardening only, with no changes to
+    # allcontrols, armobest or devopsbest:
+    # https://github.com/kubescape/designs-and-proposals/issues/18#issuecomment-7191509995
+    "C-0323", "C-0324", "C-0325", "C-0326", "C-0327", "C-0328", "C-0329",
+}
+
 
 def main():
     active_controls = []
@@ -29,6 +38,8 @@ def main():
     for filepath in control_files:
         with open(filepath) as f:
             control = json.load(f)
+        if control["controlID"] in EXCLUDED_CONTROL_IDS:
+            continue
         active_controls.append({
             "controlID": control["controlID"],
             "patch": {

@@ -10,7 +10,9 @@ deny contains msga if {
 	is_kubelet_info(obj)
 	command := obj.data.cmdLine
 
-	anonymous_auth_flag_enabled(command)
+	flags := split(command, " ")
+	i := last_flag_index(flags)
+	flag_is_true(flags[i])
 
 	external_obj := json.filter(obj, ["apiVersion", "data/cmdLine", "kind", "metadata"])
 
@@ -29,7 +31,7 @@ deny contains msga if {
 	is_kubelet_info(obj)
 	command := obj.data.cmdLine
 
-	not contains(command, "--anonymous-auth")
+	not last_flag_index(split(command, " "))
 	contains(command, "--config")
 
 	decodedConfigContent := base64.decode(obj.data.configFile.content)
@@ -59,7 +61,7 @@ deny contains msga if {
 
 	command := obj.data.cmdLine
 
-	not contains(command, "--anonymous-auth")
+	not last_flag_index(split(command, " "))
 	contains(command, "--config")
 
 	not obj.data.configFile.content
@@ -79,10 +81,19 @@ deny contains msga if {
 	}
 }
 
-anonymous_auth_flag_enabled(command) if contains(command, "--anonymous-auth=true")
+# A repeated flag takes its value from the last occurrence on the command line,
+# the same way pflag parses it. The kubelet normalizes "_" to "-" in flag names
+# (WordSepNormalizeFunc), so --anonymous_auth is the same flag.
+last_flag_index(flags) := max({i |
+	some i, arg in flags
+	split(arg, "=")[0] in {"--anonymous-auth", "--anonymous_auth"}
+})
 
-# A bare boolean flag means true.
-anonymous_auth_flag_enabled(command) if regex.match(`(^|[[:space:]])--anonymous-auth([[:space:]]|$)`, command)
+# A bare boolean flag means true, and pflag accepts every true spelling of strconv.ParseBool.
+flag_is_true(flag) if {
+	value := substring(flag, count("--anonymous-auth"), -1)
+	value in {"", "=1", "=t", "=T", "=true", "=TRUE", "=True"}
+}
 
 is_kubelet_info(obj) if {
 	obj.kind == "KubeletInfo"
