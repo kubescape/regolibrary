@@ -9,13 +9,9 @@ deny contains msga if {
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
 
-	# filter service accounts
-	wl.subjects[i].kind == "ServiceAccount"
-
-	# filter defaults
-	wl.subjects[i].name == "default"
-
-	not wl.metadata.labels["kubernetes.io/bootstrapping"] == "rbac-defaults"
+	# Bootstrap bindings grant access to groups or named components. An
+	# explicit grant to a default account still matters on a labeled binding.
+	is_default_service_account(wl.subjects[i])
 
 	msga := {
 		"alertMessage": sprintf("%s: %v has for ServiceAccount 'default' rules bound to it that are not defaults", [wl.kind, wl.metadata.name]),
@@ -26,4 +22,15 @@ deny contains msga if {
 		"alertScore": 7,
 		"alertObject": {"k8sApiObjects": [wl]},
 	}
+}
+
+is_default_service_account(subject) if {
+	subject.kind == "ServiceAccount"
+	subject.name == "default"
+}
+
+is_default_service_account(subject) if {
+	subject.kind == "User"
+	# The namespace in a ServiceAccount username is a DNS label (1–63 characters).
+	regex.match(`^system:serviceaccount:[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?:default$`, subject.name)
 }
