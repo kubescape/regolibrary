@@ -4,6 +4,8 @@ import os
 import re
 import requests
 
+from generate_allcontrols import EXCLUDED_CONTROL_IDS
+
 FRAMEWORK_DIR = "frameworks"
 CONTROLS_DIR = "controls"
 RULES_DIR = "rules"
@@ -40,6 +42,24 @@ def validate_controls_in_framework():
                 control_id = control["controlID"]
                 # validate control exists and name is according to convention
                 assert control_id in CONTROLID_TO_FILENAME, f"No file found for Control ID {control_id}."
+
+# Test that AllControls lists every control in the "controls" directory,
+# except the ones deliberately excluded in generate_allcontrols.py
+def validate_allcontrols_matches_controls():
+    with open(os.path.join(FRAMEWORK_DIR, "allcontrols.json"), "r") as f:
+        framework = json.load(f)
+    listed = {control["controlID"] for control in framework["activeControls"]}
+    missing = sorted(set(CONTROLID_TO_FILENAME) - EXCLUDED_CONTROL_IDS - listed)
+    assert not missing, (
+        f"AllControls is missing {', '.join(missing)}. Run python3 scripts/generate_allcontrols.py "
+        "to regenerate frameworks/allcontrols.json, or, if a control should stay out of AllControls, "
+        "add it to EXCLUDED_CONTROL_IDS in that script with a link to the maintainer decision."
+    )
+    excluded = sorted(listed & EXCLUDED_CONTROL_IDS)
+    assert not excluded, (
+        f"AllControls lists {', '.join(excluded)}, which EXCLUDED_CONTROL_IDS in "
+        "scripts/generate_allcontrols.py keeps out. Run python3 scripts/generate_allcontrols.py to regenerate it."
+    )
 
 # validate if each control has scanning scope and allowed one
 def validate_control_scanning_scope(control):
@@ -244,6 +264,7 @@ if __name__ == "__main__":
     fill_controlID_to_filename_map()
     fill_attack_track_name_to_categories_map()
     validate_controls_in_framework()
+    validate_allcontrols_matches_controls()
     validate_controls()
     validate_rules()
     validate_k8s_supported_versions_in_rego()
