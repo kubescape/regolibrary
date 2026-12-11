@@ -26,6 +26,6 @@
   ],
   "ruleDependencies": [],
   "description": "Ensure that the --pod-max-pids argument is set.",
-  "remediation": "Set --pod-max-pids to a positive integer, or set podPidsLimit in the kubelet configuration file. --pod-max-pids takes precedence when it is set.",
+  "remediation": "Set --pod-max-pids to a positive integer, or set podPidsLimit to a positive integer in the kubelet configuration file. If --pod-max-pids is present but invalid or non-positive, remove it or replace it with a positive integer; it takes precedence over podPidsLimit while present.",
   "ruleQuery": ""
 }

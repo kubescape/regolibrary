@@ -22,6 +22,7 @@ deny contains msga if {
 
 	flags := command_flags(object.get(obj.data, "cmdLine", ""))
 	not last_flag_index(flags)
+	has_config_flag(flags)
 	config_document(obj)
 	not has_valid_config_pod_pids_limit(obj)
 
@@ -34,9 +35,21 @@ deny contains msga if {
 
 	flags := command_flags(object.get(obj.data, "cmdLine", ""))
 	not last_flag_index(flags)
+	has_config_flag(flags)
 	not config_document(obj)
 
 	msga := build_alert(obj, "The kubelet configuration file content is unavailable, so podPidsLimit cannot be checked. --pod-max-pids is not set; verify the PID limit manually.")
+}
+
+deny contains msga if {
+	some obj in input
+	is_kubelet_info(obj)
+
+	flags := command_flags(object.get(obj.data, "cmdLine", ""))
+	not last_flag_index(flags)
+	not has_config_flag(flags)
+
+	msga := build_alert(obj, "Neither argument --pod-max-pids nor podPidsLimit is set to a positive value.")
 }
 
 build_alert(obj, msg) := {
@@ -72,6 +85,11 @@ has_valid_cli_pod_max_pids(flags) if {
 	limit := to_number(value)
 	round(limit) == limit
 	limit > 0
+}
+
+has_config_flag(flags) if {
+	some arg in flags
+	split(arg, "=")[0] == "--config"
 }
 
 has_valid_config_pod_pids_limit(obj) if {
