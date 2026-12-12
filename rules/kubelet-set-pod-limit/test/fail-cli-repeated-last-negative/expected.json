@@ -1,6 +1,6 @@
 [
    {
-      "alertMessage": "The effective pod PID limit must be a positive integer (--pod-max-pids is set to an invalid or non-positive value).",
+      "alertMessage": "The effective pod PID limit must be a positive integer: --pod-max-pids takes precedence over podPidsLimit and is set to an invalid or non-positive value.",
       "failedPaths": [],
       "reviewPaths": null,
       "deletePaths": null,

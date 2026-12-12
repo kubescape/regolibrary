@@ -13,7 +13,7 @@ deny contains msga if {
 	last_flag_index(flags)
 	not has_valid_cli_pod_max_pids(flags)
 
-	msga := build_alert(obj, "The effective pod PID limit must be a positive integer (--pod-max-pids is set to an invalid or non-positive value).")
+	msga := build_alert(obj, "The effective pod PID limit must be a positive integer: --pod-max-pids takes precedence over podPidsLimit and is set to an invalid or non-positive value.")
 }
 
 deny contains msga if {
@@ -22,7 +22,32 @@ deny contains msga if {
 
 	flags := command_flags(object.get(obj.data, "cmdLine", ""))
 	not last_flag_index(flags)
-	not has_valid_config_pod_pids_limit(obj, flags)
+	has_config_flag(flags)
+	config_document(obj)
+	not has_valid_config_pod_pids_limit(obj)
+
+	msga := build_alert(obj, "Neither argument --pod-max-pids nor podPidsLimit is set to a positive value.")
+}
+
+deny contains msga if {
+	some obj in input
+	is_kubelet_info(obj)
+
+	flags := command_flags(object.get(obj.data, "cmdLine", ""))
+	not last_flag_index(flags)
+	has_config_flag(flags)
+	not config_document(obj)
+
+	msga := build_alert(obj, "The kubelet configuration file content is unavailable, so podPidsLimit cannot be checked. --pod-max-pids is not set; verify the PID limit manually.")
+}
+
+deny contains msga if {
+	some obj in input
+	is_kubelet_info(obj)
+
+	flags := command_flags(object.get(obj.data, "cmdLine", ""))
+	not last_flag_index(flags)
+	not has_config_flag(flags)
 
 	msga := build_alert(obj, "Neither argument --pod-max-pids nor podPidsLimit is set to a positive value.")
 }
@@ -67,14 +92,22 @@ has_config_flag(flags) if {
 	split(arg, "=")[0] == "--config"
 }
 
-has_valid_config_pod_pids_limit(obj, flags) if {
-	has_config_flag(flags)
-	decoded_config := base64.decode(obj.data.configFile.content)
-	yaml_config := yaml.unmarshal(decoded_config)
-	limit := yaml_config.podPidsLimit
+has_valid_config_pod_pids_limit(obj) if {
+	limit := config_document(obj).podPidsLimit
 	is_number(limit)
 	round(limit) == limit
 	limit > 0
+}
+
+# The kubelet configuration as a YAML mapping, decoded from the host sensor payload.
+# Undefined when the content is missing, is not valid base64, or does not decode to a
+# mapping: the effective limit is then unknown rather than absent.
+config_document(obj) := doc if {
+	content := object.get(obj.data, "configFile", {}).content
+	is_string(content)
+	content != ""
+	doc := yaml.unmarshal(base64.decode(content))
+	is_object(doc)
 }
 
 is_kubelet_info(obj) if {
