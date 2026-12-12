@@ -1,12 +1,9 @@
 import argparse
-import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
-import sys
-import tarfile
 import tempfile
 from os import path
 
@@ -16,11 +13,12 @@ import yaml
 
 # Bundle
 BUNDLE_NAME = 'kubescape_regolibrary_bundle'
-BUNDLE_ARTIFACTS = 'modules rules controls frameworks data.json'
+BUNDLE_ARTIFACTS = ('modules', 'rules', 'controls', 'frameworks', 'data.json')
 
 # Utils
-OPA_UTILS_MODULES_URL = 'https://raw.githubusercontent.com/kubescape/opa-utils/master/resources/dependencies.go'
-PACKAGE_REGEX = r"package\s+?(\S+)"
+# The stock OPA v1 builder needs helpers written in Rego v1.
+OPA_UTILS_MODULES_URL = 'https://raw.githubusercontent.com/kubescape/opa-utils/v0.0.322/resources/dependencies.go'
+PACKAGE_REGEX = r"(?m)^package[ \t]+(\S+)"
 
 # Dirs
 RULES_DIR = 'rules'
@@ -32,9 +30,12 @@ FRAMEWORKS_DIR = 'frameworks'
 CONTROL_TEMPLATE = \
     """package armo_builtins.controls.{control_id}
 
-deny := data.armo_builtins.controls.control_msg(rules, rego.metadata.rule().custom){{
+evaluate(patch) := data.armo_builtins.controls.control_msg(rules, metadata) if {{
+    metadata := object.union(rego.metadata.rule().custom, patch)
     rules := [msg | msg := data.armo_builtins.controls.{control_id}.rules[_][i]]
 }}
+
+deny := evaluate({{}})
 
 {rules}
 """
@@ -42,12 +43,12 @@ deny := data.armo_builtins.controls.control_msg(rules, rego.metadata.rule().cust
 CONTROL_MESSAGE_REGO = \
     """package armo_builtins.controls
 
-control_msg(rules, metadata) := msgs {{
+control_msg(rules, metadata) := msgs if {{
     data.settings.verbose
     msgs := [object.union(rule, metadata) |
         rule := rules[_]
     ]
-}} else := msg {{
+}} else := msg if {{
     data.settings.metadata
     msg := object.union({{"results": rules}},  metadata)
 }} else := rules
@@ -57,7 +58,7 @@ control_msg(rules, metadata) := msgs {{
 FRAMEWORK_TEMPLATE = \
     """package armo_builtins.frameworks.{framework_name}
 
-deny := data.armo_builtins.frameworks.framework_msg(controls, rego.metadata.rule().custom) {{
+deny := data.armo_builtins.frameworks.framework_msg(controls, rego.metadata.rule().custom) if {{
     count(controls) > 0
 }}
 
@@ -67,15 +68,15 @@ deny := data.armo_builtins.frameworks.framework_msg(controls, rego.metadata.rule
 FRAMEWORK_MESSAGE_REGO = \
     """package armo_builtins.frameworks
 
-framework_msg(controls, metadata) := msgs {{
+framework_msg(controls, metadata) := msgs if {{
     data.settings.verbose
     msgs := [object.union(msg, {{"framework":metadata.name, "frameworkDescription":metadata.description}}) |
         msg := controls[id][i]
     ]
-}} else := msg {{
+}} else := msg if {{
     data.settings.metadata
     msg := object.union({{"results": controls}},  metadata)
-}} else := simple {{
+}} else := simple if {{
     simple := [msg |
         msg := controls[i][j]
     ]
@@ -85,7 +86,7 @@ framework_msg(controls, metadata) := msgs {{
 # TODO: Add framework subsection information
 
 
-removed_controls = list()
+removed_controls = {}  # control ID to display name
 removed_rules = list()
 
 
@@ -107,8 +108,16 @@ def copy_rules(regolibrary_path, dst) -> None:
     :param regolibrary_path: path to the regolibrary directory
     :param dst: path to the destination directory
     """
-    shutil.copytree(path.join(regolibrary_path, RULES_DIR),
-                    path.join(dst, RULES_DIR), ignore=shutil.ignore_patterns('*_test.rego'))
+    rules_path = path.join(regolibrary_path, RULES_DIR)
+    for name in os.listdir(rules_path):
+        source = path.join(rules_path, name)
+        if not path.isfile(path.join(source, 'rule.metadata.json')):
+            continue
+        target = path.join(dst, RULES_DIR, name)
+        os.makedirs(target)
+        for filename in os.listdir(source):
+            if filename == 'rule.metadata.json' or (filename.endswith('.rego') and not filename.endswith('_test.rego')):
+                shutil.copy(path.join(source, filename), target)
 
 
 def copy_modules(regolibrary_path, dst) -> None:
@@ -127,8 +136,8 @@ def copy_modules(regolibrary_path, dst) -> None:
         return
 
     # If the modules are not in the regolibrary, try to copy them from the opa-utils package
-    rs = requests.get(OPA_UTILS_MODULES_URL)
-    assert rs.status_code == 200, f'Failed to download modules from {OPA_UTILS_MODULES_URL}'
+    rs = requests.get(OPA_UTILS_MODULES_URL, timeout=30)
+    rs.raise_for_status()
 
     multi_line_var_regex = r"var\s+?\S+\s+?=\s+?`[\s+?\n]?([^`]+)`"
     for match in re.finditer(multi_line_var_regex, rs.text, re.MULTILINE):
@@ -166,6 +175,9 @@ def rename_packages(rules_path) -> None:
             filename, file_extension = path.splitext(file)
             if not file_extension == '.rego':
                 continue
+            # Split raw modules share deny rules and package-private helpers.
+            if filename.startswith('raw_'):
+                filename = 'raw'
             with open(path.join(root, file)) as f:
                 content = f.read()
             content = re.sub(
@@ -180,9 +192,8 @@ def remove_invalid_rules(rules_path) -> None:
 
     :param rules_path: path to the rules directory
     """
-    invalid_strings = [
-        'armo.',  # armo functions are not supported in official OPA
-    ]
+    custom_builtin = re.compile(r'\b(?:armo\.\w+|cosign\.\w+|image\.parse_normalized_name)\s*\(')
+    comments_and_strings = re.compile(r'#[^\n]*|`[^`]*`|"(?:\\.|[^"\\])*"')
     for root, _, files in os.walk(rules_path):
         for file in files:
             _, file_extension = path.splitext(file)
@@ -190,16 +201,17 @@ def remove_invalid_rules(rules_path) -> None:
                 continue
             with open(path.join(root, file)) as f:
                 content = f.read()
-            for invalid_string in invalid_strings:
-                if invalid_string in content:
-                    os.remove(path.join(root, file))
-                    with open(path.join(root, 'rule.metadata.json')) as f:
-                        metadata = json.load(f)
-                    removed_rules.append(metadata['name'])
-                    break
+            if custom_builtin.search(comments_and_strings.sub(' ', content)):
+                with open(path.join(root, 'rule.metadata.json')) as f:
+                    removed_rules.append(json.load(f)['name'])
+                # Exclude the complete rule, including its resource enumerator.
+                for sibling in files:
+                    if sibling.endswith('.rego'):
+                        os.remove(path.join(root, sibling))
+                break
 
 
-def add_metadata_to_rego(path, metadata, use_custom=True, scope="rule", entrypoint=True) -> None:
+def add_metadata_to_rego(path, metadata, use_custom=True, scope="rule") -> None:
     """
     Add metadata to rego files
     https://www.openpolicyagent.org/docs/latest/annotations/
@@ -208,7 +220,6 @@ def add_metadata_to_rego(path, metadata, use_custom=True, scope="rule", entrypoi
     :param metadata: Metadata to add
     :param use_custom: If true, add metadata to custom field
     :param scope: Scope of the metadata. Can be rule, package or file
-    :param entrypoint: If true, add metadata to the entrypoint
     """
 
     if use_custom:
@@ -217,9 +228,6 @@ def add_metadata_to_rego(path, metadata, use_custom=True, scope="rule", entrypoi
         }
     metadata["scope"] = scope if not metadata.get(
         "scope") else metadata["scope"]
-
-    if entrypoint:
-        metadata["entrypoint"] = True
 
     # Construct rego annotation string
     metadata = yaml.dump(metadata)
@@ -283,7 +291,7 @@ def add_metadata_to_rules(rules_path) -> None:
             add_metadata_to_rule(root)
 
 
-def generate_controls(regolibrary_path, dst) -> None:
+def generate_controls(regolibrary_path, dst) -> dict:
     """
     Generate controls from regolibrary.
 
@@ -298,6 +306,7 @@ def generate_controls(regolibrary_path, dst) -> None:
     with open(path.join(controls_path, 'utils.rego'), 'w') as f:
         f.write(CONTROL_MESSAGE_REGO.format())
 
+    control_ids = {}
     # Generate and enrich controls rego files
     for file_name in os.listdir(src_controls_path):
         src_file_path = path.join(src_controls_path, file_name)
@@ -314,10 +323,10 @@ def generate_controls(regolibrary_path, dst) -> None:
         dst_file_path = path.join(controls_path, dst_file_name)
 
         # Generate rego file
+        control_ids[metadata['controlID']] = metadata['name']
         control_rego = generate_control(metadata)
         if not control_rego:
-            global removed_controls
-            removed_controls.append(metadata['name'])
+            removed_controls[metadata['controlID']] = metadata['name']
             continue
 
         with open(dst_file_path, 'w') as f:
@@ -325,6 +334,8 @@ def generate_controls(regolibrary_path, dst) -> None:
 
         # Enrich rego file with metadata
         add_metadata_to_rego(dst_file_path, metadata)
+
+    return control_ids
 
 
 def generate_control(metadata) -> str:
@@ -337,63 +348,52 @@ def generate_control(metadata) -> str:
     """
     rules = []
 
-    global removed_rules
-    if len([rule for rule in metadata['rulesNames'] if rule in removed_rules]) > 0:
+    if any(rule in removed_rules for rule in metadata['rulesNames']):
         return ""
 
     for rule in metadata['rulesNames']:
         rule = normalize_rule_name(rule)
-        rules.append(f"rules[data.armo_builtins.rules.{rule}.raw.deny]")
+        rules.append(f"rules contains data.armo_builtins.rules.{rule}.raw.deny")
     assert len(
-        rules) > 0, f'No rules found for control ({metadata["id"]}) "{metadata["name"]}" '
+        rules) > 0, f'No rules found for control ({metadata["controlID"]}) "{metadata["name"]}" '
     rules = '\n'.join(rules)
     control_id = normalize_rule_name(metadata['controlID'])
     return CONTROL_TEMPLATE.format(control_id=control_id, rules=rules)
     # TODO: .filter rules
 
 
-def find_control_by_name(controls_dir, name) -> dict:
-    """
-    Find a control by its name.
-
-    :param controls_dir: Path to the controls directory
-    :param name: Name of the control
-
-    :return: Control metadata
-    """
-    for file_name in os.listdir(controls_dir):
-        if not file_name.endswith('.json'):
-            continue
-        with open(path.join(controls_dir, file_name)) as f:
-            control = json.load(f)
-        if control['name'] == name:
-            return control
-
-
-def generate_framework(regolibrary_path, metadata) -> str:
+def generate_framework(metadata, control_ids) -> str:
     """
     Generate the framework rego file
 
-    :param regolibrary_path: Path to the regolibrary directory
+    :param control_ids: Map of control IDs to catalog names
     :param metadata: Metadata of the framework
 
     :return: Framework rego file content
     """
-    global removed_controls
-
     controls = []
-    controls_path = path.join(regolibrary_path, CONTROLS_DIR)
-    for control_name in metadata['controlsNames']:
-        if control_name in removed_controls:
+    if 'activeControls' in metadata:
+        members = metadata['activeControls']
+    else:
+        # The legacy YAML-scanning framework identifies controls by name.
+        ids_by_name = {name: cid for cid, name in control_ids.items()}
+        members = []
+        for name in metadata['controlsNames']:
+            if name in ids_by_name:
+                members.append({'controlID': ids_by_name[name]})
+            else:
+                print(f"WARNING: Framework: '{metadata['name']}' Cannot find control: '{name}'")
+    for member in members:
+        control_id = member['controlID']
+        if control_id not in control_ids:
+            raise ValueError(f"Framework '{metadata['name']}' refers to unknown control '{control_id}'")
+        if control_id in removed_controls:
             continue
-        control = find_control_by_name(controls_path, control_name)
-        if not control:
-            print(
-                f"WARNING: Framework: '{metadata['name']}' Cannot find control: '{control_name}'")
-            continue
-        ctrl_id = normalize_rule_name(control['controlID'])
+        ctrl_id = normalize_rule_name(control_id)
+        patch = json.dumps(member.get('patch', {}))
         controls.append(
-            f'controls["{ctrl_id}"] := data.armo_builtins.controls.{ctrl_id}.deny')
+            f'controls["{ctrl_id}"] := data.armo_builtins.controls.{ctrl_id}.evaluate({patch})')
+
 
     assert len(
         controls) > 0, f'No controls found for framework "{metadata["name"]}" '
@@ -404,7 +404,7 @@ def generate_framework(regolibrary_path, metadata) -> str:
     return FRAMEWORK_TEMPLATE.format(framework_name=framework_name, controls=controls)
 
 
-def generate_frameworks(regolibrary_path, dst):
+def generate_frameworks(regolibrary_path, dst, control_ids):
     """
     Generate frameworks rego files
 
@@ -435,7 +435,7 @@ def generate_frameworks(regolibrary_path, dst):
 
         # Generate rego file
         with open(dst_file_path, 'w') as f:
-            f.write(generate_framework(regolibrary_path, metadata))
+            f.write(generate_framework(metadata, control_ids))
 
         # Enrich rego file with metadata
         add_metadata_to_rego(dst_file_path, metadata)
@@ -476,31 +476,6 @@ def add_default_settings(regolibrary_path, build_dir):
         json.dump(bundle_data, f, indent=2)
 
 
-def run_cmd(cmd, verbose=False):
-    """
-    Run a system command.
-
-    :param cmd: Command to run
-    :param verbose: Print command output
-    """
-    if verbose:
-        print(cmd)
-    p = subprocess.Popen(
-        cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if verbose:
-        for line in p.stdout.readlines():
-            print(line.decode('utf-8'), end='')
-            sys.stdout.flush()
-
-    for line in p.stderr.readlines():
-        print(line.decode('utf-8'), end='')
-        sys.stderr.flush()
-
-    retval = p.wait()
-    if retval != 0:
-        raise Exception(f'Failed to run command: {cmd}')
-
-
 def collect_entrypoints(dir) -> list:
     """
     Collect Rego entrypoints, since it seems that the `entrypoint` annotation is not working.
@@ -522,44 +497,16 @@ def collect_entrypoints(dir) -> list:
     return entry_points
 
 
-def bundle_rego(opa_path, library_path, dst, verbose=False):
-    """
-    Bundle rego files into a single file in the OPA bundle format.
+def build_bundles(library_path, dst):
+    os.makedirs(dst, exist_ok=True)
+    subprocess.run(['opa', 'build', *BUNDLE_ARTIFACTS, '--output',
+                    path.join(dst, f'{BUNDLE_NAME}.tar.gz')], cwd=library_path, check=True)
 
-    :param opa_path: Path to the OPA binary
-    :param library_path: Path to the rego library
-    :param dst: Path to the destination directory
-    :param verbose: Print OPA output
-    """
-    cwd = os.getcwd()
-    os.chdir(library_path)
-
-    cmd = f'{opa_path} build {BUNDLE_ARTIFACTS} --output {dst}'
-    run_cmd(cmd, verbose=verbose)
-
-    os.chdir(cwd)
-
-
-def bundle_wasm(opa_path, library_path, dst, verbose=False):
-    """
-    Bundle rego files into a single file in the OPA bundle format and wasm target.
-
-    :param opa_path: Path to the OPA binary
-    :param library_path: Path to the rego library
-    :param dst: Path to the destination directory
-    :param verbose: Print OPA output
-    """
-    cwd = os.getcwd()
-    os.chdir(library_path)
-
-    entrypoints = list(collect_entrypoints(library_path))
-    entrypoints += ['armo_builtins/controls', 'armo_builtins/frameworks']
-    entrypoints = ' -e '.join(entrypoints)
-
-    cmd = f'{opa_path} build --prune-unused -t wasm {BUNDLE_ARTIFACTS} --output {dst} -e {entrypoints}'
-    run_cmd(cmd, verbose=verbose)
-
-    os.chdir(cwd)
+    entrypoints = sorted(collect_entrypoints(library_path))
+    flags = [arg for name in entrypoints for arg in ('-e', name)]
+    subprocess.run(['opa', 'build', '--prune-unused', '-t', 'wasm', *BUNDLE_ARTIFACTS,
+                    '--output', path.join(dst, f'{BUNDLE_NAME}_wasm.tar.gz'), *flags],
+                   cwd=library_path, check=True)
 
 
 def main(library_path, dst):
@@ -569,8 +516,9 @@ def main(library_path, dst):
     :param library_path: Path to the rego library
     :param dst: Destination directory
     """
-    tempdir = tempfile.mkdtemp()
-    try:
+    removed_rules.clear()
+    removed_controls.clear()
+    with tempfile.TemporaryDirectory() as tempdir:
         # Prepare rules
         copy_modules(library_path, tempdir)
         copy_rules(library_path, tempdir)
@@ -579,21 +527,14 @@ def main(library_path, dst):
         remove_invalid_rules(path.join(tempdir, RULES_DIR))
 
         # Prepare controls and frameworks
-        generate_controls(library_path, tempdir)
-        generate_frameworks(library_path, tempdir)
+        control_ids = generate_controls(library_path, tempdir)
+        generate_frameworks(library_path, tempdir, control_ids)
 
         # Set the /data.json file
         clear_build_dir(tempdir)
         add_default_settings(library_path, tempdir)
 
-        # Build
-        bundle_rego("opa", tempdir, path.join(
-            dst, f'{BUNDLE_NAME}.tar.gz'), verbose=True)
-        bundle_wasm("opa",  tempdir, path.join(
-            dst, f'{BUNDLE_NAME}_wasm.tar.gz'))
-
-    finally:
-        shutil.rmtree(tempdir) if False else None
+        build_bundles(tempdir, path.abspath(dst))
 
 
 def cli():
@@ -616,13 +557,13 @@ def cli():
         for rule in removed_rules:
             print(f'\t{rule}')
         print(f'Controls:')
-        for rule in removed_controls:
-            print(f'\t{rule}')
+        for control in removed_controls.values():
+            print(f'\t{control}')
         if args.removed_out:
             with open(args.removed_out, 'w') as f:
                 json.dump({
                     'rules': list(removed_rules),
-                    'controls': list(removed_controls),
+                    'controls': list(removed_controls.values()),
                 }, f, indent=2)
 
         if args.edit_readme:
@@ -641,10 +582,7 @@ def cli():
             readme = re.sub(f'{rules_start}.*{rules_end}', f'{rules_start}\n- {rules}\n{rules_end}', readme, flags=re.DOTALL)
 
             # controls
-            for i, ctrl_name in enumerate(removed_controls):
-                ctrl_metadata = find_control_by_name(path.join(args.regolibrary_path, CONTROLS_DIR), ctrl_name)
-                removed_controls[i] = f'{ctrl_metadata["controlID"]} - {ctrl_name}'
-            ctrls = '\n- '.join(removed_controls)
+            ctrls = '\n- '.join(f'{cid} - {name}' for cid, name in removed_controls.items())
             readme = re.sub(f'{controls_start}.*{controls_end}', f'{controls_start}\n- {ctrls}\n{controls_end}', readme, flags=re.DOTALL)
 
             with open(path.join(args.regolibrary_path, 'README.md'), 'w') as f:

@@ -281,11 +281,11 @@ Available settings:
   ```json5
   {
     "name": "ArmoBest",
-    "controlsNames": [...],
+    "activeControls": [...],
     "description": "",
     // Other framework metadata ...
     "results": {
-      "C-0005": {
+      "C_0005": {
         "name": "API server insecure port is enabled",
         "controlID": "C-0005",
         // Other control metadata ...
@@ -303,7 +303,7 @@ Available settings:
 > The default setting in the released bundles is `data.settings.metadata`.
 
 ### Build
-To build the OPA bundles, use the python script `/scripts/bundle.py`.
+To build both bundles, install the OPA CLI (CI uses v1.23.0) and the Python packages `requests` and `PyYAML`. Run the build script from the repository root.
 
 For example:
 ```bash
@@ -316,14 +316,15 @@ Some rules and controls are not supported in the OPA bundles, because they requi
 #### Rules
 The following rules are not supported in the OPA bundles:
 <!-- Start of OPA bundles removed rules -->
-- deny-RCE-vuln-image-pods
-- exposed-rce-pods
-- has-critical-vulnerability
-- deny-vuln-image-pods
-- rule-can-bash-cmd-inside-container
-- excessive_amount_of_vulnerabilities_pods
-- exposed-critical-pods
+- container-image-repository-v1
+- has-image-signature
+- rule-identify-blocklisted-image-registries-v1
+- verify-image-signature
+- verify-image-signature-v1
 <!-- End of OPA bundles removed rules -->
+
+A control that depends on an unsupported rule is omitted from the bundle and its frameworks. Use `--removed-out removed.json` to write the list for a build.
+
 
 ## Support & Communication
 Reach out if you have any questions:
