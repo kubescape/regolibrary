@@ -79,10 +79,9 @@ def create_md_for_control(control):
         if 'controlConfigInputs' in rule_obj:
             for control_config in rule_obj['controlConfigInputs']:
                 control_config_input[control_config['path']] = control_config
-        # If the rule has a 'attributes' field and it contains 'hostSensorRule', set host_sensor to True
-        if 'attributes' in rule_obj:
-            if 'hostSensorRule' in rule_obj['attributes']:
-                host_sensor = True
+        host_sensor_rule = rule_obj.get('attributes', {}).get('hostSensorRule')
+        if host_sensor_rule is True or host_sensor_rule == 'true':
+            host_sensor = True
         # If the rule has a 'relevantCloudProviders' field and it is not empty, set cloud_control to True
         if 'relevantCloudProviders' in rule_obj:
             cloud_control = len(rule_obj['relevantCloudProviders']) > 0

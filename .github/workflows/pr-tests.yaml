@@ -89,6 +89,9 @@ jobs:
       - name: Test MITRE membership and export changes
         run: python ./scripts/test_mitre_framework.py
 
+      - name: Test generated control prerequisites
+        run: python ./scripts/test_mk_generator.py
+
       # generating subsections ids
       - name: Update frameworks subsections
         run: python ./scripts/generate_subsections_ids.py
