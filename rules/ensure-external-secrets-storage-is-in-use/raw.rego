@@ -1,31 +1,20 @@
 # regal ignore:directory-package-mismatch
 package armo_builtins
 
-import data.kubernetes.api.client
 import rego.v1
 
-# deny workloads that doesn't support external service provider (secretProviderClass)
-# reference - https://secrets-store-csi-driver.sigs.k8s.io/concepts.html
 deny contains msga if {
 	resources := input[_]
-
-	# get volume paths for each resource
 	volumes_path := get_volumes_path(resources)
-
-	# get volumes for each resources
-	volumes := object.get(resources, volumes_path, [])
-
-	# continue if secretProviderClass not found in resource
-	# regal ignore:use-object-keys
-    having_secretProviderClass := {i | volumes[i].csi.driver == "secrets-store.csi.k8s.io"; volumes[i].csi.volumeAttributes.secretProviderClass}
-    count(having_secretProviderClass) == 0
-
-	# prepare message data.
-	alert_message := sprintf("%s: %v is not using external secret storage", [resources.kind, resources.metadata.name])
-	fixed_paths := [
-		{"path": sprintf("%s[0].csi.driver", [concat(".", volumes_path)]), "value": "secrets-store.csi.k8s.io"},
-		{"path": sprintf("%s[0].csi.volumeAttributes.secretProviderClass", [concat(".", volumes_path)]), "value": "YOUR_VALUE"},
+	volumes := [volume | some volume in object.get(resources, volumes_path, [])]
+	driver_indices := [i |
+		some i, volume in volumes
+		volume.csi.driver == "secrets-store.csi.k8s.io"
 	]
+	not has_provider_class(volumes, driver_indices)
+
+	alert_message := sprintf("%s: %v is not using external secret storage", [resources.kind, resources.metadata.name])
+	fixed_paths := volume_fix_paths(concat(".", volumes_path), volumes, driver_indices)
 
 	msga := {
 		"alertMessage": alert_message,
@@ -35,6 +24,27 @@ deny contains msga if {
 		"fixPaths": fixed_paths,
 		"alertObject": {"k8sApiObjects": [resources]},
 	}
+}
+
+has_provider_class(volumes, driver_indices) if {
+	some i in driver_indices
+	provider_class := volumes[i].csi.volumeAttributes.secretProviderClass
+	is_string(provider_class)
+	provider_class != ""
+}
+
+# One configured volume satisfies the control, so repair only the first matching driver.
+volume_fix_paths(path, volumes, driver_indices) := fixes if {
+	i := min(driver_indices)
+	fixes := [{"path": sprintf("%s[%d].csi.volumeAttributes.secretProviderClass", [path, i]), "value": "YOUR_VALUE"}]
+} else := fixes if {
+	# Suggest a new volume after the existing sources.
+	prefix := sprintf("%s[%d]", [path, count(volumes)])
+	fixes := [
+		{"path": concat(".", [prefix, "name"]), "value": "YOUR_VOLUME_NAME"},
+		{"path": concat(".", [prefix, "csi.driver"]), "value": "secrets-store.csi.k8s.io"},
+		{"path": concat(".", [prefix, "csi.volumeAttributes.secretProviderClass"]), "value": "YOUR_VALUE"},
+	]
 }
 
 # get_volume_path - get resource volumes paths for {"Deployment","ReplicaSet","DaemonSet","StatefulSet","Job"}
