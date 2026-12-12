@@ -28,9 +28,10 @@ jobs:
       # CodeQL uploads scan results; the shared tests also comment on PRs.
       security-events: write
       pull-requests: write
-    uses: kubescape/workflows/.github/workflows/go-basic-tests.yaml@547a98f361e0713832308e3f34165bb89fd9b08c # main
+    uses: kubescape/workflows/.github/workflows/go-basic-tests.yaml@a7db53811f4afc57a9e8efebb7cb5bb2ff163499
     with:
       GO_VERSION: '1.25.13'
+      REQUIRE_GO_LINT: true
       BUILD_PATH: github.com/kubescape/regolibrary/gitregostore/...
     secrets: inherit
 

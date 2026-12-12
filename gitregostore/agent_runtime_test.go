@@ -165,8 +165,8 @@ func TestAgentRuntimeConfiguredInputs(t *testing.T) {
 					require.NoError(t, err)
 					var input []interface{}
 					for _, file := range files {
-						contents, err := os.ReadFile(file)
-						require.NoError(t, err)
+						contents, readErr := os.ReadFile(file)
+						require.NoError(t, readErr)
 						var object map[string]interface{}
 						require.NoError(t, yaml.Unmarshal(contents, &object))
 						input = append(input, object)
