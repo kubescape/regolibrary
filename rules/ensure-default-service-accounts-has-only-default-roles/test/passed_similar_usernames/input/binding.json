@@ -1,0 +1,45 @@
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "read-pods",
+    "namespace": "apps"
+  },
+  "subjects": [
+    {
+      "kind": "User",
+      "name": "default",
+      "apiGroup": "rbac.authorization.k8s.io"
+    },
+    {
+      "kind": "User",
+      "name": "system:serviceaccount::default",
+      "apiGroup": "rbac.authorization.k8s.io"
+    },
+    {
+      "kind": "User",
+      "name": "system:serviceaccount:apps:default-reader",
+      "apiGroup": "rbac.authorization.k8s.io"
+    },
+    {
+      "kind": "User",
+      "name": "system:serviceaccount:apps:extra:default",
+      "apiGroup": "rbac.authorization.k8s.io"
+    },
+    {
+      "kind": "User",
+      "name": "system:serviceaccount:Bad_NS:default",
+      "apiGroup": "rbac.authorization.k8s.io"
+    },
+    {
+      "kind": "Group",
+      "name": "system:serviceaccount:apps:default",
+      "apiGroup": "rbac.authorization.k8s.io"
+    }
+  ],
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "ClusterRole",
+    "name": "view"
+  }
+}

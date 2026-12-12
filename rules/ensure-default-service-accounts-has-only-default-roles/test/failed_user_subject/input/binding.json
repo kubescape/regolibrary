@@ -1,0 +1,25 @@
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "read-pods",
+    "namespace": "apps"
+  },
+  "subjects": [
+    {
+      "kind": "User",
+      "name": "alice",
+      "apiGroup": "rbac.authorization.k8s.io"
+    },
+    {
+      "kind": "User",
+      "name": "system:serviceaccount:team-1:default",
+      "apiGroup": "rbac.authorization.k8s.io"
+    }
+  ],
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "ClusterRole",
+    "name": "view"
+  }
+}
