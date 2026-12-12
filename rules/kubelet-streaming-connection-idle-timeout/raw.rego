@@ -89,10 +89,12 @@ command_flags(command) := [arg | some arg in split(command, " "); arg != ""]
 
 # A repeated flag takes its value from the last occurrence on the command line,
 # the same way pflag parses it. The kubelet normalizes "_" to "-" in flag names
-# (WordSepNormalizeFunc), so --streaming_connection_idle_timeout is the same flag.
+# (WordSepNormalizeFunc), so every spelling, mixed ones included, such as
+# --streaming_connection-idle-timeout, is the same flag. Normalize each name
+# before comparing.
 last_flag_index(flags) := max({i |
 	some i, arg in flags
-	split(arg, "=")[0] in {"--streaming-connection-idle-timeout", "--streaming_connection_idle_timeout"}
+	replace(split(arg, "=")[0], "_", "-") == "--streaming-connection-idle-timeout"
 })
 
 # The value given as --streaming-connection-idle-timeout=<value> or as the
