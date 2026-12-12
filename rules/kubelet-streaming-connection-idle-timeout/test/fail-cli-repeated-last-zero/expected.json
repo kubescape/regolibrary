@@ -1,0 +1,17 @@
+[
+    {
+        "alertMessage": "Timeouts on streaming connections are enabled",
+        "alertObject": {
+            "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+            "data": {
+                "cmdLine": "/var/lib/minikube/binaries/v1.23.1/kubelet --bootstrap-kubeconfig=/etc/kubernetes/bootstrap-kubelet.conf --streaming-connection-idle-timeout=4h --streaming-connection-idle-timeout=0s --config=/var/lib/kubelet/config.yaml"
+            },
+            "kind": "KubeletInfo"
+        },
+        "alertScore": 3,
+        "reviewPaths": [],
+        "failedPaths": [],
+        "fixPaths": [],
+        "packagename": "armo_builtins"
+    }
+]
