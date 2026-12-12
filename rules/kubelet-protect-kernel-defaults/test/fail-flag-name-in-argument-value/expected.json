@@ -1,0 +1,22 @@
+[
+   {
+      "alertMessage": "Argument --protect-kernel-defaults is not set to true.",
+      "alertObject": {
+         "externalObjects": {
+            "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+            "data": {
+               "cmdLine": "kubelet --root-dir=/var/lib/--protect-kernel-defaults"
+            },
+            "kind": "KubeletInfo",
+            "metadata": {
+               "name": ""
+            }
+         }
+      },
+      "alertScore": 2,
+      "reviewPaths": [],
+      "failedPaths": [],
+      "fixPaths": [],
+      "packagename": "armo_builtins"
+   }
+]
