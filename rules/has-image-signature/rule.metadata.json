@@ -41,6 +41,11 @@
                 "Job",
                 "CronJob"
             ]
+          },
+          {
+            "apiGroups": ["api.kagent.dev"],
+            "apiVersions": ["v1alpha3"],
+            "resources": ["Harness", "SandboxTemplate"]
           }
       ],
       "dynamicMatch": [

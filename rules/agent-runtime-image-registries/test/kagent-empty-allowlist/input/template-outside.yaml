@@ -1,0 +1,12 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: SandboxTemplate
+metadata:
+  name: template-outside
+spec:
+  substrate:
+    workerPoolRef:
+      name: workers
+    snapshotPolicy:
+      location: s3://snapshots
+  workload:
+    image: other.example/example/actor@sha256:1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef

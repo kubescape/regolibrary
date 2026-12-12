@@ -2,7 +2,7 @@
 
 The framework scans Kubernetes resources that Kubescape can discover: Agent
 Sandbox `Sandbox` and `SandboxTemplate`, Agent Substrate `WorkerPool`, and
-Kagent `RemoteMCPServer`.
+Kagent `Harness`, `SandboxTemplate` and `RemoteMCPServer`.
 
 | Control | Evidence |
 | --- | --- |
@@ -10,7 +10,7 @@ Kagent `RemoteMCPServer`.
 | C-0309 | Sandbox/Template service account token automounting |
 | C-0311 | Sandbox/Template CPU and memory limits, including init containers |
 | C-0312 | Sandbox/Template container images and WorkerPool `spec.workerImage`, pinned to lowercase SHA-256 digests |
-| C-0313 | Registries of the same image fields |
+| C-0313 | Registries of the C-0312 image fields and of `spec.workload.image` on Kagent Harness and SandboxTemplate resources |
 | C-0314 | SandboxTemplate managed networking |
 | C-0315 | Opt-in, explicit empty SandboxTemplate egress list |
 | C-0316 | SandboxTemplate claim override policies |
@@ -26,6 +26,20 @@ that RuntimeClass is approved in your cluster.
 contains `docker.io`, unqualified images such as `nginx`, `nginx:1.27`,
 `nginx@sha256:...`, and `library/nginx` are treated as Docker Hub references.
 Explicit registry hosts and ports are not treated as Docker Hub.
+
+For `api.kagent.dev/v1alpha3`, file and cluster scans check a
+`SandboxTemplate` image or an explicit `Harness` image override at
+`spec.workload.image`. A built-in Harness can omit the image. Its runtime
+image then comes from the installed Kagent release, outside the scanned
+resource. An omitted override produces no finding from either image check.
+A BYO Harness and every SandboxTemplate must specify an image.
+Kagent admission requires digest-pinned references for these fields.
+
+C-0313 checks the registry against the configured list. To check for a
+Cosign signature on the declared image, run C-0237 separately with registry
+access. Its signature lookup also runs when the registry allowlist is empty.
+C-0237 checks signature presence. Trusted-signer verification (C-0236) targets
+standard Kubernetes workloads.
 
 C-0314 checks only controller management. It intentionally permits the managed
 default, which allows public internet. The existing C-0301 egress control is

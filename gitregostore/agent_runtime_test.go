@@ -7,11 +7,14 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/kubescape/opa-utils/reporthandling"
 	"github.com/kubescape/opa-utils/resources"
+	"github.com/open-policy-agent/opa/v1/ast"
 	"github.com/open-policy-agent/opa/v1/rego"
+	"github.com/open-policy-agent/opa/v1/types"
 	"github.com/stretchr/testify/require"
 	"sigs.k8s.io/yaml"
 )
@@ -51,12 +54,13 @@ func TestAgentRuntimeFrameworkContract(t *testing.T) {
 	sandboxes := slices.Concat(betaSandboxes, []string{"agents.x-k8s.io/v1alpha1/Sandbox", "extensions.agents.x-k8s.io/v1alpha1/SandboxTemplate"})
 	templates := []string{"extensions.agents.x-k8s.io/v1alpha1/SandboxTemplate", "extensions.agents.x-k8s.io/v1beta1/SandboxTemplate"}
 	workers := []string{"ate.dev/v1alpha1/WorkerPool", "ate.dev/v1/WorkerPool"}
+	kagentImages := []string{"api.kagent.dev/v1alpha3/Harness", "api.kagent.dev/v1alpha3/SandboxTemplate"}
 	expected := map[string]agentRuntimeControlContract{
 		"C-0297": {"agent-sandbox-hardened-runtime-class", betaSandboxes},
 		"C-0309": {"agent-sandbox-service-account-token", betaSandboxes},
 		"C-0311": {"agent-sandbox-container-limits", sandboxes},
 		"C-0312": {"agent-runtime-image-digests", slices.Concat(sandboxes, workers)},
-		"C-0313": {"agent-runtime-image-registries", slices.Concat(sandboxes, workers)},
+		"C-0313": {"agent-runtime-image-registries", slices.Concat(sandboxes, workers, kagentImages)},
 		"C-0314": {"agent-sandbox-managed-networking", templates},
 		"C-0315": {"agent-sandbox-strict-egress", templates},
 		"C-0316": {"agent-sandbox-claim-overrides", templates},
@@ -269,5 +273,55 @@ func TestAgentRuntimeNullResourceSettings(t *testing.T) {
 				require.ElementsMatch(t, want, paths)
 			})
 		}
+	}
+}
+
+// Model the registry response locally so the policy test has a stable signed
+// and unsigned digest and never needs network access.
+func TestKagentImageSignature(t *testing.T) {
+	rule := readAgentRuntimeRule(t, "has-image-signature")
+	require.Contains(t, rule.Match, reporthandling.RuleMatchObjects{
+		APIGroups: []string{"api.kagent.dev"}, APIVersions: []string{"v1alpha3"}, Resources: []string{"Harness", "SandboxTemplate"},
+	})
+	module, err := os.ReadFile(filepath.Join("..", "rules", rule.Name, "raw.rego"))
+	require.NoError(t, err)
+	signed := "registry.example/actor@sha256:" + strings.Repeat("a", 64)
+	unsigned := "registry.example/actor@sha256:" + strings.Repeat("b", 64)
+	for _, tc := range []struct {
+		kind, image string
+	}{
+		{"Harness", signed}, {"Harness", unsigned}, {"Harness", ""},
+		{"SandboxTemplate", signed}, {"SandboxTemplate", unsigned},
+	} {
+		t.Run(tc.kind+"/"+tc.image, func(t *testing.T) {
+			workload := map[string]string{}
+			if tc.image != "" {
+				workload["image"] = tc.image
+			}
+			object := map[string]any{"apiVersion": "api.kagent.dev/v1alpha3", "kind": tc.kind, "spec": map[string]any{"workload": workload}}
+			var lookedUp []string
+			hasSignature := rego.Function1(&rego.Function{
+				Name: "cosign.has_signature", Decl: types.NewFunction(types.Args(types.S), types.B),
+			}, func(_ rego.BuiltinContext, ref *ast.Term) (*ast.Term, error) {
+				image := string(ref.Value.(ast.String))
+				lookedUp = append(lookedUp, image)
+				return ast.BooleanTerm(image == signed), nil
+			})
+			results, err := rego.New(rego.Query("[finding.failedPaths | some finding in data.armo_builtins.deny]"), rego.Module(rule.Name, string(module)),
+				rego.Input([]any{object}), hasSignature).Eval(t.Context())
+			require.NoError(t, err)
+			require.Len(t, results, 1)
+			findings := results[0].Expressions[0].Value
+			if tc.image == "" {
+				require.Empty(t, lookedUp)
+			} else {
+				require.Equal(t, []string{tc.image}, lookedUp)
+			}
+			if tc.image == unsigned {
+				require.Equal(t, []any{[]any{"spec.workload.image"}}, findings)
+			} else {
+				require.Empty(t, findings)
+			}
+		})
 	}
 }
