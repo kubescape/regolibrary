@@ -27,33 +27,27 @@ is_api_server(obj) if {
 	endswith(obj.spec.containers[0].command[0], "kube-apiserver")
 }
 
-# Assume flag set only once
-invalid_flag(container) := invalid_flags[0] if {
-	cmd := get_flags(container)
-	invalid_flags := [flag |
-		some i, c in cmd
-		flag := get_result(container, c, i)
-	]
-}
+invalid_flag(container) := result if {
+	flags := get_flags(container)
+	# A standalone "--" ends pflag parsing. Index zero is the executable.
+	end := min({count(flags)} | {i |
+		some i, arg in flags
+		arg == "--"
+	})
+	i := max({index |
+		some index, arg in array.slice(flags, 0, end)
+		index > 0
+		split(arg, "=")[0] == "--service-account-lookup"
+	})
+	parts := split(flags[i], "=")
+	count(parts) == 2
+	# These are the false spellings accepted by strconv.ParseBool.
+	parts[1] in {"0", "f", "F", "false", "False", "FALSE"}
 
-get_result(container, cmd, i) := result if {
-	cmd == "--service-account-lookup=false"
-	result = {
-		"failed_paths": [flag_path(container, i)],
-		"fix_paths": [],
-	}
-}
-
-get_result(container, cmd, i) := result if {
-	cmd != "--service-account-lookup=false"
-	contains(cmd, "--service-account-lookup=false")
-	path = flag_path(container, i)
-	result = {
+	path := flag_path(container, i)
+	result := {
 		"failed_paths": [path],
-		"fix_paths": [{
-			"path": path,
-			"value": replace(cmd, "--service-account-lookup=false", "--service-account-lookup=true"),
-		}],
+		"fix_paths": [{"path": path, "value": "--service-account-lookup=true"}],
 	}
 }
 
