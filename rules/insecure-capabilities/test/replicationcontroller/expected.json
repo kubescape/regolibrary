@@ -1,0 +1,29 @@
+[
+    {
+        "alertMessage": "container: php in workload: my-replicationcontroller  have dangerous capabilities",
+        "deletePaths": [
+            "spec.template.spec.containers[1].securityContext.capabilities.add[0]"
+        ],
+        "failedPaths": [
+            "spec.template.spec.containers[1].securityContext.capabilities.add[0]"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "ReplicationController",
+                    "metadata": {
+                        "labels": {
+                            "app": "goproxy"
+                        },
+                        "name": "my-replicationcontroller"
+                    }
+                }
+            ]
+        }
+    }
+]

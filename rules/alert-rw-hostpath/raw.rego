@@ -30,7 +30,7 @@ deny contains msga if {
 # handles majority of workload resources
 deny contains msga if {
 	start_of_path := "spec.template.spec."
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
 	volumes := wl.spec.template.spec.volumes
@@ -120,7 +120,7 @@ deny contains msga if {
 # handles initContainers for majority of workload resources
 deny contains msga if {
 	start_of_path := "spec.template.spec."
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
 	volumes := wl.spec.template.spec.volumes

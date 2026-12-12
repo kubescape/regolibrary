@@ -12,7 +12,8 @@
         "v1"
       ],
       "resources": [
-        "Pod"
+        "Pod",
+        "ReplicationController"
       ]
     },
     {

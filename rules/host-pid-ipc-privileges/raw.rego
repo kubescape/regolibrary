@@ -39,7 +39,7 @@ deny contains msga if {
 
 # Fails if workload has hostPID enabled
 deny contains msga if {
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	path := "spec.template.spec.hostPID"
 	wl := input[_]
 	is_host_pid(wl.spec.template.spec)
@@ -56,7 +56,7 @@ deny contains msga if {
 
 # Fails if workload has hostIPC enabled
 deny contains msga if {
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	path := "spec.template.spec.hostIPC"
 	wl := input[_]
 	is_host_ipc(wl.spec.template.spec)

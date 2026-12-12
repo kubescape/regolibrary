@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: my-replicationcontroller
+  labels:
+    purpose: demonstrate-command
+spec:
+  replicas: 1
+  selector:
+    purpose: demonstrate-command
+  template:
+    metadata:
+      labels:
+        purpose: demonstrate-command
+    spec:
+      initContainers:
+      - image: k8s.gcr.io/test-webserver
+        name: init-container
+        volumeMounts:
+        - mountPath: /test-pd
+          name: test-volume
+      containers:
+      - image: k8s.gcr.io/test-webserver
+        name: test-container
+      volumes:
+      - name: test-volume
+        hostPath:
+          path: /var

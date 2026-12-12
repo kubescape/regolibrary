@@ -1,0 +1,29 @@
+[
+    {
+        "alertMessage": "ReplicationController: my-replicationcontroller has a pod connected to the host network",
+        "deletePaths": [
+            "spec.template.spec.hostNetwork"
+        ],
+        "failedPaths": [
+            "spec.template.spec.hostNetwork"
+        ],
+        "fixPaths":[],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 9,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "ReplicationController",
+                    "metadata": {
+                        "labels": {
+                            "app": "goproxy"
+                        },
+                        "name": "my-replicationcontroller"
+                    }
+                }
+            ]
+        }
+    }
+]

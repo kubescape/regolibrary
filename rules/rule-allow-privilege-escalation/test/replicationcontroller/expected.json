@@ -1,0 +1,62 @@
+[
+    {
+        "alertMessage": "container :mysql in ReplicationController: my-replicationcontroller  allow privilege escalation",
+        "fixPaths": [
+            {
+                "path": "spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation",
+                "value": "false"
+            },
+            {
+                "path": "spec.template.spec.containers[0].securityContext.privileged",
+                "value": "false"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "ReplicationController",
+                    "metadata": {
+                        "labels": {
+                            "app": "goproxy"
+                        },
+                        "name": "my-replicationcontroller"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "container :php in ReplicationController: my-replicationcontroller  allow privilege escalation",
+        "fixPaths": [
+            {
+                "path": "spec.template.spec.containers[1].securityContext.allowPrivilegeEscalation",
+                "value": "false"
+            },
+            {
+                "path": "spec.template.spec.containers[1].securityContext.privileged",
+                "value": "false"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "ReplicationController",
+                    "metadata": {
+                        "labels": {
+                            "app": "goproxy"
+                        },
+                        "name": "my-replicationcontroller"
+                    }
+                }
+            ]
+        }
+    }
+]
