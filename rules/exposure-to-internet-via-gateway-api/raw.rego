@@ -11,9 +11,6 @@ deny contains msga if {
 	svc := input[_]
 	svc.kind == "Service"
 
-	# Make sure that they belong to the same namespace
-	svc.metadata.namespace == httproute.metadata.namespace
-
 	# avoid duplicate alerts
 	# if service is already exposed through NodePort or LoadBalancer workload will fail on that
 	not is_exposed_service(svc)
@@ -25,6 +22,7 @@ deny contains msga if {
 	wl_connected_to_service(pod, svc)
 
 	result := svc_connected_to_httproute(svc, httproute)
+	count(result) > 0
 
 	msga := {
 		"alertMessage": sprintf("workload '%v' is exposed through httproute '%v'", [wl.metadata.name, httproute.metadata.name]),
@@ -93,13 +91,23 @@ get_pod_spec(resources) := result if {
 # get_volume - get resource spec paths for "CronJob"
 get_pod_spec(resources) := result if {
 	resources.kind == "CronJob"
-	result = {"spec": resources.spec.jobTemplate.spec.template.spec, "start_of_path": "spec.jobTemplate.spec.template.spec."}
+	result = {"spec": resources.spec.jobTemplate.spec.template, "start_of_path": "spec.jobTemplate.spec.template."}
 }
 
 svc_connected_to_httproute(svc, httproute) := [
 	sprintf("spec.rules[%d].backendRefs[%d].name", [i, j]) |
 	rule := httproute.spec.rules[i]
 	ref := rule.backendRefs[j]
-	ref.kind == "Service"
+	backend_is_service(ref)
+	backend_namespace(ref, httproute) == object.get(svc.metadata, "namespace", "default")
 	svc.metadata.name == ref.name
 ]
+
+# kind defaults to "Service" and group to "" (core).
+backend_is_service(ref) if {
+	object.get(ref, "kind", "Service") == "Service"
+	object.get(ref, "group", "") == ""
+}
+
+# A backendRef without a namespace points to the route's own namespace.
+backend_namespace(ref, route) := object.get(ref, "namespace", object.get(route.metadata, "namespace", "default"))
