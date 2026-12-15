@@ -53,7 +53,8 @@
       "resources": [
         "HTTPRoute",
         "TCPRoute",
-        "UDPRoute"
+        "UDPRoute",
+        "ReferenceGrant"
       ]
     }
   ],

@@ -99,8 +99,9 @@ svc_connected_to_httproute(svc, httproute) := [
 	rule := httproute.spec.rules[i]
 	ref := rule.backendRefs[j]
 	backend_is_service(ref)
-	backend_namespace(ref, httproute) == object.get(svc.metadata, "namespace", "default")
+	backend_namespace(ref, httproute) == namespace_of(svc)
 	svc.metadata.name == ref.name
+	backend_reference_allowed(svc, httproute)
 ]
 
 # kind defaults to "Service" and group to "" (core).
@@ -110,4 +111,28 @@ backend_is_service(ref) if {
 }
 
 # A backendRef without a namespace points to the route's own namespace.
-backend_namespace(ref, route) := object.get(ref, "namespace", object.get(route.metadata, "namespace", "default"))
+backend_namespace(ref, route) := object.get(ref, "namespace", namespace_of(route))
+
+namespace_of(resource) := object.get(resource.metadata, "namespace", "default")
+
+backend_reference_allowed(svc, route) if {
+	namespace_of(svc) == namespace_of(route)
+}
+
+# A backend in another namespace needs a ReferenceGrant in the namespace of the Service.
+backend_reference_allowed(svc, route) if {
+	grant := input[_]
+	grant.kind == "ReferenceGrant"
+	startswith(grant.apiVersion, "gateway.networking.k8s.io/")
+	namespace_of(grant) == namespace_of(svc)
+
+	some from in grant.spec.from
+	from.group == "gateway.networking.k8s.io"
+	from.kind == route.kind
+	from.namespace == namespace_of(route)
+
+	some to in grant.spec.to
+	to.group == ""
+	to.kind == "Service"
+	object.get(to, "name", svc.metadata.name) == svc.metadata.name
+}
