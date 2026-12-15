@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: digest-pinned
+spec:
+  containers:
+    - name: pinned
+      image: nginx:latest@sha256:4c0fdaa8b6341bfdeca5f18f7837462c80cff90527ee35ef185571e1c327beac
+      imagePullPolicy: IfNotPresent
+    - name: pinned-registry-port
+      image: registry.example.com:5000/team/app:latest@sha256:4c0fdaa8b6341bfdeca5f18f7837462c80cff90527ee35ef185571e1c327beac
+      imagePullPolicy: Never
+    - name: not-pinned
+      image: nginx:latest
+      imagePullPolicy: IfNotPresent
