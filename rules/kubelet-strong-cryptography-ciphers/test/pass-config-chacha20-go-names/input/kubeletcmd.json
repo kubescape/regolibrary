@@ -1,0 +1,10 @@
+{
+  "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+  "kind": "KubeletInfo",
+  "data": {
+    "cmdLine": "/usr/bin/kubelet --config=/var/lib/kubelet/config.yaml",
+    "configFile": {
+      "content": "YXBpVmVyc2lvbjoga3ViZWxldC5jb25maWcuazhzLmlvL3YxYmV0YTEKa2luZDogS3ViZWxldENvbmZpZ3VyYXRpb24KdGxzQ2lwaGVyU3VpdGVzOgotIFRMU19FQ0RIRV9FQ0RTQV9XSVRIX0NIQUNIQTIwX1BPTFkxMzA1X1NIQTI1NgotIFRMU19FQ0RIRV9SU0FfV0lUSF9DSEFDSEEyMF9QT0xZMTMwNV9TSEEyNTYK"
+    }
+  }
+}
