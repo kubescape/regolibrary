@@ -1,0 +1,62 @@
+name: Sync new control docs to kubescape.io
+
+# Default to read-only access; grant writes only to jobs that need them.
+permissions: read-all
+
+on:
+  workflow_dispatch:
+    inputs:
+      control_id:
+        description: 'Control ID to hand off, e.g. C-0327 (blank means all mapped controls)'
+        required: false
+        type: string
+  workflow_run:
+    workflows: ['Create and Publish Tags with Testing and Artifact Handling']
+    types: [completed]
+    branches: [master]
+
+jobs:
+  handoff:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.10'
+      - name: Checkout kubescape.io
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: kubescape/kubescape.io
+          token: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}
+          path: website
+      - name: Prepare the handoff
+        env:
+          CONTROL_ID: ${{ inputs.control_id }}
+        run: |
+          if [ -n "$CONTROL_ID" ]; then
+            args="--control-id $CONTROL_ID"
+          else
+            args="--all-categories"
+          fi
+          python3 scripts/handoff-control-docs.py $args --website-dir website
+      - name: Open a website pull request
+        working-directory: website
+        env:
+          GH_TOKEN: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}
+          CONTROL_ID: ${{ inputs.control_id }}
+        run: |
+          git config user.name "regolibrary-bot"
+          git config user.email "regolibrary-bot@users.noreply.github.com"
+          branch="control-docs/${CONTROL_ID:-batch}"
+          git checkout -b "$branch"
+          git add docs/docs/controls scripts/control_metadata.json docs/docs/controls/index.md
+          if git diff --cached --quiet; then
+            echo "No new control pages to hand off"
+            exit 0
+          fi
+          git commit -m "docs(controls): sync new control pages from regolibrary"
+          git push origin "$branch"
+          gh pr create --repo kubescape/kubescape.io --base main --head "$branch" \
+            --title "docs(controls): sync new control pages from regolibrary" \
+            --body "Generated from kubescape/regolibrary at ${{ github.sha }}. Existing pages and their editorial changes are left untouched."
