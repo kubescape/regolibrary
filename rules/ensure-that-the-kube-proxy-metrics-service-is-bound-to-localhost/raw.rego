@@ -38,7 +38,21 @@ deny contains msga if {
 # allow the net.* builtins in rules, so this can't use net.cidr_contains.
 is_loopback(address) if regex.match(`^(127(\.\d+){3}|localhost)(:\d+)?$`, address)
 
-is_loopback(address) if regex.match(`^(::1|\[::1\]:\d+)$`, address)
+# Equivalent IPv6 loopback representations: compressed (::1), expanded
+# (0:0:0:0:0:0:0:1), leading-zero variants and mixed compression positions.
+is_ipv6_loopback(host) if regex.match(`^(?:(?:0{1,4}:){7}0{0,3}1|::(?:0{1,4}:){0,6}0{0,3}1|(?:0{1,4}:){1}:(?:0{1,4}:){0,5}0{0,3}1|(?:0{1,4}:){2}:(?:0{1,4}:){0,4}0{0,3}1|(?:0{1,4}:){3}:(?:0{1,4}:){0,3}0{0,3}1|(?:0{1,4}:){4}:(?:0{1,4}:){0,2}0{0,3}1|(?:0{1,4}:){5}:(?:0{1,4}:){0,1}0{0,3}1|(?:0{1,4}:){6}:0{0,3}1)$`, host)
+
+is_loopback(address) if {
+	startswith(address, "[")
+	regex.match(`^\[[^\]]+\]:\d+$`, address)
+	host := trim_prefix(split(address, "]")[0], "[")
+	is_ipv6_loopback(host)
+}
+
+is_loopback(address) if {
+	not startswith(address, "[")
+	is_ipv6_loopback(address)
+}
 
 # Helper: Check if this is the kube-proxy ConfigMap
 is_kube_proxy_configmap(configmap) if {
