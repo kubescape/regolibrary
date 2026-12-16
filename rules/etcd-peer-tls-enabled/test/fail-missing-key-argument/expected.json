@@ -9,7 +9,7 @@
         ],
         "fixPaths": [
             {
-                "path": "spec.containers[0].command[17]",
+                "path": "spec.containers[0].command[16]",
                 "value": "--peer-key-file=<path/to/tls-key-file.key>"
             }
         ],
