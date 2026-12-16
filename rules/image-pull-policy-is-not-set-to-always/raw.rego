@@ -75,6 +75,9 @@ container_paths(start_of_path, path_to_containers, i) := [
 # image tag is latest
 is_bad_container(container) if {
 	not_image_pull_policy(container)
+	# With a digest (image:latest@sha256:...), the runtime pulls and runs that digest,
+	# so a cached image can't be stale. Same as the floating tag check below.
+	not contains(container.image, "@")
 	reg := ":[\\w][\\w.-]{0,127}(\/)?"
 	version := regex.find_all_string_submatch_n(reg, container.image, -1)
 	v := version[_]
