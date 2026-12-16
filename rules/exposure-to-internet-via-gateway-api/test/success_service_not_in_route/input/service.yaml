@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: database
+  namespace: shop
+spec:
+  type: ClusterIP
+  selector:
+    app: database
+  ports:
+  - port: 80
+    targetPort: 8080

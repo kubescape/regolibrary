@@ -1,0 +1,28 @@
+[
+    {
+        "alertMessage": "container: not-pinned in pod: digest-pinned  has 'latest' tag on image but imagePullPolicy is not set to 'Always'",
+        "reviewPaths": [
+            "spec.containers[2].image",
+            "spec.containers[2].imagePullPolicy"
+        ],
+        "failedPaths": [
+            "spec.containers[2].image",
+            "spec.containers[2].imagePullPolicy"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "digest-pinned"
+                    }
+                }
+            ]
+        }
+    }
+]
