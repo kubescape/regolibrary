@@ -4,8 +4,13 @@ package armo_builtins
 import rego.v1
 
 # CIS 4.3.1 - Ensure that the kube-proxy metrics service is bound to localhost
+#
+# When metricsBindAddress is unset or empty, kube-proxy uses 127.0.0.1:10249, or [::1]:10249
+# if bindAddress is IPv6. kubeadm writes metricsBindAddress: "". So only an explicit address
+# can expose the metrics.
+# https://kubernetes.io/docs/reference/config-api/kube-proxy-config.v1alpha1/
 
-# Deny if metricsBindAddress is exposed on all interfaces (0.0.0.0)
+# Deny if metricsBindAddress is set to an address that is not loopback
 deny contains msga if {
 	configmap := input[_]
 	is_kube_proxy_configmap(configmap)
@@ -14,12 +19,12 @@ deny contains msga if {
 	config := yaml.unmarshal(config_data)
 
 	metrics_address := config.metricsBindAddress
-
-	# Fail if bound to all interfaces
-	startswith(metrics_address, "0.0.0.0")
+	is_string(metrics_address)
+	metrics_address != ""
+	not is_loopback(metrics_address)
 
 	msga := {
-		"alertMessage": sprintf("kube-proxy metrics service is bound to all interfaces (%s) instead of localhost", [metrics_address]),
+		"alertMessage": sprintf("kube-proxy metrics service is bound to %s instead of localhost", [metrics_address]),
 		"alertScore": 7,
 		"failedPaths": ["data"],
 		"reviewPaths": ["data"],
@@ -29,47 +34,11 @@ deny contains msga if {
 	}
 }
 
-# Deny if metricsBindAddress is missing (may default to 0.0.0.0)
-deny contains msga if {
-	configmap := input[_]
-	is_kube_proxy_configmap(configmap)
+# Helper: Check if the address is on loopback, with or without a port. Kubescape doesn't
+# allow the net.* builtins in rules, so this can't use net.cidr_contains.
+is_loopback(address) if regex.match(`^(127(\.\d+){3}|localhost)(:\d+)?$`, address)
 
-	config_data := get_config_data(configmap)
-	config := yaml.unmarshal(config_data)
-
-	not config.metricsBindAddress
-
-	msga := {
-		"alertMessage": "kube-proxy metrics service binding address is not configured (may default to all interfaces)",
-		"alertScore": 7,
-		"failedPaths": ["data"],
-		"reviewPaths": ["data"],
-		"fixPaths": [],
-		"packagename": "armo_builtins",
-		"alertObject": {"k8sApiObjects": [configmap]},
-	}
-}
-
-# Deny if metricsBindAddress is empty string
-deny contains msga if {
-	configmap := input[_]
-	is_kube_proxy_configmap(configmap)
-
-	config_data := get_config_data(configmap)
-	config := yaml.unmarshal(config_data)
-
-	config.metricsBindAddress == ""
-
-	msga := {
-		"alertMessage": "kube-proxy metrics service binding address is empty (may default to all interfaces)",
-		"alertScore": 7,
-		"failedPaths": ["data"],
-		"reviewPaths": ["data"],
-		"fixPaths": [],
-		"packagename": "armo_builtins",
-		"alertObject": {"k8sApiObjects": [configmap]},
-	}
-}
+is_loopback(address) if regex.match(`^(::1|\[::1\]:\d+)$`, address)
 
 # Helper: Check if this is the kube-proxy ConfigMap
 is_kube_proxy_configmap(configmap) if {
