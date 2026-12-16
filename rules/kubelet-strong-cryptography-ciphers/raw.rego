@@ -83,8 +83,9 @@ deny contains msga if {
 command_flags(command) := [arg | some arg in split(command, " "); arg != ""]
 
 # Kubelet registers --tls-cipher-suites as a StringSlice, so pflag appends
-# values across repeated occurrences rather than overwriting. Every occurrence
-# must be validated. The command line takes precedence over the config file.
+# values across repeated occurrences rather than overwriting, and an empty
+# occurrence adds none. The suites of all occurrences must be validated. The
+# command line takes precedence over the config file.
 # The kubelet reads underscores in a flag name as dashes (WordSepNormalizeFunc).
 tls_cipher_flag_indices(flags) := [i |
 	some i, arg in flags
@@ -104,16 +105,15 @@ flag_value_at(flags, i) := value if {
 } else := flags[i + 1]
 
 has_strong_cipher_set_via_cli(flags) if {
-	indices := tls_cipher_flag_indices(flags)
-	count(indices) > 0
-	every i in indices {
+	ciphers := [trim_space(cipher) |
+		some i in tls_cipher_flag_indices(flags)
 		value := flag_value_at(flags, i)
 		value != ""
-		ciphers := split(value, ",")
-		count(ciphers) > 0
-		every cipher in ciphers {
-			is_strong_cipher(trim_space(cipher))
-		}
+		some cipher in split(value, ",")
+	]
+	count(ciphers) > 0
+	every cipher in ciphers {
+		is_strong_cipher(cipher)
 	}
 }
 
