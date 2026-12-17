@@ -1,0 +1,10 @@
+{
+  "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+  "kind": "KubeletInfo",
+  "data": {
+    "cmdLine": "/usr/bin/kubelet --config=/var/lib/kubelet/config.yaml --pod_max_pids=-1",
+    "configFile": {
+      "content": "YXBpVmVyc2lvbjoga3ViZWxldC5jb25maWcuazhzLmlvL3YxYmV0YTEKa2luZDogS3ViZWxldENvbmZpZ3VyYXRpb24KcG9kUGlkc0xpbWl0OiA0MDk2Cg=="
+    }
+  }
+}
