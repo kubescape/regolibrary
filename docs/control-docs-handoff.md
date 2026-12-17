@@ -2,8 +2,8 @@
 
 Regolibrary generates control reference pages with `scripts/mk-generator.py`. The
 kubescape.io website keeps edited copies of those pages under
-`docs/docs/controls/`, so the handoff must add **new** pages only and leave
-existing pages untouched.
+`docs/docs/controls/`, so the handoff must preserve existing editorial content
+and only add missing artifacts.
 
 `scripts/handoff-control-docs.py` performs that handoff. It:
 
@@ -13,12 +13,16 @@ existing pages untouched.
   (one of `container`, `rbac`, `network`, `cluster`) and writes the
   `scripts/control_metadata.json` entry required by the website index
   generator;
-- skips pages and metadata entries that already exist on the website;
-- regenerates the website's control explorer cards.
+- preserves existing website pages and metadata entries while repairing any
+  missing page, missing metadata entry, or out-of-sync explorer index;
+- regenerates and verifies the website's control explorer cards.
 
-The `Sync new control docs to kubescape.io` workflow runs this after a successful
-release and accepts a manual `control_id` input for a single-control handoff.
-It opens a PR in `kubescape/kubescape.io` using `GH_PERSONAL_ACCESS_TOKEN`.
+The `Sync new control docs to kubescape.io` workflow runs after a successful
+release workflow run (both tag-driven RC releases and branch dispatches,
+checking out the upstream release commit `head_sha`) and also supports manual
+`workflow_dispatch` with an optional `control_id` input for a single-control
+handoff. It pushes a unique branch per handoff/retry and opens a PR in
+`kubescape/kubescape.io` using `GH_PERSONAL_ACCESS_TOKEN`.
 
 ## Dry run
 

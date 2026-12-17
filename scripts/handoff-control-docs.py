@@ -3,7 +3,8 @@
 
 The website's index generator requires an explicit category for every control
 page. Categories are maintained in docs/control-categories.json; existing
-website pages are never overwritten, so editorial changes are preserved.
+website pages and metadata entries are preserved, while missing artifacts and
+out-of-sync explorer indexes are repaired on handoff or retry.
 """
 
 import argparse
@@ -11,11 +12,20 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
+import subprocess
+import sys
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CATEGORIES_FILE = REPO_ROOT / 'docs' / 'control-categories.json'
 ALLOWED_CATEGORIES = {'container', 'rbac', 'network', 'cluster'}
 BACK_LINK = '[← Back to all controls](index.md)'
+WEBSITE_STAGE_PATHS = (
+    'docs/docs/controls',
+    'scripts/control_metadata.json',
+    'docs/docs/controls/index.md',
+)
+PR_TITLE = 'docs(controls): sync new control pages from regolibrary'
 
 
 def load_generator():
@@ -24,11 +34,10 @@ def load_generator():
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    os.chdir(REPO_ROOT)
     return module
 
 
-def find_control(generator, control_id):
+def find_control(control_id):
     for path in sorted((REPO_ROOT / 'controls').glob('*.json')):
         control = json.loads(path.read_text(encoding='utf-8'))
         if control.get('controlID', '').upper() == control_id.upper():
@@ -38,17 +47,24 @@ def find_control(generator, control_id):
 
 def attach_rules(control):
     control['rules'] = []
-    for rule_directory_name in os.listdir('rules'):
-        rule_metadata = os.path.join('rules', rule_directory_name, 'rule.metadata.json')
-        if os.path.isfile(rule_metadata):
-            rule = json.loads(Path(rule_metadata).read_text(encoding='utf-8'))
+    rules_root = REPO_ROOT / 'rules'
+    for rule_directory_name in os.listdir(rules_root):
+        rule_metadata = rules_root / rule_directory_name / 'rule.metadata.json'
+        if rule_metadata.is_file():
+            rule = json.loads(rule_metadata.read_text(encoding='utf-8'))
             if rule['name'] in control.get('rulesNames', []):
                 control['rules'].append(rule)
     return control
 
 
 def render_page(generator, control):
-    text = generator.create_md_for_control(control)
+    previous_cwd = os.getcwd()
+    try:
+        # mk-generator.py resolves frameworks/ relative to the current working directory.
+        os.chdir(REPO_ROOT)
+        text = generator.create_md_for_control(control)
+    finally:
+        os.chdir(previous_cwd)
     lines = text.splitlines()
     # The website keeps a back link directly below the title; regolibrary's
     # generator does not emit it.
@@ -67,6 +83,233 @@ def metadata_entry(categories, control):
             % (control_id, ', '.join(sorted(ALLOWED_CATEGORIES)), CATEGORIES_FILE)
         )
     return {'title': control['name'], 'category': category}
+
+
+def build_plan(control_ids, categories, generator):
+    plan = []
+    for control_id in control_ids:
+        control = attach_rules(find_control(control_id))
+        slug = generator.generate_slug(control)
+        page = render_page(generator, control)
+        entry = metadata_entry(categories, control)
+        plan.append((control_id, slug, page, entry))
+    return plan
+
+
+def check_website_index(index_script):
+    return subprocess.run(
+        [sys.executable, str(index_script), '--check'],
+        capture_output=True,
+        text=True,
+    )
+
+
+def apply_website_handoff(website_dir, plan, dry_run=False):
+    website = Path(website_dir)
+    pages_dir = website / 'docs' / 'docs' / 'controls'
+    metadata_path = website / 'scripts' / 'control_metadata.json'
+    index_script = website / 'scripts' / 'generate_control_index.py'
+    if not pages_dir.is_dir() or not metadata_path.is_file():
+        raise SystemExit('%s does not look like a kubescape.io checkout' % website)
+    if not index_script.is_file():
+        raise SystemExit('website index generator not found: %s' % index_script)
+
+    metadata = json.loads(metadata_path.read_text(encoding='utf-8'))
+    pages_added = []
+    metadata_added = []
+    changed = []
+
+    for control_id, slug, page, entry in plan:
+        page_path = pages_dir / (slug + '.md')
+        page_exists = page_path.exists()
+        meta_exists = control_id in metadata
+
+        if page_exists and meta_exists:
+            print(
+                'skip %s: website page and metadata already exist (editorial changes preserved)'
+                % control_id
+            )
+            continue
+
+        if not page_exists:
+            if not dry_run:
+                page_path.write_text(page, encoding='utf-8')
+            pages_added.append(control_id)
+        if not meta_exists:
+            if not dry_run:
+                metadata[control_id] = entry
+            metadata_added.append(control_id)
+
+        if page_exists and not meta_exists:
+            print(
+                'repair %s: website page exists (editorial changes preserved), adding missing metadata'
+                % control_id
+            )
+        elif meta_exists and not page_exists:
+            print(
+                'repair %s: website metadata exists, adding missing page'
+                % control_id
+            )
+        changed.append(control_id)
+
+    if not dry_run and metadata_added:
+        metadata_path.write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
+
+    index_updated = False
+    if changed:
+        index_updated = True
+        if not dry_run:
+            subprocess.check_call([sys.executable, str(index_script)])
+            subprocess.check_call([sys.executable, str(index_script), '--check'])
+    else:
+        check_result = check_website_index(index_script)
+        if check_result.returncode != 0:
+            index_updated = True
+            print('repair explorer index: %s is out of sync' % (pages_dir / 'index.md'))
+            if not dry_run:
+                subprocess.check_call([sys.executable, str(index_script)])
+                subprocess.check_call([sys.executable, str(index_script), '--check'])
+
+    if changed:
+        print('website PR would update: %s' % ', '.join(changed))
+    elif index_updated:
+        print('website PR would update: explorer index')
+    else:
+        print('website PR would add: nothing')
+
+    if dry_run:
+        print('dry run: no files written')
+
+    return {
+        'pages_added': pages_added,
+        'metadata_added': metadata_added,
+        'changed': changed,
+        'index_updated': index_updated,
+    }
+
+
+def sanitize_branch_part(value):
+    cleaned = re.sub(r'[^a-z0-9._-]+', '-', value.lower()).strip('.-')
+    return cleaned or 'item'
+
+
+def build_branch_base(control_id=None, source_sha=None, run_id=None, run_attempt=None):
+    scope = sanitize_branch_part(control_id) if control_id else 'batch'
+    sha_part = sanitize_branch_part((source_sha or 'local')[:7])
+    if run_id:
+        attempt = sanitize_branch_part(str(run_attempt or '1'))
+        run_part = '%s-%s' % (sanitize_branch_part(str(run_id)), attempt)
+    else:
+        run_part = 'local'
+    return 'control-docs/%s-%s-%s' % (scope, sha_part, run_part)
+
+
+def list_remote_branches(website_dir, prefix):
+    result = subprocess.run(
+        ['git', '-C', str(website_dir), 'ls-remote', '--heads', 'origin', prefix + '*'],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    branches = set()
+    for line in result.stdout.splitlines():
+        parts = line.split('\t', 1)
+        if len(parts) == 2 and parts[1].startswith('refs/heads/'):
+            branches.add(parts[1][len('refs/heads/'):])
+    return branches
+
+
+def choose_unique_branch(website_dir, base_branch_name):
+    existing = list_remote_branches(website_dir, base_branch_name)
+    if base_branch_name not in existing:
+        return base_branch_name
+    suffix = 2
+    while '%s-%d' % (base_branch_name, suffix) in existing:
+        suffix += 1
+    return '%s-%d' % (base_branch_name, suffix)
+
+
+def submit_website_pr(
+    website_dir,
+    control_id=None,
+    source_sha=None,
+    source_ref=None,
+    run_id=None,
+    run_attempt=None,
+    target_repo='kubescape/kubescape.io',
+    base_branch='main',
+):
+    website = Path(website_dir)
+    subprocess.check_call(['git', '-C', str(website), 'add', '--', *WEBSITE_STAGE_PATHS])
+    diff_result = subprocess.run(
+        ['git', '-C', str(website), 'diff', '--cached', '--quiet']
+    )
+    if diff_result.returncode == 0:
+        print('No new control pages to hand off')
+        return None
+
+    subprocess.check_call(
+        ['git', '-C', str(website), 'config', 'user.name', 'regolibrary-bot']
+    )
+    subprocess.check_call(
+        ['git', '-C', str(website), 'config', 'user.email', 'regolibrary-bot@users.noreply.github.com']
+    )
+
+    branch_base = build_branch_base(
+        control_id=control_id,
+        source_sha=source_sha,
+        run_id=run_id,
+        run_attempt=run_attempt,
+    )
+    branch = choose_unique_branch(website, branch_base)
+
+    subprocess.check_call(['git', '-C', str(website), 'checkout', '-b', branch])
+    subprocess.check_call(['git', '-C', str(website), 'commit', '-m', PR_TITLE])
+    subprocess.check_call(['git', '-C', str(website), 'push', 'origin', branch])
+
+    source_desc = source_sha or 'local'
+    if source_ref:
+        source_desc = '%s (%s)' % (source_desc, source_ref)
+    body = (
+        'Generated from kubescape/regolibrary at %s. '
+        'Existing pages and their editorial changes are left untouched.' % source_desc
+    )
+
+    try:
+        pr_result = subprocess.run(
+            [
+                'gh',
+                'pr',
+                'create',
+                '--repo',
+                target_repo,
+                '--base',
+                base_branch,
+                '--head',
+                branch,
+                '--title',
+                PR_TITLE,
+                '--body',
+                body,
+            ],
+            cwd=str(website),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except subprocess.CalledProcessError:
+        # Avoid leaving an orphaned branch behind if PR creation fails after push.
+        subprocess.run(
+            ['git', '-C', str(website), 'push', 'origin', '--delete', branch],
+            capture_output=True,
+            text=True,
+        )
+        raise
+
+    pr_url = pr_result.stdout.strip()
+    if pr_url:
+        print('opened website PR: %s' % pr_url)
+    return {'branch': branch, 'pr_url': pr_url}
 
 
 def main():
@@ -92,7 +335,31 @@ def main():
         action='store_true',
         help='print the website PR plan without writing to the website checkout',
     )
+    parser.add_argument(
+        '--submit-pr',
+        action='store_true',
+        help='stage, commit, push a unique branch, and open the website pull request',
+    )
     args = parser.parse_args()
+
+    if args.submit_pr and not args.website_dir:
+        parser.error('--submit-pr requires --website-dir')
+    if args.submit_pr and args.dry_run:
+        parser.error('--submit-pr cannot be used with --dry-run')
+
+    website_dir = args.website_dir.resolve() if args.website_dir else None
+    output_dir = args.output_dir.resolve() if args.output_dir else None
+
+    if args.submit_pr:
+        submit_website_pr(
+            website_dir=website_dir,
+            control_id=args.control_id or None,
+            source_sha=os.environ.get('SOURCE_SHA') or None,
+            source_ref=os.environ.get('SOURCE_REF') or None,
+            run_id=os.environ.get('RUN_ID') or None,
+            run_attempt=os.environ.get('RUN_ATTEMPT') or None,
+        )
+        return
 
     if args.control_id and args.all_categories:
         parser.error('use either --control-id or --all-categories')
@@ -103,60 +370,23 @@ def main():
     control_ids = sorted(categories) if args.all_categories else [args.control_id.upper()]
 
     generator = load_generator()
-    plan = []
-    for control_id in control_ids:
-        control = attach_rules(find_control(generator, control_id))
-        slug = generator.generate_slug(control)
-        page = render_page(generator, control)
-        entry = metadata_entry(categories, control)
-        plan.append((control_id, slug, page, entry))
+    plan = build_plan(control_ids, categories, generator)
 
     for control_id, slug, _page, entry in plan:
         print('%s: page docs/controls/%s.md, category %s' % (control_id, slug, entry['category']))
 
-    if args.output_dir:
-        output = args.output_dir
-        (output / 'docs' / 'controls').mkdir(parents=True, exist_ok=True)
+    if output_dir:
+        (output_dir / 'docs' / 'controls').mkdir(parents=True, exist_ok=True)
         for _control_id, slug, page, _entry in plan:
-            (output / 'docs' / 'controls' / (slug + '.md')).write_text(page, encoding='utf-8')
-        (output / 'control_metadata_snippet.json').write_text(
+            (output_dir / 'docs' / 'controls' / (slug + '.md')).write_text(page, encoding='utf-8')
+        (output_dir / 'control_metadata_snippet.json').write_text(
             json.dumps({control_id: entry for control_id, _slug, _page, entry in plan}, indent=2) + '\n',
             encoding='utf-8',
         )
-        print('wrote generated artifacts to %s' % output)
+        print('wrote generated artifacts to %s' % output_dir)
 
-    if args.website_dir:
-        website = args.website_dir
-        pages_dir = website / 'docs' / 'docs' / 'controls'
-        metadata_path = website / 'scripts' / 'control_metadata.json'
-        if not pages_dir.is_dir() or not metadata_path.is_file():
-            raise SystemExit('%s does not look like a kubescape.io checkout' % website)
-
-        metadata = json.loads(metadata_path.read_text(encoding='utf-8'))
-        changed = []
-        for control_id, slug, page, entry in plan:
-            page_path = pages_dir / (slug + '.md')
-            if page_path.exists():
-                print('skip %s: website page already exists (editorial changes preserved)' % control_id)
-                continue
-            if control_id in metadata:
-                print('skip %s: website metadata already exists' % control_id)
-                continue
-            if not args.dry_run:
-                page_path.write_text(page, encoding='utf-8')
-                metadata[control_id] = entry
-            changed.append(control_id)
-
-        if not args.dry_run and changed:
-            metadata_path.write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
-            index_script = website / 'scripts' / 'generate_control_index.py'
-            if index_script.is_file():
-                import subprocess
-                subprocess.check_call(['python3', str(index_script)])
-
-        print('website PR would add: %s' % (', '.join(changed) if changed else 'nothing'))
-        if args.dry_run:
-            print('dry run: no files written')
+    if website_dir:
+        apply_website_handoff(website_dir, plan, dry_run=args.dry_run)
 
 
 if __name__ == '__main__':
