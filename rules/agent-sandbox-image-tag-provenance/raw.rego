@@ -84,5 +84,6 @@ _has_explicit_non_latest_tag(image) if {
 	last := parts[count(parts) - 1]
 	tag_parts := split(last, ":")
 	count(tag_parts) == 2
+	tag_parts[1] != ""
 	tag_parts[1] != "latest"
 }
