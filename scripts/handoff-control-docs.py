@@ -275,6 +275,10 @@ def submit_website_pr(
 
     subprocess.check_call(['git', '-C', str(website), 'checkout', '-b', branch])
     subprocess.check_call(['git', '-C', str(website), 'commit', '-m', PR_TITLE])
+    commit_sha = subprocess.check_output(
+        ['git', '-C', str(website), 'rev-parse', 'HEAD'],
+        text=True,
+    ).strip()
 
     source_desc = source_sha or 'local'
     if source_ref:
@@ -284,11 +288,13 @@ def submit_website_pr(
         'Existing pages and their editorial changes are left untouched.' % source_desc
     )
 
+    pushed = False
     try:
         subprocess.run(
             ['git', '-C', str(website), 'push', 'origin', branch],
             check=True,
         )
+        pushed = True
         pr_result = subprocess.run(
             [
                 'gh',
@@ -311,12 +317,22 @@ def submit_website_pr(
             check=True,
         )
     except subprocess.CalledProcessError:
-        # Avoid leaving an orphaned remote branch or committed state on retry.
-        subprocess.run(
-            ['git', '-C', str(website), 'push', 'origin', '--delete', branch],
-            capture_output=True,
-            text=True,
-        )
+        # Avoid leaving an orphaned remote branch or committed state on retry,
+        # and never delete another submission's remote branch on a rejected push.
+        if pushed:
+            subprocess.run(
+                [
+                    'git',
+                    '-C',
+                    str(website),
+                    'push',
+                    'origin',
+                    '--force-with-lease=refs/heads/%s:%s' % (branch, commit_sha),
+                    ':refs/heads/%s' % branch,
+                ],
+                capture_output=True,
+                text=True,
+            )
         subprocess.run(
             ['git', '-C', str(website), 'reset', '--mixed', 'HEAD~1'],
             capture_output=True,

@@ -343,6 +343,30 @@ class HandoffPRRetryTests(unittest.TestCase):
             self.assertEqual(retry["branch"], "control-docs/c-0327-abcdef1-700-2")
             self.assertEqual(retry["pr_url"], "https://github.com/kubescape/kubescape.io/pull/3")
 
+    def test_rejected_push_does_not_delete_other_submissions_branch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, _ = init_bare_and_clone(base)
+
+            # Submission A pushes branch control-docs/c-0327-local-local first.
+            w_a = self._clone_fresh(remote, base / "wa")
+            handoff.apply_website_handoff(w_a, make_sample_plan("C-0327", "c-0327"), dry_run=False)
+            with self._run_with_mock_gh(
+                lambda cmd, **_kw: subprocess.CompletedProcess(cmd, 0, stdout="https://github.com/kubescape/kubescape.io/pull/10\n", stderr="")
+            ):
+                r_a = handoff.submit_website_pr(w_a, control_id="C-0327")
+            self.assertEqual(r_a["branch"], "control-docs/c-0327-local-local")
+
+            # Simulate a concurrent submission B that selected the same branch before A pushed.
+            w_b = self._clone_fresh(remote, base / "wb")
+            handoff.apply_website_handoff(w_b, make_sample_plan("C-0328", "c-0328", "Other"), dry_run=False)
+            with patch.object(handoff, "choose_unique_branch", return_value=r_a["branch"]):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    handoff.submit_website_pr(w_b, control_id="C-0327")
+
+            # Submission A's branch must still exist on the remote.
+            self.assertIn(r_a["branch"], handoff.list_remote_branches(w_a, "control-docs/"))
+
 
 class SyncWorkflowTests(unittest.TestCase):
     def _load_workflow(self):
