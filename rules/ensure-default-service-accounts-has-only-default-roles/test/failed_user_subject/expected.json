@@ -1,0 +1,26 @@
+[
+  {
+    "alertMessage": "RoleBinding: read-pods has for ServiceAccount 'default' rules bound to it that are not defaults",
+    "deletePaths": [
+      "subjects[1]"
+    ],
+    "failedPaths": [
+      "subjects[1]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "RoleBinding",
+          "metadata": {
+            "name": "read-pods"
+          }
+        }
+      ]
+    }
+  }
+]
