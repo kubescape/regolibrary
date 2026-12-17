@@ -303,6 +303,46 @@ class HandoffPRRetryTests(unittest.TestCase):
             branches = handoff.list_remote_branches(w1, "control-docs/")
             self.assertEqual(branches, set())
 
+            # Retrying in the same checkout must still submit the pending changes.
+            def ok_gh(cmd, **_kwargs):
+                return subprocess.CompletedProcess(cmd, 0, stdout="https://github.com/kubescape/kubescape.io/pull/2\n", stderr="")
+
+            with self._run_with_mock_gh(ok_gh):
+                retry = handoff.submit_website_pr(
+                    w1, control_id="C-0327", source_sha="abcdef1234", run_id="600", run_attempt="2",
+                )
+            self.assertEqual(retry["branch"], "control-docs/c-0327-abcdef1-600-2")
+            self.assertEqual(retry["pr_url"], "https://github.com/kubescape/kubescape.io/pull/2")
+
+    def test_failed_push_restores_same_checkout_for_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, _ = init_bare_and_clone(base)
+            w1 = self._clone_fresh(remote, base / "w1")
+            handoff.apply_website_handoff(w1, make_sample_plan("C-0327", "c-0327"), dry_run=False)
+
+            real_run = subprocess.run
+            fail_push = {"active": True}
+
+            def flaky_run(cmd, *args, **kwargs):
+                if cmd and cmd[0] == "gh":
+                    return subprocess.CompletedProcess(cmd, 0, stdout="https://github.com/kubescape/kubescape.io/pull/3\n", stderr="")
+                if fail_push["active"] and cmd[:4] == ["git", "-C", str(w1), "push"] and "--delete" not in cmd:
+                    fail_push["active"] = False
+                    raise subprocess.CalledProcessError(1, cmd, stderr="network error")
+                return real_run(cmd, *args, **kwargs)
+
+            with patch.object(handoff.subprocess, "run", side_effect=flaky_run):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    handoff.submit_website_pr(
+                        w1, control_id="C-0327", source_sha="abcdef1234", run_id="700", run_attempt="1",
+                    )
+                retry = handoff.submit_website_pr(
+                    w1, control_id="C-0327", source_sha="abcdef1234", run_id="700", run_attempt="2",
+                )
+            self.assertEqual(retry["branch"], "control-docs/c-0327-abcdef1-700-2")
+            self.assertEqual(retry["pr_url"], "https://github.com/kubescape/kubescape.io/pull/3")
+
 
 class SyncWorkflowTests(unittest.TestCase):
     def _load_workflow(self):

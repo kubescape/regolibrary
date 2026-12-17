@@ -263,9 +263,18 @@ def submit_website_pr(
     )
     branch = choose_unique_branch(website, branch_base)
 
+    start_ref = subprocess.check_output(
+        ['git', '-C', str(website), 'rev-parse', '--abbrev-ref', 'HEAD'],
+        text=True,
+    ).strip()
+    if start_ref == 'HEAD':
+        start_ref = subprocess.check_output(
+            ['git', '-C', str(website), 'rev-parse', 'HEAD'],
+            text=True,
+        ).strip()
+
     subprocess.check_call(['git', '-C', str(website), 'checkout', '-b', branch])
     subprocess.check_call(['git', '-C', str(website), 'commit', '-m', PR_TITLE])
-    subprocess.check_call(['git', '-C', str(website), 'push', 'origin', branch])
 
     source_desc = source_sha or 'local'
     if source_ref:
@@ -276,6 +285,10 @@ def submit_website_pr(
     )
 
     try:
+        subprocess.run(
+            ['git', '-C', str(website), 'push', 'origin', branch],
+            check=True,
+        )
         pr_result = subprocess.run(
             [
                 'gh',
@@ -298,9 +311,24 @@ def submit_website_pr(
             check=True,
         )
     except subprocess.CalledProcessError:
-        # Avoid leaving an orphaned branch behind if PR creation fails after push.
+        # Avoid leaving an orphaned remote branch or committed state on retry.
         subprocess.run(
             ['git', '-C', str(website), 'push', 'origin', '--delete', branch],
+            capture_output=True,
+            text=True,
+        )
+        subprocess.run(
+            ['git', '-C', str(website), 'reset', '--mixed', 'HEAD~1'],
+            capture_output=True,
+            text=True,
+        )
+        subprocess.run(
+            ['git', '-C', str(website), 'checkout', start_ref],
+            capture_output=True,
+            text=True,
+        )
+        subprocess.run(
+            ['git', '-C', str(website), 'branch', '-D', branch],
             capture_output=True,
             text=True,
         )
