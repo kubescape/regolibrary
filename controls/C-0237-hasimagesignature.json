@@ -2,7 +2,7 @@
     "controlID": "C-0237",
     "name": "Check if signature exists",
     "description": "Ensures that all images contain some signature",
-    "long_description": "Verifies that each image is signed",
+    "long_description": "Checks for a signature on each image declared by a supported Kubernetes workload or Kagent Harness or SandboxTemplate. A Harness using its release default has no image reference to check.",
     "remediation": "Replace the image with a signed image",
     "manual_test": "",
     "references": [],

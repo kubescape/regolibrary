@@ -1,0 +1,11 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: harness-default
+spec:
+  kagent: {}
+  substrate:
+    workerPoolRef:
+      name: workers
+    snapshotPolicy:
+      location: s3://snapshots
