@@ -1,0 +1,15 @@
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxTemplate
+metadata:
+  name: empty-tag-template
+  namespace: default
+spec:
+  podTemplate:
+    spec:
+      runtimeClassName: gvisor
+      initContainers:
+      - name: setup
+        image: "gcr.io/team/init-setup:"
+      containers:
+      - name: python-runtime
+        image: "gcr.io/team/agent:"

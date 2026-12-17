@@ -20,9 +20,9 @@ _egress_rule_scoped(rule) if {
 	count([peer | peer := to[_]; not _has_peer_selector(peer)]) == 0
 }
 
-_is_universal_cidr("0.0.0.0/0")
-
-_is_universal_cidr("::/0")
+# A prefix length of 0 matches every address, however the address part is
+# written: 0.0.0.0/0, ::/0, 0::/0, 0:0:0:0:0:0:0:0/0 and 10.0.0.0/0 alike.
+_is_universal_cidr(cidr) if regex.match(`/0+$`, cidr)
 
 _has_peer_selector(peer) if {
 	ipb := object.get(peer, "ipBlock", null)

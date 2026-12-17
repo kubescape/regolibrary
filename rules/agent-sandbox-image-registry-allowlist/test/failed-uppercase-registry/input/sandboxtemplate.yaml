@@ -1,0 +1,15 @@
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxTemplate
+metadata:
+  name: uppercase-registry-template
+  namespace: default
+spec:
+  podTemplate:
+    spec:
+      runtimeClassName: gvisor
+      initContainers:
+      - name: setup
+        image: REGISTRY/init-setup:1.0
+      containers:
+      - name: python-runtime
+        image: REGISTRY/agent:1.0
