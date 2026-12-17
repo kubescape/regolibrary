@@ -73,6 +73,26 @@ deny contains msga if {
 	}
 }
 
+deny contains msg if {
+	wl := input[_]
+	wl.apiVersion == "api.kagent.dev/v1alpha3"
+	wl.kind in {"Harness", "SandboxTemplate"}
+	image := wl.spec.workload.image
+	is_string(image)
+	image != ""
+	not cosign.has_signature(image)
+
+	msg := {
+		"alertMessage": sprintf("image: %v is not signed", [image]),
+		"alertScore": 7,
+		"fixPaths": [],
+		"reviewPaths": ["spec.workload.image"],
+		"failedPaths": ["spec.workload.image"],
+		"packagename": "armo_builtins",
+		"alertObject": {"k8sApiObjects": [wl]},
+	}
+}
+
 # image_path - path to the image of container i in the given container array
 image_path(start_of_path, path_to_containers, i) := sprintf("%v%v[%v].image", [start_of_path, container_type, format_int(i, 10)]) if {
 	container_type := path_to_containers[count(path_to_containers) - 1]
