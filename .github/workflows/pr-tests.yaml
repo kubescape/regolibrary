@@ -77,7 +77,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install requests
+          pip install requests PyYAML
 
 
       # validate control-ID duplications
@@ -100,6 +100,14 @@ jobs:
           OUTPUT=pre-release python ./scripts/export.py
           rm -r -f releaseDev
           cp -R pre-release releaseDev
+
+      - name: Set up OPA
+        uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
+        with:
+          version: v1.23.0
+
+      - name: Build and evaluate standalone Rego and Wasm bundles
+        run: python scripts/test_bundle.py
 
       - name: Set outputs
         id: set_outputs
