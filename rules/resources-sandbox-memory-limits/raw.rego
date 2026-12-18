@@ -49,6 +49,52 @@ deny contains msga if {
 	}
 }
 
+deny contains msga if {
+	template := input[_]
+	template.kind == "SandboxTemplate"
+
+	container := template.spec.podTemplate.spec.initContainers[i]
+	not container.resources.limits.memory
+
+	fixPaths := [{"path": sprintf("spec.podTemplate.spec.initContainers[%v].resources.limits.memory", [format_int(i, 10)]), "value": "YOUR_VALUE"}]
+
+	msga := {
+		"alertMessage": sprintf("SandboxTemplate '%v' container '%v' does not have memory limits set.", [template.metadata.name, container.name]),
+		"packagename": "armo_builtins",
+		"alertScore": 7,
+		"failedPaths": [],
+		"fixPaths": fixPaths,
+		"alertObject": {
+			"k8sApiObjects": [template],
+		},
+	}
+}
+
+deny contains msga if {
+	template := input[_]
+	template.kind == "SandboxTemplate"
+
+	container := template.spec.podTemplate.spec.initContainers[i]
+	memory_limit := container.resources.limits.memory
+
+	sandbox_memory_limit_max := data.postureControlInputs.sandbox_memory_limit_max[_]
+	mem_to_bytes(memory_limit) > mem_to_bytes(sandbox_memory_limit_max)
+
+	failed_path := sprintf("spec.podTemplate.spec.initContainers[%v].resources.limits.memory", [format_int(i, 10)])
+
+	msga := {
+		"alertMessage": sprintf("SandboxTemplate '%v' container '%v' memory limit '%v' exceeds the configured maximum '%v'.", [template.metadata.name, container.name, memory_limit, sandbox_memory_limit_max]),
+		"packagename": "armo_builtins",
+		"alertScore": 7,
+		"failedPaths": [failed_path],
+		"fixPaths": [],
+		"reviewPaths": [failed_path],
+		"alertObject": {
+			"k8sApiObjects": [template],
+		},
+	}
+}
+
 mem_to_bytes(q) := n if {
 	s := sprintf("%v", [q])
 	endswith(s, "Ki")
