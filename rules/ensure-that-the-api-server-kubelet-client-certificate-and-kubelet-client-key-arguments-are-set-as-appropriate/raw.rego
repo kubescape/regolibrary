@@ -36,12 +36,12 @@ invalid_flag(container) := result if {
 		"--kubelet-client-key",
 	]
 
+	missing := [flag | some flag in wanted; not contains(full_cmd, flag)]
 	fix_paths = [{
 		"path": append_path(container, i),
-		"value": sprintf("%s=<path/to/appropriate/file>", [wanted[i]]),
+		"value": sprintf("%s=<path/to/appropriate/file>", [flag]),
 	} |
-		wanted[i]
-		not contains(full_cmd, wanted[i])
+		some i, flag in missing
 	]
 
 	count(fix_paths) > 0
