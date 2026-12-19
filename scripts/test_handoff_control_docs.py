@@ -3,6 +3,7 @@
 
 from importlib.util import module_from_spec, spec_from_file_location
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -28,6 +29,7 @@ SPEC.loader.exec_module(handoff)
 INDEX_SCRIPT_STUB = """#!/usr/bin/env python3
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -208,6 +210,32 @@ class HandoffWebsiteTests(unittest.TestCase):
                 handoff.apply_website_handoff(website, make_sample_plan(), dry_run=False)
 
 
+class HandoffSourceRevisionTests(unittest.TestCase):
+    def test_reads_control_data_from_revision_without_handoff_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            (source / "docs").mkdir(parents=True)
+            shutil.copytree(REPO_ROOT / "controls", source / "controls")
+            shutil.copytree(REPO_ROOT / "rules", source / "rules")
+            shutil.copy(
+                REPO_ROOT / "docs" / "control-categories.json",
+                source / "docs" / "control-categories.json",
+            )
+            self.assertFalse((source / "scripts" / "handoff-control-docs.py").exists())
+
+            try:
+                handoff.set_source_root(source)
+                categories = json.loads(handoff.CATEGORIES_FILE.read_text(encoding="utf-8"))
+                plan = handoff.build_plan(
+                    ["C-0327"], categories, handoff.load_generator()
+                )
+            finally:
+                handoff.set_source_root(REPO_ROOT)
+
+            self.assertEqual(plan[0][0], "C-0327")
+            self.assertIn("C-0327 - Kagent MCP server unauthenticated", plan[0][2])
+
+
 class HandoffPRRetryTests(unittest.TestCase):
     def _clone_fresh(self, remote: Path, dest: Path):
         subprocess.check_call(["git", "clone", str(remote), str(dest)],
@@ -343,6 +371,46 @@ class HandoffPRRetryTests(unittest.TestCase):
             self.assertEqual(retry["branch"], "control-docs/c-0327-abcdef1-700-2")
             self.assertEqual(retry["pr_url"], "https://github.com/kubescape/kubescape.io/pull/3")
 
+    def test_identical_commit_collision_cannot_delete_first_submission_branch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, _ = init_bare_and_clone(base)
+            dates = {
+                "GIT_AUTHOR_NAME": "Regolibrary Bot",
+                "GIT_AUTHOR_EMAIL": "regolibrary-bot@users.noreply.github.com",
+                "GIT_COMMITTER_NAME": "Regolibrary Bot",
+                "GIT_COMMITTER_EMAIL": "regolibrary-bot@users.noreply.github.com",
+                "GIT_AUTHOR_DATE": "2026-01-01T00:00:00+00:00",
+                "GIT_COMMITTER_DATE": "2026-01-01T00:00:00+00:00",
+            }
+
+            def ok_gh(cmd, **_kwargs):
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout="https://github.com/kubescape/kubescape.io/pull/20\n", stderr=""
+                )
+
+            w_a = self._clone_fresh(remote, base / "wa")
+            handoff.apply_website_handoff(w_a, make_sample_plan("C-0327", "c-0327"), dry_run=False)
+            with patch.dict(os.environ, dates), self._run_with_mock_gh(ok_gh):
+                r_a = handoff.submit_website_pr(w_a, control_id="C-0327")
+
+            w_b = self._clone_fresh(remote, base / "wb")
+            handoff.apply_website_handoff(w_b, make_sample_plan("C-0327", "c-0327"), dry_run=False)
+            gh_calls = []
+
+            def fail_gh(cmd, **_kwargs):
+                gh_calls.append(cmd)
+                raise subprocess.CalledProcessError(1, cmd, stderr="API timeout")
+
+            with patch.dict(os.environ, dates), patch.object(
+                handoff, "choose_unique_branch", return_value=r_a["branch"]
+            ), self._run_with_mock_gh(fail_gh):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    handoff.submit_website_pr(w_b, control_id="C-0327")
+
+            self.assertEqual(gh_calls, [])
+            self.assertIn(r_a["branch"], handoff.list_remote_branches(w_a, "control-docs/"))
+
     def test_rejected_push_does_not_delete_other_submissions_branch(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -393,12 +461,31 @@ class SyncWorkflowTests(unittest.TestCase):
         self.assertNotIn("branches", workflow_run)
         self.assertEqual(workflow_run["types"], ["completed"])
 
-        job = workflow["jobs"]["handoff"]
+        job = workflow["jobs"]["prepare"]
         self.assertIn("github.event.workflow_run.conclusion == 'success'", job["if"])
-        self.assertIn("github.event.workflow_run.head_branch", job["if"])
+        self.assertNotIn("github.event.workflow_run.head_branch", job["if"])
 
-        checkout = job["steps"][0]
-        self.assertIn("github.event.workflow_run.head_sha", checkout["with"]["ref"])
+        steps = job["steps"]
+        refs = [step.get("with", {}).get("ref", "") for step in steps]
+        self.assertTrue(any("github.event.workflow_run.head_sha" in ref for ref in refs))
+
+
+    def test_workflow_isolates_generation_from_credential_and_supports_branch_releases(self):
+        workflow = self._load_workflow()
+        jobs = workflow["jobs"]
+        prepare = jobs["prepare"]
+        publish = jobs["publish"]
+
+        self.assertNotIn("github.event.workflow_run.head_branch", prepare["if"])
+        prepare_text = json.dumps(prepare)
+        self.assertIn("github.event.workflow_run.head_sha", prepare_text)
+        self.assertIn("--source-dir", prepare_text)
+        self.assertNotIn("GH_PERSONAL_ACCESS_TOKEN", prepare_text)
+
+        publish_text = json.dumps(publish)
+        self.assertIn("GH_PERSONAL_ACCESS_TOKEN", publish_text)
+        self.assertIn("--submit-pr-only", publish_text)
+        self.assertNotIn("--all-categories", publish_text)
 
 
 if __name__ == "__main__":

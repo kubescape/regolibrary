@@ -15,9 +15,13 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import uuid
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-CATEGORIES_FILE = REPO_ROOT / 'docs' / 'control-categories.json'
+# Control data can come from a release commit that predates this helper; the
+# executable itself always comes from a trusted revision.
+SOURCE_ROOT = REPO_ROOT
+CATEGORIES_FILE = SOURCE_ROOT / 'docs' / 'control-categories.json'
 ALLOWED_CATEGORIES = {'container', 'rbac', 'network', 'cluster'}
 BACK_LINK = '[← Back to all controls](index.md)'
 WEBSITE_STAGE_PATHS = (
@@ -38,16 +42,16 @@ def load_generator():
 
 
 def find_control(control_id):
-    for path in sorted((REPO_ROOT / 'controls').glob('*.json')):
+    for path in sorted((SOURCE_ROOT / 'controls').glob('*.json')):
         control = json.loads(path.read_text(encoding='utf-8'))
         if control.get('controlID', '').upper() == control_id.upper():
             return control
-    raise SystemExit('control %s not found in %s' % (control_id, REPO_ROOT / 'controls'))
+    raise SystemExit('control %s not found in %s' % (control_id, SOURCE_ROOT / 'controls'))
 
 
 def attach_rules(control):
     control['rules'] = []
-    rules_root = REPO_ROOT / 'rules'
+    rules_root = SOURCE_ROOT / 'rules'
     for rule_directory_name in os.listdir(rules_root):
         rule_metadata = rules_root / rule_directory_name / 'rule.metadata.json'
         if rule_metadata.is_file():
@@ -83,6 +87,12 @@ def metadata_entry(categories, control):
             % (control_id, ', '.join(sorted(ALLOWED_CATEGORIES)), CATEGORIES_FILE)
         )
     return {'title': control['name'], 'category': category}
+
+
+def set_source_root(source_dir):
+    global SOURCE_ROOT, CATEGORIES_FILE
+    SOURCE_ROOT = Path(source_dir).resolve()
+    CATEGORIES_FILE = SOURCE_ROOT / 'docs' / 'control-categories.json'
 
 
 def build_plan(control_ids, categories, generator):
@@ -221,12 +231,38 @@ def list_remote_branches(website_dir, prefix):
 
 def choose_unique_branch(website_dir, base_branch_name):
     existing = list_remote_branches(website_dir, base_branch_name)
+    # Lock refs reserve a name even before the proposal ref exists.
+    existing.update(
+        name[:-5] for name in list(existing) if name.endswith('-lock')
+    )
     if base_branch_name not in existing:
         return base_branch_name
     suffix = 2
     while '%s-%d' % (base_branch_name, suffix) in existing:
         suffix += 1
     return '%s-%d' % (base_branch_name, suffix)
+
+
+def create_local_lock_ref(website_dir):
+    """Create a unique local ref used only to reserve a remote ref."""
+    nonce = uuid.uuid4().hex
+    blob = subprocess.check_output(
+        ['git', '-C', str(website_dir), 'hash-object', '-w', '--stdin'],
+        input=nonce, text=True,
+    ).strip()
+    tree = subprocess.check_output(
+        ['git', '-C', str(website_dir), 'mktree'],
+        input='100644 blob %s\tlock\n' % blob, text=True,
+    ).strip()
+    lock_sha = subprocess.check_output(
+        ['git', '-C', str(website_dir), 'commit-tree', tree, '-m', 'handoff lock'],
+        text=True,
+    ).strip()
+    local_ref = 'refs/handoff-locks/' + nonce
+    subprocess.check_call(
+        ['git', '-C', str(website_dir), 'update-ref', local_ref, lock_sha]
+    )
+    return local_ref, lock_sha
 
 
 def submit_website_pr(
@@ -288,10 +324,19 @@ def submit_website_pr(
         'Existing pages and their editorial changes are left untouched.' % source_desc
     )
 
+    lock_ref = 'refs/heads/%s-lock' % branch
+    local_lock_ref, lock_sha = create_local_lock_ref(website)
     pushed = False
     try:
+        # Reserve the name and create the proposal in one atomic push. The
+        # unique lock ref gives exclusive ownership even when two publishers
+        # select the same name and produce the same commit.
         subprocess.run(
-            ['git', '-C', str(website), 'push', 'origin', branch],
+            [
+                'git', '-C', str(website), 'push', '--atomic', 'origin',
+                'HEAD:refs/heads/%s' % branch,
+                '%s:%s' % (local_lock_ref, lock_ref),
+            ],
             check=True,
         )
         pushed = True
@@ -320,15 +365,15 @@ def submit_website_pr(
         # Avoid leaving an orphaned remote branch or committed state on retry,
         # and never delete another submission's remote branch on a rejected push.
         if pushed:
+            # Delete both refs only while they still hold this submission's
+            # values; a concurrent owner's refs cannot be removed.
             subprocess.run(
                 [
-                    'git',
-                    '-C',
-                    str(website),
-                    'push',
-                    'origin',
+                    'git', '-C', str(website), 'push', '--atomic', 'origin',
                     '--force-with-lease=refs/heads/%s:%s' % (branch, commit_sha),
+                    '--force-with-lease=%s:%s' % (lock_ref, lock_sha),
                     ':refs/heads/%s' % branch,
+                    ':%s' % lock_ref,
                 ],
                 capture_output=True,
                 text=True,
@@ -370,6 +415,11 @@ def main():
         help='path to a kubescape.io checkout; apply new pages and metadata there',
     )
     parser.add_argument(
+        '--source-dir',
+        type=Path,
+        help='read controls, rules and categories from this revision (defaults to this checkout)',
+    )
+    parser.add_argument(
         '--output-dir',
         type=Path,
         help='write generated pages and a metadata snippet to this directory',
@@ -384,17 +434,24 @@ def main():
         action='store_true',
         help='stage, commit, push a unique branch, and open the website pull request',
     )
+    parser.add_argument(
+        '--submit-pr-only',
+        action='store_true',
+        help='submit changes already staged in the website checkout; run no generators',
+    )
     args = parser.parse_args()
 
-    if args.submit_pr and not args.website_dir:
-        parser.error('--submit-pr requires --website-dir')
-    if args.submit_pr and args.dry_run:
-        parser.error('--submit-pr cannot be used with --dry-run')
+    if (args.submit_pr or args.submit_pr_only) and not args.website_dir:
+        parser.error('PR submission requires --website-dir')
+    if (args.submit_pr or args.submit_pr_only) and args.dry_run:
+        parser.error('PR submission cannot be used with --dry-run')
+    if args.submit_pr and args.submit_pr_only:
+        parser.error('use either --submit-pr or --submit-pr-only')
 
     website_dir = args.website_dir.resolve() if args.website_dir else None
     output_dir = args.output_dir.resolve() if args.output_dir else None
 
-    if args.submit_pr:
+    if args.submit_pr or args.submit_pr_only:
         submit_website_pr(
             website_dir=website_dir,
             control_id=args.control_id or None,
@@ -410,6 +467,8 @@ def main():
     if not args.control_id and not args.all_categories:
         parser.error('specify --control-id or --all-categories')
 
+    if args.source_dir:
+        set_source_root(args.source_dir)
     categories = json.loads(CATEGORIES_FILE.read_text(encoding='utf-8'))
     control_ids = sorted(categories) if args.all_categories else [args.control_id.upper()]
 

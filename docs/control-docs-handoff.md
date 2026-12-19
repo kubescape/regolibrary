@@ -17,12 +17,16 @@ and only add missing artifacts.
   missing page, missing metadata entry, or out-of-sync explorer index;
 - regenerates and verifies the website's control explorer cards.
 
-The `Sync new control docs to kubescape.io` workflow runs after a successful
-release workflow run (both tag-driven RC releases and branch dispatches,
-checking out the upstream release commit `head_sha`) and also supports manual
-`workflow_dispatch` with an optional `control_id` input for a single-control
-handoff. It pushes a unique branch per handoff/retry and opens a PR in
-`kubescape/kubescape.io` using `GH_PERSONAL_ACCESS_TOKEN`.
+The `Sync new control docs to kubescape.io` workflow runs after any successful
+release workflow run (tag-driven RC releases and branch dispatches) and also
+supports manual `workflow_dispatch` with an optional `control_id` input for a
+single-control handoff. It reads control data from the released `head_sha` while
+running the trusted handoff implementation from the default branch, so releases
+created before this helper existed are still handoff-able. Website generation
+runs in a separate job with no credential; only a prepared patch and a fresh
+trusted checkout are passed to the PAT-bearing publisher. It pushes a unique
+branch per handoff/retry and opens a PR in `kubescape/kubescape.io` using
+`GH_PERSONAL_ACCESS_TOKEN`.
 
 ## Dry run
 
