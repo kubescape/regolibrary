@@ -41,11 +41,12 @@ invalid_flag(container) := result if {
 		["--peer-key-file", "<path/to/tls-key-file.key>"],
 	]
 
+	missing := [flag | some flag in wanted; not contains(full_cmd, flag[0])]
 	fix_paths = [{
 		"path": append_path(container, i),
-		"value": sprintf("%s=%s", wanted[i]),
+		"value": sprintf("%s=%s", flag),
 	} |
-		not contains(full_cmd, wanted[i][0])
+		some i, flag in missing
 	]
 
 	count(fix_paths) > 0

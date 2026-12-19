@@ -38,7 +38,7 @@
         "failedPaths": [],
         "fixPaths": [
             {
-                "path": "spec.containers[0].command[27]",
+                "path": "spec.containers[0].command[26]",
                 "value": "--tls-private-key-file=\u003cpath/to/tls-key-file.key\u003e"
             }
         ],
