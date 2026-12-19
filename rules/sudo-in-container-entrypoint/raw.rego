@@ -65,6 +65,16 @@ deny contains msga if {
 }
 
 is_sudo_entrypoint(container, start_of_path, container_type, i) := path if {
-	path = [sprintf("%v%v[%v].command[%v]", [start_of_path, container_type, format_int(i, 10), format_int(k, 10)]) | command = container.command[k]; contains(command, "sudo")]
+	fields := ["command", "args"]
+	path := [sprintf("%v%v[%v].%v[%v]", [start_of_path, container_type, format_int(i, 10), field, format_int(k, 10)]) |
+		field := fields[_]
+		val := object.get(container, field, [])[k]
+		has_sudo_command(val)
+	]
 	count(path) > 0
+}
+
+has_sudo_command(cmd) if {
+	is_string(cmd)
+	regex.match(`(?:^|[\s;|&(/\x60'"])sudo(?:$|[\s;|&)\x60'"])`, cmd)
 }
