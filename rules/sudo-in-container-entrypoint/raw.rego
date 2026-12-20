@@ -76,5 +76,5 @@ is_sudo_entrypoint(container, start_of_path, container_type, i) := path if {
 
 has_sudo_command(cmd) if {
 	is_string(cmd)
-	regex.match(`(?:^|[\s;|&(/\x60'"])sudo(?:$|[\s;|&)\x60'"])`, cmd)
+	regex.match(`(?:^|[\s;|&(/\x60'"])sudo(?:$|[\s;|&)<>\x60'"])`, cmd)
 }
