@@ -1,0 +1,26 @@
+[
+    {
+        "alertMessage": "SandboxTemplate 'excessive-cpu-init-sandbox' container 'setup' CPU limit '4000m' exceeds the configured maximum '1000m'.",
+        "failedPaths": [
+            "spec.podTemplate.spec.initContainers[0].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "extensions.agents.x-k8s.io/v1beta1",
+                    "kind": "SandboxTemplate",
+                    "metadata": {
+                        "name": "excessive-cpu-init-sandbox"
+                    }
+                }
+            ]
+        },
+        "reviewPaths": [
+            "spec.podTemplate.spec.initContainers[0].resources.limits.cpu"
+        ]
+    }
+]
