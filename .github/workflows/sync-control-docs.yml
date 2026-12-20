@@ -107,7 +107,7 @@ jobs:
           name: control-docs-handoff
           path: artifacts
       - name: Apply prepared website changes
-        run: git -C website apply --binary --index artifacts/control-docs.patch
+        run: git -C website apply --binary --index ../artifacts/control-docs.patch
       - name: Open a website pull request
         env:
           GH_TOKEN: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}

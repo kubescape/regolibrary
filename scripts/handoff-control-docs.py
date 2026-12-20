@@ -21,6 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # Control data can come from a release commit that predates this helper; the
 # executable itself always comes from a trusted revision.
 SOURCE_ROOT = REPO_ROOT
+TRUSTED_CATEGORIES_FILE = REPO_ROOT / 'docs' / 'control-categories.json'
 CATEGORIES_FILE = SOURCE_ROOT / 'docs' / 'control-categories.json'
 ALLOWED_CATEGORIES = {'container', 'rbac', 'network', 'cluster'}
 BACK_LINK = '[← Back to all controls](index.md)'
@@ -42,16 +43,21 @@ def load_generator():
 
 
 def find_control(control_id):
-    for path in sorted((SOURCE_ROOT / 'controls').glob('*.json')):
+    controls_dir = SOURCE_ROOT / 'controls'
+    if not controls_dir.is_dir():
+        raise SystemExit('controls directory not found in %s' % SOURCE_ROOT)
+    for path in sorted(controls_dir.glob('*.json')):
         control = json.loads(path.read_text(encoding='utf-8'))
         if control.get('controlID', '').upper() == control_id.upper():
             return control
-    raise SystemExit('control %s not found in %s' % (control_id, SOURCE_ROOT / 'controls'))
+    raise SystemExit('control %s not found in %s' % (control_id, controls_dir))
 
 
 def attach_rules(control):
     control['rules'] = []
     rules_root = SOURCE_ROOT / 'rules'
+    if not rules_root.is_dir():
+        raise SystemExit('rules directory not found in %s' % SOURCE_ROOT)
     for rule_directory_name in os.listdir(rules_root):
         rule_metadata = rules_root / rule_directory_name / 'rule.metadata.json'
         if rule_metadata.is_file():
@@ -62,10 +68,12 @@ def attach_rules(control):
 
 
 def render_page(generator, control):
+    if not (SOURCE_ROOT / 'frameworks').is_dir():
+        raise SystemExit('frameworks directory not found in %s' % SOURCE_ROOT)
     previous_cwd = os.getcwd()
     try:
         # mk-generator.py resolves frameworks/ relative to the current working directory.
-        os.chdir(REPO_ROOT)
+        os.chdir(SOURCE_ROOT)
         text = generator.create_md_for_control(control)
     finally:
         os.chdir(previous_cwd)
@@ -92,7 +100,30 @@ def metadata_entry(categories, control):
 def set_source_root(source_dir):
     global SOURCE_ROOT, CATEGORIES_FILE
     SOURCE_ROOT = Path(source_dir).resolve()
-    CATEGORIES_FILE = SOURCE_ROOT / 'docs' / 'control-categories.json'
+    source_categories = SOURCE_ROOT / 'docs' / 'control-categories.json'
+    if source_categories.is_file():
+        CATEGORIES_FILE = source_categories
+    else:
+        CATEGORIES_FILE = TRUSTED_CATEGORIES_FILE
+
+
+def load_categories():
+    if not CATEGORIES_FILE.is_file():
+        raise SystemExit('category map not found: %s' % CATEGORIES_FILE)
+    return json.loads(CATEGORIES_FILE.read_text(encoding='utf-8'))
+
+
+def available_control_ids():
+    controls_dir = SOURCE_ROOT / 'controls'
+    if not controls_dir.is_dir():
+        raise SystemExit('controls directory not found in %s' % SOURCE_ROOT)
+    ids = set()
+    for path in sorted(controls_dir.glob('*.json')):
+        control = json.loads(path.read_text(encoding='utf-8'))
+        control_id = control.get('controlID', '').upper()
+        if control_id:
+            ids.add(control_id)
+    return ids
 
 
 def build_plan(control_ids, categories, generator):
@@ -311,10 +342,6 @@ def submit_website_pr(
 
     subprocess.check_call(['git', '-C', str(website), 'checkout', '-b', branch])
     subprocess.check_call(['git', '-C', str(website), 'commit', '-m', PR_TITLE])
-    commit_sha = subprocess.check_output(
-        ['git', '-C', str(website), 'rev-parse', 'HEAD'],
-        text=True,
-    ).strip()
 
     source_desc = source_sha or 'local'
     if source_ref:
@@ -324,10 +351,15 @@ def submit_website_pr(
         'Existing pages and their editorial changes are left untouched.' % source_desc
     )
 
-    lock_ref = 'refs/heads/%s-lock' % branch
-    local_lock_ref, lock_sha = create_local_lock_ref(website)
     pushed = False
+    local_lock_ref = None
     try:
+        commit_sha = subprocess.check_output(
+            ['git', '-C', str(website), 'rev-parse', 'HEAD'],
+            text=True,
+        ).strip()
+        lock_ref = 'refs/heads/%s-lock' % branch
+        local_lock_ref, lock_sha = create_local_lock_ref(website)
         # Reserve the name and create the proposal in one atomic push. The
         # unique lock ref gives exclusive ownership even when two publishers
         # select the same name and produce the same commit.
@@ -394,6 +426,13 @@ def submit_website_pr(
             text=True,
         )
         raise
+    finally:
+        if local_lock_ref:
+            subprocess.run(
+                ['git', '-C', str(website), 'update-ref', '-d', local_lock_ref],
+                capture_output=True,
+                text=True,
+            )
 
     pr_url = pr_result.stdout.strip()
     if pr_url:
@@ -469,8 +508,24 @@ def main():
 
     if args.source_dir:
         set_source_root(args.source_dir)
-    categories = json.loads(CATEGORIES_FILE.read_text(encoding='utf-8'))
-    control_ids = sorted(categories) if args.all_categories else [args.control_id.upper()]
+    categories = load_categories()
+    if args.all_categories:
+        using_fallback = (
+            CATEGORIES_FILE == TRUSTED_CATEGORIES_FILE
+            and SOURCE_ROOT != REPO_ROOT
+            and not (SOURCE_ROOT / 'docs' / 'control-categories.json').is_file()
+        )
+        if using_fallback:
+            print(
+                'source revision %s has no docs/control-categories.json; using trusted map %s'
+                % (SOURCE_ROOT, CATEGORIES_FILE)
+            )
+            present = available_control_ids()
+            control_ids = [cid for cid in sorted(categories) if cid.upper() in present]
+        else:
+            control_ids = sorted(categories)
+    else:
+        control_ids = [args.control_id.upper()]
 
     generator = load_generator()
     plan = build_plan(control_ids, categories, generator)

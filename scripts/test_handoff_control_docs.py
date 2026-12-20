@@ -211,29 +211,102 @@ class HandoffWebsiteTests(unittest.TestCase):
 
 
 class HandoffSourceRevisionTests(unittest.TestCase):
-    def test_reads_control_data_from_revision_without_handoff_script(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            source = Path(tmp) / "source"
-            (source / "docs").mkdir(parents=True)
-            shutil.copytree(REPO_ROOT / "controls", source / "controls")
-            shutil.copytree(REPO_ROOT / "rules", source / "rules")
-            shutil.copy(
-                REPO_ROOT / "docs" / "control-categories.json",
-                source / "docs" / "control-categories.json",
-            )
-            self.assertFalse((source / "scripts" / "handoff-control-docs.py").exists())
+    def _make_historical_source(self, base_dir: Path, control_ids=("C-0327",), framework_name="CustomReleaseFramework"):
+        source = base_dir / "source"
+        (source / "controls").mkdir(parents=True)
+        (source / "frameworks").mkdir(parents=True)
+        shutil.copytree(REPO_ROOT / "rules", source / "rules")
 
+        wanted = {cid.upper() for cid in control_ids}
+        for path in sorted((REPO_ROOT / "controls").glob("*.json")):
+            control = json.loads(path.read_text(encoding="utf-8"))
+            if control.get("controlID", "").upper() in wanted:
+                shutil.copy(path, source / "controls" / path.name)
+
+        framework_payload = {
+            "name": framework_name,
+            "activeControls": [{"controlID": cid} for cid in sorted(wanted)],
+        }
+        (source / "frameworks" / "custom-release.json").write_text(
+            json.dumps(framework_payload), encoding="utf-8"
+        )
+        return source
+
+    def test_reads_control_data_from_historical_revision_without_handoff_or_category_map(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            source = self._make_historical_source(tmp_path, control_ids=("C-0327", "C-0001"))
+            self.assertFalse((source / "scripts" / "handoff-control-docs.py").exists())
+            self.assertFalse((source / "docs" / "control-categories.json").exists())
+
+            out_dir = tmp_path / "out"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT_PATH),
+                    "--source-dir",
+                    str(source),
+                    "--all-categories",
+                    "--output-dir",
+                    str(out_dir),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            page = (out_dir / "docs" / "controls" / "c-0327.md").read_text(encoding="utf-8")
+            self.assertIn("C-0327 - Kagent MCP server unauthenticated", page)
+            self.assertIn("* CustomReleaseFramework", page)
+
+            # Unmapped controls must still be rejected even when using the trusted fallback map.
+            unmapped = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT_PATH),
+                    "--source-dir",
+                    str(source),
+                    "--control-id",
+                    "C-0001",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(unmapped.returncode, 0)
+            self.assertIn("add an explicit category", unmapped.stderr)
+
+    def test_renders_frameworks_from_source_revision_not_trusted_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self._make_historical_source(
+                Path(tmp), control_ids=("C-0327",), framework_name="IsolatedSourceOnlyFramework"
+            )
             try:
                 handoff.set_source_root(source)
-                categories = json.loads(handoff.CATEGORIES_FILE.read_text(encoding="utf-8"))
+                categories = handoff.load_categories()
                 plan = handoff.build_plan(
                     ["C-0327"], categories, handoff.load_generator()
                 )
             finally:
                 handoff.set_source_root(REPO_ROOT)
 
-            self.assertEqual(plan[0][0], "C-0327")
-            self.assertIn("C-0327 - Kagent MCP server unauthenticated", plan[0][2])
+            page = plan[0][2]
+            self.assertIn("* IsolatedSourceOnlyFramework", page)
+            self.assertNotIn("* AllControls", page)
+            self.assertNotIn("* security", page)
+
+    def test_missing_frameworks_dir_fails_explicitly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self._make_historical_source(Path(tmp), control_ids=("C-0327",))
+            shutil.rmtree(source / "frameworks")
+            try:
+                handoff.set_source_root(source)
+                categories = handoff.load_categories()
+                with self.assertRaises(SystemExit) as ctx:
+                    handoff.build_plan(
+                        ["C-0327"], categories, handoff.load_generator()
+                    )
+            finally:
+                handoff.set_source_root(REPO_ROOT)
+            self.assertIn("frameworks directory not found", str(ctx.exception))
 
 
 class HandoffPRRetryTests(unittest.TestCase):
@@ -435,6 +508,46 @@ class HandoffPRRetryTests(unittest.TestCase):
             # Submission A's branch must still exist on the remote.
             self.assertIn(r_a["branch"], handoff.list_remote_branches(w_a, "control-docs/"))
 
+    def test_failed_lock_creation_restores_same_checkout_for_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, _ = init_bare_and_clone(base)
+            w1 = self._clone_fresh(remote, base / "w1")
+            handoff.apply_website_handoff(w1, make_sample_plan("C-0327", "c-0327"), dry_run=False)
+
+            real_create_lock = handoff.create_local_lock_ref
+            fail_lock = {"active": True}
+
+            def flaky_lock(website_dir):
+                if fail_lock["active"]:
+                    fail_lock["active"] = False
+                    raise subprocess.CalledProcessError(1, ["git", "update-ref"], stderr="lock failed")
+                return real_create_lock(website_dir)
+
+            def ok_gh(cmd, **_kwargs):
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout="https://github.com/kubescape/kubescape.io/pull/4\n", stderr=""
+                )
+
+            with patch.object(handoff, "create_local_lock_ref", side_effect=flaky_lock), \
+                 self._run_with_mock_gh(ok_gh):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    handoff.submit_website_pr(
+                        w1, control_id="C-0327", source_sha="abcdef1234", run_id="800", run_attempt="1",
+                    )
+
+                current_branch = subprocess.check_output(
+                    ["git", "-C", str(w1), "rev-parse", "--abbrev-ref", "HEAD"], text=True
+                ).strip()
+                self.assertEqual(current_branch, "main")
+
+                retry = handoff.submit_website_pr(
+                    w1, control_id="C-0327", source_sha="abcdef1234", run_id="800", run_attempt="2",
+                )
+
+            self.assertEqual(retry["branch"], "control-docs/c-0327-abcdef1-800-2")
+            self.assertEqual(retry["pr_url"], "https://github.com/kubescape/kubescape.io/pull/4")
+
 
 class SyncWorkflowTests(unittest.TestCase):
     def _load_workflow(self):
@@ -486,6 +599,145 @@ class SyncWorkflowTests(unittest.TestCase):
         self.assertIn("GH_PERSONAL_ACCESS_TOKEN", publish_text)
         self.assertIn("--submit-pr-only", publish_text)
         self.assertNotIn("--all-categories", publish_text)
+
+        apply_steps = [
+            step for step in publish["steps"]
+            if step.get("name") == "Apply prepared website changes"
+        ]
+        self.assertEqual(len(apply_steps), 1)
+        self.assertEqual(
+            apply_steps[0]["run"].strip(),
+            "git -C website apply --binary --index ../artifacts/control-docs.patch",
+        )
+
+    def test_prepare_to_publish_workflow_path_with_historical_source(self):
+        workflow = self._load_workflow()
+        apply_cmd = next(
+            step["run"].strip()
+            for step in workflow["jobs"]["publish"]["steps"]
+            if step.get("name") == "Apply prepared website changes"
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, _ = init_bare_and_clone(base)
+
+            # Prepare job workspace: trusted/, source/ (lacking helper & category map), website/.
+            prepare_ws = base / "prepare_ws"
+            prepare_trusted = prepare_ws / "trusted"
+            prepare_trusted.mkdir(parents=True)
+            shutil.copytree(REPO_ROOT / "scripts", prepare_trusted / "scripts")
+            shutil.copytree(REPO_ROOT / "docs", prepare_trusted / "docs")
+
+            source = prepare_ws / "source"
+            (source / "controls").mkdir(parents=True)
+            (source / "frameworks").mkdir(parents=True)
+            shutil.copytree(REPO_ROOT / "rules", source / "rules")
+            for path in sorted((REPO_ROOT / "controls").glob("*.json")):
+                control = json.loads(path.read_text(encoding="utf-8"))
+                if control.get("controlID", "").upper() == "C-0327":
+                    shutil.copy(path, source / "controls" / path.name)
+            (source / "frameworks" / "release-fw.json").write_text(
+                json.dumps({"name": "HistoricalReleaseFramework", "activeControls": [{"controlID": "C-0327"}]}),
+                encoding="utf-8",
+            )
+
+            prepare_website = prepare_ws / "website"
+            subprocess.check_call(
+                ["git", "clone", str(remote), str(prepare_website)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+
+            subprocess.check_call(
+                [
+                    sys.executable,
+                    "scripts/handoff-control-docs.py",
+                    "--source-dir",
+                    "../source",
+                    "--website-dir",
+                    "../website",
+                    "--all-categories",
+                ],
+                cwd=str(prepare_trusted),
+                stdout=subprocess.DEVNULL,
+            )
+            subprocess.check_call(
+                ["git", "-C", "../website", "add", "--", *handoff.WEBSITE_STAGE_PATHS],
+                cwd=str(prepare_trusted),
+            )
+            patch_bytes = subprocess.check_output(
+                ["git", "-C", "../website", "diff", "--cached", "--binary"],
+                cwd=str(prepare_trusted),
+            )
+            self.assertTrue(patch_bytes)
+            (prepare_ws / "control-docs.patch").write_bytes(patch_bytes)
+
+            # Publish job workspace: fresh trusted/, fresh website/, artifacts/control-docs.patch.
+            publish_ws = base / "publish_ws"
+            publish_trusted = publish_ws / "trusted"
+            publish_trusted.mkdir(parents=True)
+            shutil.copytree(REPO_ROOT / "scripts", publish_trusted / "scripts")
+            shutil.copytree(REPO_ROOT / "docs", publish_trusted / "docs")
+
+            publish_website = publish_ws / "website"
+            subprocess.check_call(
+                ["git", "clone", str(remote), str(publish_website)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            artifacts_dir = publish_ws / "artifacts"
+            artifacts_dir.mkdir(parents=True)
+            shutil.copy(prepare_ws / "control-docs.patch", artifacts_dir / "control-docs.patch")
+
+            # Execute the exact workflow command from publish_ws.
+            subprocess.check_call(["sh", "-c", apply_cmd], cwd=str(publish_ws))
+
+            # Fake `gh` binary on PATH to exercise `--submit-pr-only` via CLI.
+            fake_bin = base / "bin"
+            fake_bin.mkdir()
+            gh_log = base / "gh_args.txt"
+            fake_gh = fake_bin / "gh"
+            fake_gh.write_text(
+                f"#!/usr/bin/env python3\n"
+                f"import sys\n"
+                f"open({str(gh_log)!r}, 'w').write(' '.join(sys.argv[1:]))\n"
+                f"print('https://github.com/kubescape/kubescape.io/pull/99')\n",
+                encoding="utf-8",
+            )
+            fake_gh.chmod(0o755)
+
+            env = os.environ.copy()
+            env["PATH"] = str(fake_bin) + os.pathsep + env["PATH"]
+            env["SOURCE_SHA"] = "bcec573eba61684fe5adf0272ff234edba43641d"
+            env["SOURCE_REF"] = "v2.0.38"
+            env["RUN_ID"] = "900"
+            env["RUN_ATTEMPT"] = "1"
+            subprocess.check_call(
+                [
+                    sys.executable,
+                    "trusted/scripts/handoff-control-docs.py",
+                    "--website-dir",
+                    "website",
+                    "--submit-pr-only",
+                ],
+                cwd=str(publish_ws),
+                env=env,
+                stdout=subprocess.DEVNULL,
+            )
+
+            expected_branch = "control-docs/batch-bcec573-900-1"
+            self.assertIn(expected_branch, handoff.list_remote_branches(publish_website, "control-docs/"))
+            pushed_page = subprocess.check_output(
+                ["git", "-C", str(remote), "show", f"{expected_branch}:docs/docs/controls/c-0327.md"],
+                text=True,
+            )
+            self.assertIn("* HistoricalReleaseFramework", pushed_page)
+            self.assertIn(handoff.BACK_LINK, pushed_page)
+            pushed_index = subprocess.check_output(
+                ["git", "-C", str(remote), "show", f"{expected_branch}:docs/docs/controls/index.md"],
+                text=True,
+            )
+            self.assertIn("C-0327:container:Kagent MCP server unauthenticated", pushed_index)
+            self.assertIn(f"--head {expected_branch}", gh_log.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
