@@ -10,18 +10,6 @@ _is_plaintext_http(url) if {
 	startswith(lower(url), "http://")
 }
 
-_modelconfig_url_paths := {
-	"spec.openAI.baseUrl": ["openAI", "baseUrl"],
-	"spec.anthropic.baseUrl": ["anthropic", "baseUrl"],
-	"spec.gemini.baseUrl": ["gemini", "baseUrl"],
-	"spec.mistral.baseUrl": ["mistral", "baseUrl"],
-	"spec.azureOpenAI.azureEndpoint": ["azureOpenAI", "azureEndpoint"],
-	"spec.foundry.endpoint": ["foundry", "endpoint"],
-	"spec.sapAICore.baseUrl": ["sapAICore", "baseUrl"],
-	"spec.sapAICore.authUrl": ["sapAICore", "authUrl"],
-	"spec.ollama.host": ["ollama", "host"],
-}
-
 _plaintext_hits(obj) := {hit |
 	obj.kind == "RemoteMCPServer"
 	_is_plaintext_http(obj.spec.url)
@@ -32,7 +20,18 @@ _plaintext_hits(obj) := {hit |
 	hit := {"path": "spec.endpoint", "url": obj.spec.endpoint}
 } | {hit |
 	obj.kind == "ModelConfig"
-	some path, keys in _modelconfig_url_paths
+	url_paths := {
+		"spec.openAI.baseUrl": ["openAI", "baseUrl"],
+		"spec.anthropic.baseUrl": ["anthropic", "baseUrl"],
+		"spec.gemini.baseUrl": ["gemini", "baseUrl"],
+		"spec.mistral.baseUrl": ["mistral", "baseUrl"],
+		"spec.azureOpenAI.azureEndpoint": ["azureOpenAI", "azureEndpoint"],
+		"spec.foundry.endpoint": ["foundry", "endpoint"],
+		"spec.sapAICore.baseUrl": ["sapAICore", "baseUrl"],
+		"spec.sapAICore.authUrl": ["sapAICore", "authUrl"],
+		"spec.ollama.host": ["ollama", "host"],
+	}
+	some path, keys in url_paths
 	url := obj.spec[keys[0]][keys[1]]
 	_is_plaintext_http(url)
 	hit := {"path": path, "url": url}
