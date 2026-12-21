@@ -1,0 +1,26 @@
+[
+  {
+    "alertMessage": "EgressPolicy 'failed-egress' configures plaintext HTTP endpoint 'http://insecure.example.com' at spec.destinations[1].origin",
+    "failedPaths": [
+      "spec.destinations[1].origin"
+    ],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.destinations[1].origin"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "EgressPolicy",
+          "metadata": {
+            "name": "failed-egress"
+          }
+        }
+      ]
+    }
+  }
+]

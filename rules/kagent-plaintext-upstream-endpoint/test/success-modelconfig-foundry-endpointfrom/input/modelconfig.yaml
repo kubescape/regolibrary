@@ -1,0 +1,13 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: success-foundry
+spec:
+  provider: Foundry
+  model: gpt-4o
+  apiKeySecret: foundry-key
+  apiKeySecretKey: key
+  foundry:
+    endpointFrom:
+      name: foundry-cfg
+      key: endpoint

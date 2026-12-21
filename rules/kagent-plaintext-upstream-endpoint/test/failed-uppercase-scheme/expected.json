@@ -1,0 +1,26 @@
+[
+  {
+    "alertMessage": "RemoteMCPServer 'failed-uppercase-scheme' configures plaintext HTTP endpoint 'HTTP://mcp.example.com/mcp' at spec.url",
+    "failedPaths": [
+      "spec.url"
+    ],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.url"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "RemoteMCPServer",
+          "metadata": {
+            "name": "failed-uppercase-scheme"
+          }
+        }
+      ]
+    }
+  }
+]

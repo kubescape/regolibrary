@@ -1,0 +1,25 @@
+{
+    "name": "Kagent plaintext upstream endpoint",
+    "attributes": {
+        "controlTypeTags": [
+            "security"
+        ]
+    },
+    "description": "Ensure Kagent upstream endpoints (model providers, remote MCP servers, and egress policy origins) use encrypted HTTPS schemes rather than plaintext HTTP. Traffic to an MCP server carries tool arguments and results, and traffic to a model provider carries prompts and credentials.",
+    "remediation": "Replace http:// URLs with https:// across RemoteMCPServer.spec.url, ModelProviderConfig.spec.endpoint, ModelConfig provider URL fields, and EgressPolicy.spec.destinations[].origin.",
+    "rulesNames": [
+        "kagent-plaintext-upstream-endpoint"
+    ],
+    "test": "Check that RemoteMCPServer.spec.url, ModelProviderConfig.spec.endpoint, ModelConfig provider URL fields (excluding foundry.endpointFrom), and EgressPolicy.spec.destinations[].origin do not start with http:// (case-insensitive).",
+    "controlID": "C-0326",
+    "baseScore": 7.0,
+    "category": {
+        "name": "Workload"
+    },
+    "scanningScope": {
+        "matches": [
+            "cluster",
+            "file"
+        ]
+    }
+}

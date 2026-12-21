@@ -1,0 +1,26 @@
+[
+  {
+    "alertMessage": "ModelConfig 'failed-openai' configures plaintext HTTP endpoint 'http://proxy.internal/v1' at spec.openAI.baseUrl",
+    "failedPaths": [
+      "spec.openAI.baseUrl"
+    ],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.openAI.baseUrl"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "ModelConfig",
+          "metadata": {
+            "name": "failed-openai"
+          }
+        }
+      ]
+    }
+  }
+]
