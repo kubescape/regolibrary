@@ -367,7 +367,7 @@ func (gs *GitRegoStore) getReleaseChecksums(ctx context.Context) (map[string]str
 		)
 	}
 
-	if err := verifyChecksumManifestSignature(
+	if err = verifyChecksumManifestSignature(
 		ctx,
 		[]byte(respStr),
 		[]byte(signatureBundle),
@@ -701,7 +701,7 @@ func (gs *GitRegoStore) setAttackTracksControls() error {
 
 	for i, control := range gs.Controls {
 		controlCategories := control.GetAllAttackTrackCategories()
-		if controlCategories != nil && len(controlCategories) > 0 {
+		if len(controlCategories) > 0 {
 			allAttackTrackControls = append(allAttackTrackControls, gs.Controls[i])
 		}
 	}
