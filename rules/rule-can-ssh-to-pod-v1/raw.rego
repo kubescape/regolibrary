@@ -19,7 +19,7 @@ deny contains msga if {
 	obj_namespace(service) == podns
 	selector_matches(service.spec.selector, labels)
 
-	hasSSHPorts(service, pod.spec)
+	hasSSHPorts(service, object.get(pod, "spec", {}))
 
 	wlvector = {
 		"name": pod.metadata.name,
@@ -52,7 +52,7 @@ deny contains msga if {
 	obj_namespace(service) == obj_namespace(wl)
 	selector_matches(service.spec.selector, labels)
 
-	hasSSHPorts(service, wl.spec.template.spec)
+	hasSSHPorts(service, object.get(wl, ["spec", "template", "spec"], {}))
 
 	wlvector = {
 		"name": wl.metadata.name,
@@ -84,7 +84,7 @@ deny contains msga if {
 	obj_namespace(service) == obj_namespace(wl)
 	selector_matches(service.spec.selector, labels)
 
-	hasSSHPorts(service, wl.spec.jobTemplate.spec.template.spec)
+	hasSSHPorts(service, object.get(wl, ["spec", "jobTemplate", "spec", "template", "spec"], {}))
 
 	wlvector = {
 		"name": wl.metadata.name,
@@ -131,18 +131,23 @@ hasSSHPorts(service, _) if {
 }
 
 # A targetPort can name a container port instead of giving its number. The
-# Service then sends traffic to the port with that name and protocol in the
-# pod's containers or sidecars, as Kubernetes resolves it (FindPort in
-# k8s.io/endpointslice).
+# Service then sends traffic to the first port with that name and protocol in
+# the pod's containers, then its sidecars, as Kubernetes resolves it (FindPort
+# in k8s.io/endpointslice). Containers may repeat a port name.
 hasSSHPorts(service, pod_spec) if {
 	port := service.spec.ports[_]
 	is_string(port.targetPort)
-	container := serving_containers(pod_spec)[_]
-	container_port := container.ports[_]
-	container_port.name == port.targetPort
-	object.get(container_port, "protocol", "TCP") == object.get(port, "protocol", "TCP")
-	is_ssh_port(container_port.containerPort)
+	matching_ports := [container_port |
+		some container in serving_containers(pod_spec)
+		some container_port in object.get(container, "ports", [])
+		container_port.name == port.targetPort
+		protocol(container_port) == protocol(port)
+	]
+	is_ssh_port(matching_ports[0].containerPort)
 }
+
+# Kubernetes defaults a port's protocol to TCP.
+protocol(port) := object.get(port, "protocol", "TCP")
 
 is_ssh_port(22) := true
 
