@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: quoted-word-demo
+spec:
+  containers:
+  - name: text-after-quote
+    image: debian
+    command: ["/bin/sh", "-c", "sudo'foo'"]
+  - name: quoted-then-text
+    image: debian
+    command: ["/bin/sh", "-c", "\"sudo\"foo id"]
+  - name: text-before-quote
+    image: debian
+    command: ["/bin/sh", "-c", "foo'sudo' id"]
+  - name: quoted-hyphen
+    image: debian
+    command: ["/bin/sh", "-c", "'sudo'-wrapper id"]

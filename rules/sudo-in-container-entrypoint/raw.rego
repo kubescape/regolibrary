@@ -76,5 +76,13 @@ is_sudo_entrypoint(container, start_of_path, container_type, i) := path if {
 
 has_sudo_command(cmd) if {
 	is_string(cmd)
-	regex.match(`(?:^|[\s;|&(/\x60'"])sudo(?:$|[\s;|&)<>\x60'"])`, cmd)
+	sudo_word_patterns := [
+		# sudo followed by a separator, or at the end of the text
+		`(?:^|[\s;|&(/\x60'"])sudo(?:$|[\s;|&)<>\x60])`,
+		# "sudo" as a whole quoted word. Quoted text next to other text is part of
+		# the same word in a shell: "sudo'foo'" runs sudofoo.
+		`(?:^|[\s;|&(/\x60]|(?:^|[^\w.'"-])['"]+)sudo['"]+(?:$|[^\w./'"-])`,
+	]
+	some pattern in sudo_word_patterns
+	regex.match(pattern, cmd)
 }

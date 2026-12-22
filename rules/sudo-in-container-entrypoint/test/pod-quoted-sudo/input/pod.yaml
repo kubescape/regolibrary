@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: quoted-sudo-demo
+spec:
+  containers:
+  - name: single-quoted
+    image: debian
+    command: ["/bin/sh", "-c", "'sudo' id"]
+  - name: double-quoted-path
+    image: debian
+    command: ["/bin/sh", "-c", "\"/usr/bin/sudo\" id"]
+  - name: nested-shell
+    image: debian
+    command: ["/bin/sh", "-c", "bash -c 'sudo id'"]
+  - name: nested-quotes
+    image: debian
+    command: ["/bin/sh", "-c", "bash -c \"bash -c 'sudo'\""]
+  - name: python-list
+    image: debian
+    command: ["/bin/sh", "-c", "python3 -c 'import subprocess; subprocess.run([\"sudo\", \"id\"])'"]
+  - name: quoted-variable
+    image: debian
+    command: ["/bin/sh", "-c", "\"sudo\"$ARGS"]
+  - name: attached-option
+    image: debian
+    command: ["/bin/sh", "-c", "su root -c\"sudo id\""]
+  - name: python-f-string
+    image: debian
+    command: ["/bin/sh", "-c", "python3 -c 'import os; os.system(f\"sudo id\")'"]
