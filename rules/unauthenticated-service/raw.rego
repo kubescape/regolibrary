@@ -10,7 +10,7 @@ deny contains msga if {
 
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
-	is_same_namespace(wl, service)
+	is_same_namespace(wl.metadata, service.metadata)
 	wl_connected_to_service(wl, service)
 
 	service_scan_result := input[_]

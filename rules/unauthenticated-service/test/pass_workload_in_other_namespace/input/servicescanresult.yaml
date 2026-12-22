@@ -1,0 +1,14 @@
+apiVersion: kubescape.io/v1
+kind: ServiceScanResult
+metadata:
+  name: web
+  namespace: production
+spec:
+  clusterIP: 10.96.0.10
+  ports:
+  - applicationLayer: ""
+    authenticated: false
+    port: 80
+    presentationLayer: http
+    protocol: TCP
+    sessionLayer: tcp
