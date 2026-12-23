@@ -5,7 +5,7 @@
             "security"
         ]
     },
-    "description": "Images used by Agent Sandbox and Agent Substrate resources should originate from an explicitly allowed registry.",
+    "description": "Images declared by Agent Sandbox, Agent Substrate and Kagent resources should originate from an allowed registry. An absent or empty imageRepositoryAllowList disables this check.",
     "remediation": "Use an image registry listed in imageRepositoryAllowList.",
     "rulesNames": [
         "agent-runtime-image-registries"

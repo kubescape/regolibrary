@@ -1,0 +1,50 @@
+[
+  {
+    "alertMessage": "SandboxTemplate 'empty-tag-template' container 'python-runtime' uses image 'gcr.io/team/agent:' which is untagged, uses the mutable ':latest' tag, or uses a configured floating tag. Pin to an explicit version tag or digest.",
+    "failedPaths": [
+      "spec.podTemplate.spec.containers[0].image"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "extensions.agents.x-k8s.io/v1beta1",
+          "kind": "SandboxTemplate",
+          "metadata": {
+            "name": "empty-tag-template"
+          }
+        }
+      ]
+    },
+    "reviewPaths": [
+      "spec.podTemplate.spec.containers[0].image"
+    ]
+  },
+  {
+    "alertMessage": "SandboxTemplate 'empty-tag-template' initContainer 'setup' uses image 'gcr.io/team/init-setup:' which is untagged, uses the mutable ':latest' tag, or uses a configured floating tag. Pin to an explicit version tag or digest.",
+    "failedPaths": [
+      "spec.podTemplate.spec.initContainers[0].image"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "extensions.agents.x-k8s.io/v1beta1",
+          "kind": "SandboxTemplate",
+          "metadata": {
+            "name": "empty-tag-template"
+          }
+        }
+      ]
+    },
+    "reviewPaths": [
+      "spec.podTemplate.spec.initContainers[0].image"
+    ]
+  }
+]

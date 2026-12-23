@@ -21,7 +21,19 @@ deny contains msg if {
 		"TLS_RSA_WITH_RC4_128_SHA",
 	]
 
-	result = invalid_flag(obj.spec.containers[0], dontwanted)
+	strong = [
+		"TLS_AES_128_GCM_SHA256",
+		"TLS_AES_256_GCM_SHA384",
+		"TLS_CHACHA20_POLY1305_SHA256",
+		"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+		"TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+		"TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+		"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+		"TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+		"TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+	]
+
+	result = invalid_flag(obj.spec.containers[0], dontwanted, strong)
 	msg := {
 		"alertMessage": "The API server is not configured to use strong cryptographic ciphers",
 		"alertScore": 2,
@@ -51,7 +63,7 @@ get_flag_values(cmd) := {"origin": origin, "values": values} if {
 }
 
 # Assume flag set only once
-invalid_flag(container, dontwanted) := result if {
+invalid_flag(container, dontwanted, strong) := result if {
 	cmd := get_flags(container)
 	flag := get_flag_values(cmd[i])
 
@@ -60,7 +72,7 @@ invalid_flag(container, dontwanted) := result if {
 	count(dontuse) > 0
 
 	# get fixed and failed paths
-	fixed_values := array.concat(flag.values, dontuse)
+	fixed_values := allowed_values(flag.values, dontwanted, strong)
 	fixed_flag = sprintf("%s=%s", ["--tls-cipher-suites", concat(",", fixed_values)])
 	fixed_cmd = replace(cmd[i], flag.origin, fixed_flag)
 	path := flag_path(container, i)
@@ -74,7 +86,7 @@ invalid_flag(container, dontwanted) := result if {
 	}
 }
 
-invalid_flag(container, dontwanted) := result if {
+invalid_flag(container, _, strong) := result if {
 	cmd := get_flags(container)
 	full_cmd := concat(" ", cmd)
 	not contains(full_cmd, "--tls-cipher-suites")
@@ -84,10 +96,16 @@ invalid_flag(container, dontwanted) := result if {
 		"failed_paths": [],
 		"fix_paths": [{
 			"path": path,
-			"value": sprintf("--tls-cipher-suites=%s", [concat(",", dontwanted)]),
+			"value": sprintf("--tls-cipher-suites=%s", [concat(",", strong)]),
 		}],
 	}
 }
+
+# The configured ciphers without the weak ones, or the strong list if none are left.
+allowed_values(values, dontwanted, strong) := allowed if {
+	allowed := [x | some x in values; not x in dontwanted]
+	count(allowed) > 0
+} else := strong
 
 # Combine command and args so flags are detected regardless of where the
 # distribution places them. kubeadm puts flags in command; RKE2/k3s keep

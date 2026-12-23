@@ -5,7 +5,7 @@
         "failedPaths": [],
         "fixPaths": [
             {
-                "path": "spec.containers[0].command[27]",
+                "path": "spec.containers[0].command[26]",
                 "value": "--etcd-keyfile=\u003cpath/to/client-key-file.key\u003e"
             }
         ],

@@ -5,7 +5,7 @@
         "failedPaths": [],
         "fixPaths": [
             {
-                "path": "spec.containers[0].command[18]",
+                "path": "spec.containers[0].command[17]",
                 "value": "--key-file=<path/to/tls-key-file.key>"
             }
         ],

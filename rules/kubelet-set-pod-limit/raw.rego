@@ -66,10 +66,11 @@ command_flags(command) := [arg | some arg in split(command, " "); arg != ""]
 
 # A repeated flag takes its value from the last occurrence on the command line,
 # the same way pflag parses it. The command line takes precedence over the
-# config file.
+# config file. The kubelet reads underscores in a flag name as dashes
+# (WordSepNormalizeFunc).
 last_flag_index(flags) := max({i |
 	some i, arg in flags
-	split(arg, "=")[0] == "--pod-max-pids"
+	replace(split(arg, "=")[0], "_", "-") == "--pod-max-pids"
 })
 
 # The value of the last --pod-max-pids, given as --pod-max-pids=<n> or

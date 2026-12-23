@@ -26,9 +26,10 @@ jobs:
       # CodeQL uploads scan results; the shared tests also comment on PRs.
       security-events: write
       pull-requests: write
-    uses: kubescape/workflows/.github/workflows/go-basic-tests.yaml@547a98f361e0713832308e3f34165bb89fd9b08c # main
+    uses: kubescape/workflows/.github/workflows/go-basic-tests.yaml@8fed67a0b4f77f9209fc3844c009afa280dcf8d9
     with:
       GO_VERSION: '1.25.13'
+      REQUIRE_GO_LINT: true
       BUILD_PATH: github.com/kubescape/regolibrary/gitregostore/...
     secrets: inherit
 
@@ -77,7 +78,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install requests
+          pip install requests PyYAML
 
 
       # validate control-ID duplications
@@ -88,6 +89,9 @@ jobs:
 
       - name: Test MITRE membership and export changes
         run: python ./scripts/test_mitre_framework.py
+
+      - name: Test generated control prerequisites
+        run: python ./scripts/test_mk_generator.py
 
       # generating subsections ids
       - name: Update frameworks subsections
@@ -100,6 +104,14 @@ jobs:
           OUTPUT=pre-release python ./scripts/export.py
           rm -r -f releaseDev
           cp -R pre-release releaseDev
+
+      - name: Set up OPA
+        uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
+        with:
+          version: v1.23.0
+
+      - name: Build and evaluate standalone Rego and Wasm bundles
+        run: python scripts/test_bundle.py
 
       - name: Set outputs
         id: set_outputs

@@ -230,6 +230,43 @@ def get_kubernetes_supported_versions():
 
     return top_3_versions
 
+OUTDATED_K8S_VERSION_DIR = os.path.join(RULES_DIR, "outdated-k8s-version")
+
+
+def rego_supported_k8s_versions(rego_content):
+    """Return the supported minors listed in outdated-k8s-version/raw.rego, e.g. ["v1.38", "v1.37", "v1.36"]."""
+    versions_pattern = re.compile(r'supported_k8s_versions := \["(v[0-9]+\.[0-9]+)", "(v[0-9]+\.[0-9]+)", "(v[0-9]+\.[0-9]+)"\]')
+    match = versions_pattern.search(rego_content)
+    if not match:
+        raise Exception("Could not find the supported Kubernetes versions in the Rego file.")
+    return list(match.groups())
+
+
+def validate_outdated_k8s_version_boundary_fixtures():
+    """
+    The two versions whose result changes when the supported list moves are the
+    newest supported minor and the minor just below the window. Check that the
+    rule's boundary fixtures use exactly those, so a version bump that does not
+    move them fails here instead of leaving them untested.
+    """
+    with open(os.path.join(OUTDATED_K8S_VERSION_DIR, "raw.rego")) as f:
+        minors = sorted(int(v.split(".")[1]) for v in rego_supported_k8s_versions(f.read()))
+    cases = {
+        "pass-newest-supported": (f"v1.{minors[-1]}", False),
+        "fail-just-outside-window": (f"v1.{minors[0] - 1}", True),
+    }
+    for case, (minor, outdated) in cases.items():
+        case_dir = os.path.join(OUTDATED_K8S_VERSION_DIR, "test", case)
+        with open(os.path.join(case_dir, "input", "node.json")) as f:
+            kubelet_version = json.load(f)["status"]["nodeInfo"]["kubeletVersion"]
+        with open(os.path.join(case_dir, "expected.json")) as f:
+            expected = json.load(f)
+        assert kubelet_version.startswith(minor + "."), \
+            f"{case_dir}: kubeletVersion {kubelet_version} should be a {minor} version, the boundary for the supported versions in raw.rego"
+        assert bool(expected) == outdated, \
+            f"{case_dir}: expected.json should {'contain a finding' if outdated else 'be empty'} for {kubelet_version}"
+
+
 def validate_k8s_supported_versions_in_rego():
     # Step 1: Get the latest supported Kubernetes versions
     api_versions = get_kubernetes_supported_versions()
@@ -243,13 +280,7 @@ def validate_k8s_supported_versions_in_rego():
     except FileNotFoundError:
         raise Exception(f"File {file_path} not found.")
     
-    # Extract the currently supported versions from the file
-    versions_pattern = re.compile(r'supported_k8s_versions := \["(v[0-9]+\.[0-9]+)", "(v[0-9]+\.[0-9]+)", "(v[0-9]+\.[0-9]+)"\]')
-    match = versions_pattern.search(rego_content)
-    if not match:
-        raise Exception("Could not find the supported Kubernetes versions in the Rego file.")
-    
-    file_versions = list(match.groups())
+    file_versions = rego_supported_k8s_versions(rego_content)
     # Format the API versions to match the Rego file format
     formatted_api_versions = ['v' + version for version in api_versions]
     
@@ -267,4 +298,5 @@ if __name__ == "__main__":
     validate_allcontrols_matches_controls()
     validate_controls()
     validate_rules()
+    validate_outdated_k8s_version_boundary_fixtures()
     validate_k8s_supported_versions_in_rego()

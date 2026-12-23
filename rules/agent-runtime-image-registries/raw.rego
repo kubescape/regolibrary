@@ -14,10 +14,19 @@ deny contains msg if {
 
 agent_registry_image_refs(wl) := [ref | some i; some set in [{"name": "containers", "items": object.get(pod_spec, "containers", [])}, {"name": "initContainers", "items": object.get(pod_spec, "initContainers", [])}]; c := set.items[i]; ref := {"image": c.image, "path": sprintf("spec.podTemplate.spec.%s[%d].image", [set.name, i])}] if {
 	wl.kind in {"Sandbox", "SandboxTemplate"}
+	wl.apiVersion != "api.kagent.dev/v1alpha3"
 	pod_spec := object.get(object.get(wl.spec, "podTemplate", {}), "spec", {})
 }
 
 agent_registry_image_refs(wl) := [{"image": wl.spec.workerImage, "path": "spec.workerImage"}] if wl.kind == "WorkerPool"
+
+agent_registry_image_refs(wl) := [{"image": image, "path": "spec.workload.image"}] if {
+	wl.apiVersion == "api.kagent.dev/v1alpha3"
+	wl.kind in {"Harness", "SandboxTemplate"}
+	image := wl.spec.workload.image
+	is_string(image)
+	image != ""
+}
 
 agent_registry_allowed(image, allowed) if {
 	registry := allowed[_]

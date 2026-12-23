@@ -115,3 +115,9 @@ _is_registry_host(host) if {
 }
 
 _is_registry_host("localhost")
+
+# As in Docker's reference parser, a first segment with an uppercase letter is
+# a registry host, not a Docker Hub namespace (namespaces are lowercase).
+_is_registry_host(host) if {
+	host != lower(host)
+}

@@ -1,0 +1,50 @@
+[
+    {
+        "alertMessage": "container: cmd-redirect-out in pod: redirection-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[0].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].command[2]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "redirection-demo"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "container: arg-redirect-in in pod: redirection-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[1].args[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[1].args[1]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "redirection-demo"
+                    }
+                }
+            ]
+        }
+    }
+]
