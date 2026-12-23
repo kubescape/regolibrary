@@ -82,7 +82,7 @@ connected_to_network_policy(wl, networkpolicy) if {
 	is_same_namespace(networkpolicy.metadata, wl.metadata)
 	networkpolicy.kind == "NetworkPolicy"
 	count(networkpolicy.spec.podSelector) > 0
-	count({x | networkpolicy.spec.podSelector.matchLabels[x] == wl.spec.template.metadata.labels[x]}) == count(networkpolicy.spec.podSelector.matchLabels)
+	label_selector_matches(networkpolicy.spec.podSelector, object.get(wl, ["spec", "template", "metadata", "labels"], {}))
 }
 
 # CiliumNetworkPolicy
@@ -112,7 +112,7 @@ connected_to_network_policy(wl, networkpolicy) if {
 	is_same_namespace(networkpolicy.metadata, wl.metadata)
 	networkpolicy.kind == "NetworkPolicy"
 	count(networkpolicy.spec.podSelector) > 0
-	count({x | networkpolicy.spec.podSelector.matchLabels[x] == wl.metadata.labels[x]}) == count(networkpolicy.spec.podSelector.matchLabels)
+	label_selector_matches(networkpolicy.spec.podSelector, object.get(wl, ["metadata", "labels"], {}))
 }
 
 # CiliumNetworkPolicy
@@ -140,7 +140,7 @@ connected_to_network_policy(wl, networkpolicy) if {
 	is_same_namespace(networkpolicy.metadata, wl.metadata)
 	networkpolicy.kind == "NetworkPolicy"
 	count(networkpolicy.spec.podSelector) > 0
-	count({x | networkpolicy.spec.podSelector.matchLabels[x] == wl.spec.jobTemplate.spec.template.metadata.labels[x]}) == count(networkpolicy.spec.podSelector.matchLabels)
+	label_selector_matches(networkpolicy.spec.podSelector, object.get(wl, ["spec", "jobTemplate", "spec", "template", "metadata", "labels"], {}))
 }
 
 # CiliumNetworkPolicy
@@ -166,6 +166,48 @@ connected_to_network_policy(wl, networkpolicy) if {
 	is_same_namespace(networkpolicy.metadata, wl.metadata)
 	networkpolicy.kind == "NetworkPolicy"
 	count(networkpolicy.spec.podSelector) == 0
+}
+
+label_selector_matches(selector, labels) if {
+	not match_labels_mismatch(object.get(selector, "matchLabels", {}), labels)
+	not match_expressions_mismatch(object.get(selector, "matchExpressions", []), labels)
+}
+
+match_labels_mismatch(match_labels, labels) if {
+	match_labels[k]
+	not labels[k] == match_labels[k]
+}
+
+match_expressions_mismatch(expressions, labels) if {
+	expression := expressions[_]
+	not expression_matches(expression, labels)
+}
+
+expression_matches(expression, labels) if {
+	expression.operator == "In"
+	label_value := labels[expression.key]
+	label_value in object.get(expression, "values", [])
+}
+
+expression_matches(expression, labels) if {
+	expression.operator == "NotIn"
+	not labels[expression.key]
+}
+
+expression_matches(expression, labels) if {
+	expression.operator == "NotIn"
+	label_value := labels[expression.key]
+	not label_value in object.get(expression, "values", [])
+}
+
+expression_matches(expression, labels) if {
+	expression.operator == "Exists"
+	labels[expression.key]
+}
+
+expression_matches(expression, labels) if {
+	expression.operator == "DoesNotExist"
+	not labels[expression.key]
 }
 
 is_same_namespace(metadata1, metadata2) if {
