@@ -95,18 +95,25 @@ mounts_projected_api_token(wl_spec) if {
 # A subPathExpr with variables cannot be resolved from the spec.
 mount_exposes_file(mount, file_path) if {
 	sub_path := mount_sub_path(mount)
-	not contains(sub_path, "$(")
 	path_in_dir(normalize_path(file_path), normalize_path(sub_path))
 }
 
+# subPath is a literal path; only subPathExpr expands $(VAR) references
 mount_sub_path(mount) := sub_path if {
 	sub_path := mount.subPath
 	sub_path != ""
-} else := object.get(mount, "subPathExpr", "")
+} else := sub_path if {
+	sub_path := object.get(mount, "subPathExpr", "")
+	not contains(sub_path, "$(")
+}
 
-normalize_path(p) := trim_suffix(trim_prefix(p, "./"), "/")
+# normalize_path - drop empty and "." segments, so "./dir/." and "dir//" become "dir"
+normalize_path(p) := concat("/", [segment |
+	some segment in split(p, "/")
+	not segment in {"", "."}
+])
 
-path_in_dir(_, dir) if dir in {"", "."}
+path_in_dir(_, "") := true
 
 path_in_dir(file, dir) if file == dir
 
