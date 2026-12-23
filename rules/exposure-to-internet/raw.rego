@@ -52,8 +52,9 @@ deny contains msga if {
 	spec_template_spec_patterns[wl.kind]
 	is_same_namespace(wl.metadata, svc.metadata)
 	wl_connected_to_service(wl, svc)
+	pod := get_pod_spec(wl).spec
 
-	result := svc_connected_to_ingress(svc, ingress)
+	result := svc_connected_to_ingress(svc, ingress, pod)
 
 	msga := {
 		"alertMessage": sprintf("workload '%v' is exposed through ingress '%v'", [wl.metadata.name, ingress.metadata.name]),
@@ -95,49 +96,59 @@ wl_connected_to_service(wl, svc) if {
 	count({x | svc.spec.selector[x] == wl.spec.template.metadata.labels[x]}) == count(svc.spec.selector)
 }
 
-# check if service is connected to ingress
 service_target_port_resolves(pod, service) if {
-    port := service.spec.ports[_]
-    not is_string(port.targetPort)
+	port := service.spec.ports[_]
+	target_port_resolves(pod, port)
 }
 
-service_target_port_resolves(pod, service) if {
-    port := service.spec.ports[_]
-    is_string(port.targetPort)
-    container := pod.containers[_]
-    container_port := container.ports[_]
-    container_port.name == port.targetPort
-    service_port_protocol(port) == container_port_protocol(container_port)
+# A numeric or omitted targetPort needs no lookup. A named one only resolves
+# when a container declares a port with that name and the same protocol;
+# otherwise the Service has no endpoints for that port.
+target_port_resolves(_, port) if {
+	not is_string(port.targetPort)
 }
 
-service_target_port_resolves(pod, service) if {
-    port := service.spec.ports[_]
-    is_string(port.targetPort)
-    container := pod.spec.containers[_]
-    container_port := container.ports[_]
-    container_port.name == port.targetPort
-    service_port_protocol(port) == container_port_protocol(container_port)
+target_port_resolves(pod, port) if {
+	is_string(port.targetPort)
+	container_port := pod.spec.containers[_].ports[_]
+	container_port.name == port.targetPort
+	service_port_protocol(port) == container_port_protocol(container_port)
 }
 
 service_port_protocol(port) := object.get(port, "protocol", "TCP")
 
 container_port_protocol(port) := object.get(port, "protocol", "TCP")
 
-svc_connected_to_ingress(svc, ingress) := result if {
+svc_connected_to_ingress(svc, ingress, pod) := result if {
 	rule_paths := [path |
-		rule := ingress.spec.rules[i]
-		paths := rule.http.paths[j]
-		svc.metadata.name == paths.backend.service.name
+		backend := ingress.spec.rules[i].http.paths[j].backend
+		backend_reaches_pod(backend, svc, pod)
 		path := sprintf("spec.rules[%d].http.paths[%d].backend.service.name", [i, j])
 	]
 
 	# The default backend gets every request that no rule matches
 	default_backend_path := [path |
-		svc.metadata.name == ingress.spec.defaultBackend.service.name
+		backend_reaches_pod(ingress.spec.defaultBackend, svc, pod)
 		path := "spec.defaultBackend.service.name"
 	]
 	result := array.concat(rule_paths, default_backend_path)
 	count(result) > 0
+}
+
+# The backend routes to a port of svc, and that port's target resolves in the pod
+backend_reaches_pod(backend, svc, pod) if {
+	backend.service.name == svc.metadata.name
+	port := svc.spec.ports[_]
+	backend_selects_port(backend.service.port, port)
+	target_port_resolves(pod, port)
+}
+
+backend_selects_port(backend_port, port) if {
+	backend_port.number == port.port
+}
+
+backend_selects_port(backend_port, port) if {
+	backend_port.name == port.name
 }
 
 is_same_namespace(metadata1, metadata2) if {
