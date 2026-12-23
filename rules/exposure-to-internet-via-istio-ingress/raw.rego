@@ -26,7 +26,7 @@ deny contains msga if {
 	# print("Found the gateway that the virtualservice is connected to", gateway)
 
 	# Either the gateway is exposed via LoadBalancer service OR has "public" suffix
-	gateway_service := is_gateway_public(gateway, input)
+	gateway_service := public_gateway_services(gateway, input)[_]
 
 	# print("Gateway is public", gateway)
 
@@ -74,22 +74,24 @@ deny contains msga if {
 
 # ====================================================================================
 
-is_gateway_public(gateway, inputs) := svc if {
-	endswith(gateway.metadata.name, "public")
-	inputs[i].kind == "Service"
-	inputs[i].metadata.namespace == "istio-system"
-	gateway.spec.selector[_] == inputs[i].metadata.labels[_]
-	svc := inputs[i]
+# more than one Service can match, such as an external and an internal load balancer
+public_gateway_services(gateway, inputs) := {svc |
+	some svc in inputs
+	is_gateway_service(gateway, svc)
+	is_public_gateway(gateway, svc)
 }
 
-is_gateway_public(gateway, inputs) := svc if {
-	inputs[i].kind == "Service"
-	inputs[i].metadata.namespace == "istio-system"
-	gateway.spec.selector[_] == inputs[i].metadata.labels[_]
-	is_exposed_service(inputs[i])
-	svc := inputs[i]
+is_gateway_service(gateway, svc) if {
+	svc.kind == "Service"
+	svc.metadata.namespace == "istio-system"
+	some key, value in gateway.spec.selector
+	svc.metadata.labels[key] == value
 }
- 
+
+is_public_gateway(gateway, _) if endswith(gateway.metadata.name, "public")
+
+is_public_gateway(_, svc) if is_exposed_service(svc)
+
 get_namespace(obj) := namespace if {
 	obj.metadata
 	# regal ignore:redundant-existence-check
