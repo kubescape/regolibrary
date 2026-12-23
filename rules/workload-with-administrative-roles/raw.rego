@@ -25,6 +25,8 @@ deny contains msga if {
 	rolebinding := input[_]
 	rolebinding.kind in ["RoleBinding", "ClusterRoleBinding"]
 	rolebinding.roleRef.name == role.metadata.name
+	rolebinding.roleRef.kind == role.kind
+	role_in_binding_scope(role, rolebinding)
 	rolebinding.subjects[j].kind == "ServiceAccount"
 	rolebinding.subjects[j].name == sa.metadata.name
 	subject_namespace(rolebinding.subjects[j], rolebinding) == obj_namespace(sa)
@@ -148,6 +150,15 @@ service_account_name(wl_spec) := wl_spec.serviceAccountName if {
 # A manifest without metadata.namespace (yaml scans) is created in the
 # namespace it is applied to, "default" unless another one is chosen
 obj_namespace(obj) := object.get(obj.metadata, "namespace", "default")
+
+# roleRef can name a Role only in the RoleBinding's own namespace
+role_in_binding_scope(role, _) if role.kind == "ClusterRole"
+
+role_in_binding_scope(role, rolebinding) if {
+	role.kind == "Role"
+	rolebinding.kind == "RoleBinding"
+	obj_namespace(role) == obj_namespace(rolebinding)
+}
 
 # A RoleBinding can leave out the namespace of a ServiceAccount subject,
 # which Kubernetes then resolves to the RoleBinding's own namespace
