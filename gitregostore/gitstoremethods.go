@@ -355,11 +355,15 @@ func (gs *GitRegoStore) getControlFrameworkSubSections(fwSubsectionIDs []string,
 // =========================== Frameworks ========================
 // ===============================================================
 
-// GetOPAFrameworksByType returns all frameworks of given type
+// getOPAFrameworksByType returns all frameworks of given type
 func (gs *GitRegoStore) getOPAFrameworksByType(frameworkType string) ([]opapolicy.Framework, error) {
 	gs.frameworksLock.RLock()
 	defer gs.frameworksLock.RUnlock()
 
+	return gs.getOPAFrameworksByTypeLocked(frameworkType)
+}
+
+func (gs *GitRegoStore) getOPAFrameworksByTypeLocked(frameworkType string) ([]opapolicy.Framework, error) {
 	if gs.Frameworks == nil {
 		return nil, fmt.Errorf("no frameworks found in GitRegoStore")
 	}
@@ -377,7 +381,12 @@ func (gs *GitRegoStore) getOPAFrameworksByType(frameworkType string) ([]opapolic
 
 // GetOPAFrameworks returns all compliance frameworks
 func (gs *GitRegoStore) GetOPAFrameworks() ([]opapolicy.Framework, error) {
-	complianceFrameworks, err := gs.getOPAFrameworksByType(TypeCompliance)
+	gs.frameworksLock.RLock()
+	defer gs.frameworksLock.RUnlock()
+	gs.controlsLock.RLock()
+	defer gs.controlsLock.RUnlock()
+
+	complianceFrameworks, err := gs.getOPAFrameworksByTypeLocked(TypeCompliance)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get compliance frameworks: %w", err)
 	}
@@ -410,9 +419,14 @@ func (gs *GitRegoStore) GetOPAFrameworksNamesList() ([]string, error) {
 
 // ====================== security frameworks ======================
 
-// GetOPAFrameworks returns all security frameworks
+// GetOPASecurityFrameworks returns all security frameworks
 func (gs *GitRegoStore) GetOPASecurityFrameworks() ([]opapolicy.Framework, error) {
-	securityFrameworks, err := gs.getOPAFrameworksByType(TypeSecurity)
+	gs.frameworksLock.RLock()
+	defer gs.frameworksLock.RUnlock()
+	gs.controlsLock.RLock()
+	defer gs.controlsLock.RUnlock()
+
+	securityFrameworks, err := gs.getOPAFrameworksByTypeLocked(TypeSecurity)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get security frameworks: %w", err)
 	}
@@ -442,6 +456,11 @@ func (gs *GitRegoStore) GetOPASecurityFrameworksNamesList() ([]string, error) {
 
 // GetOPAFrameworkTypeTags returns all type tags of given framework
 func (gs *GitRegoStore) GetOPAFrameworkTypeTags(frameworkName string) ([]string, error) {
+	gs.frameworksLock.RLock()
+	defer gs.frameworksLock.RUnlock()
+	gs.controlsLock.RLock()
+	defer gs.controlsLock.RUnlock()
+
 	framework, err := gs.getOPAFrameworkByName(frameworkName)
 	if err != nil {
 		return nil, err
@@ -453,6 +472,8 @@ func (gs *GitRegoStore) GetOPAFrameworkTypeTags(frameworkName string) ([]string,
 func (gs *GitRegoStore) GetOPAFrameworkByName(frameworkName string) (*opapolicy.Framework, error) {
 	gs.frameworksLock.RLock()
 	defer gs.frameworksLock.RUnlock()
+	gs.controlsLock.RLock()
+	defer gs.controlsLock.RUnlock()
 
 	return gs.getOPAFrameworkByName(frameworkName)
 }
@@ -530,29 +551,32 @@ func (gs *GitRegoStore) fillRulesAndRulesIDsInControl(control *opapolicy.Control
 	return nil
 }
 
+// fillControlsAndControlIDsInFramework populates controls and control IDs on fw.
+// Callers must hold frameworksLock.RLock() and controlsLock.RLock().
 func (gs *GitRegoStore) fillControlsAndControlIDsInFramework(fw *opapolicy.Framework) error {
 	gs.frameworkEscalatedLock.Lock()
 	defer gs.frameworkEscalatedLock.Unlock()
 
-	gs.rulesLock.RLock()
-	defer gs.rulesLock.RUnlock()
-
+	// Release frameworkRelationsLock before calling getOPAControlByID (which acquires rulesLock
+	// and controlRelationsLock) so we never invert publishRelease's lock order.
 	gs.frameworkRelationsLock.RLock()
-	defer gs.frameworkRelationsLock.RUnlock()
-
 	fil := gs.FrameworkControlRelations.Filter(
 		dataframe.F{Colname: "frameworkName", Comparator: series.Eq, Comparando: fw.Name},
 	)
-
 	rows := fil.Nrow()
+	controlIDs := make([]string, 0, rows)
+	for row := 0; row < rows; row++ {
+		controlIDs = append(controlIDs, fil.Elem(row, 1).String())
+	}
+	gs.frameworkRelationsLock.RUnlock()
+
 	controlsList := make([]opapolicy.Control, 0, rows)
 	controlsIDList := make([]string, 0, rows)
 
 	// if there are no controls in framework, need to populate them all from base controls.
 	if len(fw.Controls) == 0 {
-		for row := 0; row < rows; row++ {
-			controlID := fil.Elem(row, 1)
-			control, err := gs.getOPAControlByID(controlID.String())
+		for _, controlID := range controlIDs {
+			control, err := gs.getOPAControlByID(controlID)
 			if err != nil {
 				return err
 			}
@@ -573,7 +597,7 @@ func (gs *GitRegoStore) fillControlsAndControlIDsInFramework(fw *opapolicy.Frame
 	// if there are controls, need to populate only the rules.
 	for i := range fw.Controls {
 		if len(fw.Controls[i].Rules) == 0 {
-			tmpControl, err := gs.GetOPAControlByID(fw.Controls[i].ControlID)
+			tmpControl, err := gs.getOPAControlByID(fw.Controls[i].ControlID)
 			if err != nil {
 				return err
 			}
