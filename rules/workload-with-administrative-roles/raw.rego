@@ -15,7 +15,7 @@ deny contains msga if {
 	is_same_sa(wl_spec, sa.metadata, wl.metadata)
 
 	# check service account token is mounted
-	is_sa_auto_mounted(wl_spec, sa)
+	sa_token_available(wl_spec, sa)
 
 	# check if sa has administrative roles
 	role := input[_]
@@ -63,6 +63,54 @@ get_start_of_path(workload) := start_of_path if {
 	workload.kind == "CronJob"
 	start_of_path := ["spec", "jobTemplate", "spec", "template", "spec"]
 }
+
+# sa_token_available - the workload holds its ServiceAccount's API token:
+# mounted automatically, or mounted by hand through a projected volume
+sa_token_available(wl_spec, sa) if {
+	is_sa_auto_mounted(wl_spec, sa)
+}
+
+sa_token_available(wl_spec, _) if {
+	mounts_projected_api_token(wl_spec)
+}
+
+# mounts_projected_api_token - a container mounts the token file of a projected
+# serviceAccountToken source without a custom audience. A token for another
+# audience (e.g. a service mesh or Vault) is not accepted by the API server.
+mounts_projected_api_token(wl_spec) if {
+	containers := [container |
+		some key in ["containers", "initContainers", "ephemeralContainers"]
+		container := object.get(wl_spec, key, [])[_]
+	]
+	volume := wl_spec.volumes[_]
+	source := volume.projected.sources[_]
+	object.get(source.serviceAccountToken, "audience", "") == ""
+	mount := containers[_].volumeMounts[_]
+	mount.name == volume.name
+	mount_exposes_file(mount, source.serviceAccountToken.path)
+}
+
+# mount_exposes_file - the mount exposes the file at file_path of its volume:
+# the whole volume, or a subPath that is the file or a directory holding it.
+# A subPathExpr with variables cannot be resolved from the spec.
+mount_exposes_file(mount, file_path) if {
+	sub_path := mount_sub_path(mount)
+	not contains(sub_path, "$(")
+	path_in_dir(normalize_path(file_path), normalize_path(sub_path))
+}
+
+mount_sub_path(mount) := sub_path if {
+	sub_path := mount.subPath
+	sub_path != ""
+} else := object.get(mount, "subPathExpr", "")
+
+normalize_path(p) := trim_suffix(trim_prefix(p, "./"), "/")
+
+path_in_dir(_, dir) if dir in {"", "."}
+
+path_in_dir(file, dir) if file == dir
+
+path_in_dir(file, dir) if startswith(file, concat("", [dir, "/"]))
 
 is_sa_auto_mounted(wl_spec, sa) if {
 	# automountServiceAccountToken not in pod spec
