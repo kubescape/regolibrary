@@ -77,15 +77,47 @@ deny contains msga if {
 # more than one Service can match, such as an external and an internal load balancer
 public_gateway_services(gateway, inputs) := {svc |
 	some svc in inputs
-	is_gateway_service(gateway, svc)
+	is_gateway_service(gateway, svc, inputs)
 	is_public_gateway(gateway, svc)
 }
 
-is_gateway_service(gateway, svc) if {
+is_gateway_service(gateway, svc, inputs) if {
 	svc.kind == "Service"
 	svc.metadata.namespace == "istio-system"
+	leads_to_gateway_pods(gateway, svc, service_pod_labels(svc, inputs))
+}
+
+# A Gateway selects pods, and so does a Service. They belong together if they select the same pod.
+leads_to_gateway_pods(gateway, _, pod_labels) if {
+	some labels in pod_labels
+	selects(gateway.spec.selector, labels)
+}
+
+# If the pods of the Service are not in the input, its selector must agree with the Gateway,
+# and its selector or its own labels must have a label of the Gateway selector.
+leads_to_gateway_pods(gateway, svc, pod_labels) if {
+	count(pod_labels) == 0
+	svc_selector := object.get(svc.spec, "selector", {})
+	every key, value in gateway.spec.selector {
+		object.get(svc_selector, key, value) == value
+	}
+	some labels in [svc_selector, object.get(svc.metadata, "labels", {})]
 	some key, value in gateway.spec.selector
-	svc.metadata.labels[key] == value
+	labels[key] == value
+}
+
+service_pod_labels(svc, inputs) := {labels |
+	some wl in inputs
+	labels := get_pod_spec(wl).spec.metadata.labels
+	is_same_namespace(svc, wl)
+	selects(svc.spec.selector, labels)
+}
+
+selects(selector, labels) if {
+	count(selector) > 0
+	every key, value in selector {
+		labels[key] == value
+	}
 }
 
 is_public_gateway(gateway, _) if endswith(gateway.metadata.name, "public")
