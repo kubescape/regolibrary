@@ -310,5 +310,125 @@
                 }
             ]
         }
+    },
+    {
+        "alertMessage": "container: perl-quote-operator in pod: quoted-sudo-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[13].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[13].command[2]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "quoted-sudo-demo"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "container: perl-interpolating-quote-operator in pod: quoted-sudo-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[14].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[14].command[2]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "quoted-sudo-demo"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "container: perl-command-operator in pod: quoted-sudo-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[15].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[15].command[2]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "quoted-sudo-demo"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "container: perl-concatenation in pod: quoted-sudo-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[16].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[16].command[2]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "quoted-sudo-demo"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "container: php-concatenation in pod: quoted-sudo-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[17].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[17].command[2]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "quoted-sudo-demo"
+                    }
+                }
+            ]
+        }
     }
 ]

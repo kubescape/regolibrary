@@ -43,3 +43,18 @@ spec:
   - name: python-method-call-only-argument
     image: debian
     command: ["python3", "-c", "import subprocess; subprocess.run(['sudo'.strip(), 'id'])"]
+  - name: perl-quote-operator
+    image: debian
+    command: ["perl", "-e", "exec q\"sudo\", \"id\""]
+  - name: perl-interpolating-quote-operator
+    image: debian
+    command: ["/bin/sh", "-c", "perl -e 'exec(qq\"sudo\", \"id\")'"]
+  - name: perl-command-operator
+    image: debian
+    command: ["perl", "-e", "print qx'sudo'"]
+  - name: perl-concatenation
+    image: debian
+    command: ["perl", "-e", "exec \"sudo\".\" id\""]
+  - name: php-concatenation
+    image: debian
+    command: ["php", "-r", "system('sudo'.$argv[1]);"]
