@@ -28,3 +28,12 @@ spec:
   - name: python-f-string
     image: debian
     command: ["/bin/sh", "-c", "python3 -c 'import os; os.system(f\"sudo id\")'"]
+  - name: attached-option-only-sudo
+    image: debian
+    command: ["/bin/sh", "-c", "su root -c\"sudo\""]
+  - name: python-raw-string
+    image: debian
+    command: ["/bin/sh", "-c", "python3 -c 'import subprocess; subprocess.run([r\"sudo\", \"id\"])'"]
+  - name: python-bytes
+    image: debian
+    command: ["/bin/sh", "-c", "python3 -c 'import subprocess; subprocess.run([b\"sudo\", b\"id\"])'"]

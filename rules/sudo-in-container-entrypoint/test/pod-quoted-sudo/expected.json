@@ -190,5 +190,77 @@
                 }
             ]
         }
+    },
+    {
+        "alertMessage": "container: attached-option-only-sudo in pod: quoted-sudo-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[8].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[8].command[2]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "quoted-sudo-demo"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "container: python-raw-string in pod: quoted-sudo-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[9].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[9].command[2]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "quoted-sudo-demo"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "container: python-bytes in pod: quoted-sudo-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[10].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[10].command[2]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "quoted-sudo-demo"
+                    }
+                }
+            ]
+        }
     }
 ]
