@@ -1,0 +1,41 @@
+[
+    {
+        "alertMessage": "Deployment: web has mounted secret",
+        "deletePaths": [
+            "spec.template.spec.containers[0].volumeMounts[0]"
+        ],
+        "failedPaths": [
+            "spec.template.spec.containers[0].volumeMounts[0]"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "Deployment",
+                    "metadata": {
+                        "name": "web"
+                    }
+                }
+            ]
+        },
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "Secret",
+                    "metadata": {
+                        "name": "app-config"
+                    }
+                },
+                "failedPaths": null,
+                "fixPaths": null,
+                "deletePaths": null,
+                "reviewPaths": null
+            }
+        ]
+    }
+]

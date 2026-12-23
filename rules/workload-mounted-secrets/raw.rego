@@ -8,11 +8,11 @@ deny contains msga if {
 	volumes_path := get_volumes_path(resource)
 	volumes := object.get(resource, volumes_path, [])
 	volume := volumes[i]
-	volume.secret
+	name := mounted_secret_names(volume)[_]
 
 	secret := input[_]
 	secret.kind == "Secret"
-	secret.metadata.name == volume.secret.secretName
+	secret.metadata.name == name
 	is_same_namespace(secret.metadata, resource.metadata)
 
 	containers_path := get_containers_paths(resource)[_]
@@ -40,6 +40,12 @@ get_volumes_path(resource) := result if {
 	resource_kinds := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
 	resource_kinds[resource.kind]
 	result = ["spec", "template", "spec", "volumes"]
+}
+
+# names first, so that a volume without a Secret does not walk over all objects
+mounted_secret_names(volume) := direct | projected if {
+	direct := {name | name := volume.secret.secretName}
+	projected := {name | name := volume.projected.sources[_].secret.name}
 }
 
 # get_containers_paths - get resource container array paths for  {"Deployment","ReplicaSet","DaemonSet","StatefulSet","Job"}

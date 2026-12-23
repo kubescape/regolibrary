@@ -8,11 +8,11 @@ deny contains msga if {
 	volumes_path := get_volumes_path(resource)
 	volumes := object.get(resource, volumes_path, [])
 	volume := volumes[i]
-	volume.configMap
+	name := mounted_configmap_names(volume)[_]
 
 	configMap := input[_]
 	configMap.kind == "ConfigMap"
-	configMap.metadata.name == volume.configMap.name
+	configMap.metadata.name == name
 	is_same_namespace(configMap.metadata, resource.metadata)
 
 	containers_path := get_containers_paths(resource)[_]
@@ -32,6 +32,16 @@ deny contains msga if {
 		"fixPaths": [],
 		"alertObject": {"k8sApiObjects": [resource]},
 		"relatedObjects": [{"object": configMap}],
+	}
+}
+
+# names first, so that a volume without a ConfigMap does not walk over all objects
+mounted_configmap_names(volume) := direct | projected if {
+	direct := {name | name := volume.configMap.name}
+	projected := {name |
+		# every live pod gets such a volume with kube-root-ca.crt from the ServiceAccount admission controller
+		not startswith(volume.name, "kube-api-access-")
+		name := volume.projected.sources[_].configMap.name
 	}
 }
 
