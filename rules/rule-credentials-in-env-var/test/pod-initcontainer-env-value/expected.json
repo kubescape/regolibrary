@@ -1,0 +1,28 @@
+[
+    {
+        "alertMessage": "Pod: init-value has sensitive information in initContainer environment variables",
+        "deletePaths": [
+            "spec.initContainers[0].env[0].name",
+            "spec.initContainers[0].env[0].value"
+        ],
+        "failedPaths": [
+            "spec.initContainers[0].env[0].name",
+            "spec.initContainers[0].env[0].value"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 9,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "init-value"
+                    }
+                }
+            ]
+        }
+    }
+]
