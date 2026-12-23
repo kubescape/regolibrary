@@ -124,12 +124,19 @@ service_port_protocol(port) := object.get(port, "protocol", "TCP")
 container_port_protocol(port) := object.get(port, "protocol", "TCP")
 
 svc_connected_to_ingress(svc, ingress) := result if {
-	result := [path |
+	rule_paths := [path |
 		rule := ingress.spec.rules[i]
 		paths := rule.http.paths[j]
 		svc.metadata.name == paths.backend.service.name
 		path := sprintf("spec.rules[%d].http.paths[%d].backend.service.name", [i, j])
 	]
+
+	# The default backend gets every request that no rule matches
+	default_backend_path := [path |
+		svc.metadata.name == ingress.spec.defaultBackend.service.name
+		path := "spec.defaultBackend.service.name"
+	]
+	result := array.concat(rule_paths, default_backend_path)
 	count(result) > 0
 }
 
