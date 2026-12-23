@@ -1,0 +1,131 @@
+[
+    {
+        "alertMessage": "Pod: mypod has mounted configMap",
+        "deletePaths": [
+            "spec.volumes[0].projected.sources[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[0]"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "ConfigMap",
+                    "metadata": {
+                        "name": "app-config"
+                    },
+                    "data": {
+                        "password": "8",
+                        "user": "app"
+                    }
+                },
+                "failedPaths": null,
+                "fixPaths": null,
+                "deletePaths": null,
+                "reviewPaths": null
+            }
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted configMap",
+        "deletePaths": [
+            "spec.volumes[0].projected.sources[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[1].volumeMounts[0]"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "ConfigMap",
+                    "metadata": {
+                        "name": "app-config"
+                    },
+                    "data": {
+                        "password": "8",
+                        "user": "app"
+                    }
+                },
+                "failedPaths": null,
+                "fixPaths": null,
+                "deletePaths": null,
+                "reviewPaths": null
+            }
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted configMap",
+        "deletePaths": [
+            "spec.volumes[0].projected.sources[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[2].volumeMounts[0]"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "ConfigMap",
+                    "metadata": {
+                        "name": "app-config"
+                    },
+                    "data": {
+                        "password": "8",
+                        "user": "app"
+                    }
+                },
+                "failedPaths": null,
+                "fixPaths": null,
+                "deletePaths": null,
+                "reviewPaths": null
+            }
+        ]
+    }
+]

@@ -2,7 +2,7 @@
     {
         "alertMessage": "Deployment: web has mounted secret",
         "deletePaths": [
-            "spec.template.spec.containers[0].volumeMounts[0]"
+            "spec.template.spec.volumes[0].projected.sources[1]"
         ],
         "failedPaths": [
             "spec.template.spec.containers[0].volumeMounts[0]"
