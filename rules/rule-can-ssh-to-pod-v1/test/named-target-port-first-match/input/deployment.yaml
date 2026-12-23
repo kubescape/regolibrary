@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: default
+spec:
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      initContainers:
+      - name: debug-sidecar
+        image: linuxserver/openssh-server:9.7
+        restartPolicy: Always
+        ports:
+        - name: admin
+          containerPort: 2222
+      containers:
+      - name: web
+        image: nginx:1.27
+        ports:
+        - name: admin
+          containerPort: 8080
+      - name: debug
+        image: linuxserver/openssh-server:9.7
+        ports:
+        - name: admin
+          containerPort: 22

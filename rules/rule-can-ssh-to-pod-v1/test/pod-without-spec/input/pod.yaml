@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-spec-pod
+  namespace: default
+  labels:
+    app: no-spec
