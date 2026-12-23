@@ -12,13 +12,20 @@ deny contains msga if {
 	not connected_to_any_network_policy(workload, networkpolicies)
 
 	msga := {
-		"alertMessage": sprintf("%v: no networkpolicy configured in labels", [workload.metadata.name]),
+		"alertMessage": sprintf("%v: no networkpolicy configured in labels", [workload_name(workload)]),
 		"packagename": "armo_builtins",
 		"failedPaths": [],
 		"fixPaths": [],
 		"alertObject": {"k8sApiObjects": [workload]},
 	}
 }
+
+# Before admission, a workload may only have a generateName prefix.
+workload_name(wl) := name if {
+	name := wl.metadata.name
+	is_string(name)
+	name != ""
+} else := wl.metadata.generateName
 
 # Helper function to identify all network policy types
 is_network_policy(policy) if {
@@ -82,7 +89,7 @@ connected_to_network_policy(wl, networkpolicy) if {
 	is_same_namespace(networkpolicy.metadata, wl.metadata)
 	networkpolicy.kind == "NetworkPolicy"
 	count(networkpolicy.spec.podSelector) > 0
-	label_selector_matches(networkpolicy.spec.podSelector, object.get(wl, ["spec", "template", "metadata", "labels"], {}))
+	label_selector_matches(networkpolicy.spec.podSelector, workload_pod_labels(wl))
 }
 
 # CiliumNetworkPolicy
@@ -140,7 +147,8 @@ connected_to_network_policy(wl, networkpolicy) if {
 	is_same_namespace(networkpolicy.metadata, wl.metadata)
 	networkpolicy.kind == "NetworkPolicy"
 	count(networkpolicy.spec.podSelector) > 0
-	label_selector_matches(networkpolicy.spec.podSelector, object.get(wl, ["spec", "jobTemplate", "spec", "template", "metadata", "labels"], {}))
+	# Each scheduled Job gets its own name and UID.
+	label_selector_matches(networkpolicy.spec.podSelector, job_pod_labels(wl.spec.jobTemplate.spec, {}))
 }
 
 # CiliumNetworkPolicy
@@ -165,8 +173,64 @@ connected_to_network_policy(wl, networkpolicy) if {
 connected_to_network_policy(wl, networkpolicy) if {
 	is_same_namespace(networkpolicy.metadata, wl.metadata)
 	networkpolicy.kind == "NetworkPolicy"
-	count(networkpolicy.spec.podSelector) == 0
+	# An omitted podSelector defaults to an empty one.
+	count(object.get(networkpolicy.spec, "podSelector", {})) == 0
 }
+
+# --- Labels of the generated pods ---
+
+template_labels(spec) := {k: v | some k, v in spec.template.metadata.labels}
+
+# Labels that a controller adds to its pods and that are not in the template.
+# null means the key will exist but its value is not known from the manifest.
+generated_labels(kind) := object.get(
+	{
+		"DaemonSet": {"controller-revision-hash": null, "pod-template-generation": null},
+		"Deployment": {"pod-template-hash": null},
+		"StatefulSet": {
+			"apps.kubernetes.io/pod-index": null,
+			"controller-revision-hash": null,
+			"statefulset.kubernetes.io/pod-name": null,
+		},
+	},
+	kind, {},
+)
+
+# Kubernetes treats empty metadata strings as unset on creation.
+job_metadata_value(metadata, key) := value if {
+	value := metadata[key]
+	value != ""
+} else := null
+
+# Automatic Job selectors add both generations of labels to the Pod template.
+job_name_labels(spec, job_metadata) := labels if {
+	# Persisted Jobs already have the labels assigned by their API server.
+	job_metadata_value(job_metadata, "resourceVersion") == null
+	not spec.manualSelector == true
+	name := job_metadata_value(job_metadata, "name")
+	labels := {
+		"job-name": name,
+		"batch.kubernetes.io/job-name": name,
+		"controller-uid": null,
+		"batch.kubernetes.io/controller-uid": null,
+	}
+} else := {}
+
+job_index_labels(spec) := {"batch.kubernetes.io/job-completion-index": null} if {
+	spec.completionMode == "Indexed"
+} else := {}
+
+job_pod_labels(spec, job_metadata) := object.union_n([
+	job_name_labels(spec, job_metadata),
+	job_index_labels(spec),
+	template_labels(spec),
+])
+
+workload_pod_labels(wl) := job_pod_labels(wl.spec, wl.metadata) if {
+	wl.kind == "Job"
+} else := object.union(generated_labels(wl.kind), template_labels(wl.spec))
+
+# --- Kubernetes LabelSelector match ---
 
 label_selector_matches(selector, labels) if {
 	not match_labels_mismatch(object.get(selector, "matchLabels", {}), labels)
@@ -197,6 +261,8 @@ expression_matches(expression, labels) if {
 expression_matches(expression, labels) if {
 	expression.operator == "NotIn"
 	label_value := labels[expression.key]
+	# An unknown generated value could be one of the excluded strings.
+	is_string(label_value)
 	not label_value in object.get(expression, "values", [])
 }
 

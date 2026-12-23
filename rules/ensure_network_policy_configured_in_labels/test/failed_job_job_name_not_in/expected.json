@@ -1,0 +1,21 @@
+[
+    {
+        "alertMessage": "backup: no networkpolicy configured in labels",
+        "failedPaths": [],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "batch/v1",
+                    "kind": "Job",
+                    "metadata": {
+                        "name": "backup"
+                    }
+                }
+            ]
+        }
+    }
+]

@@ -1,0 +1,11 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bare-pods
+spec:
+  podSelector:
+    matchExpressions:
+    - key: pod-template-hash
+      operator: DoesNotExist
+    - key: controller-revision-hash
+      operator: DoesNotExist
