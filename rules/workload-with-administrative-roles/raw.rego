@@ -148,8 +148,14 @@ service_account_name(wl_spec) := wl_spec.serviceAccountName if {
 } else := "default"
 
 # A manifest without metadata.namespace (yaml scans) is created in the
-# namespace it is applied to, "default" unless another one is chosen
-obj_namespace(obj) := object.get(obj.metadata, "namespace", "default")
+# namespace it is applied to, "default" unless another one is chosen.
+# An empty namespace is the same as none.
+obj_namespace(obj) := metadata_namespace(obj.metadata)
+
+metadata_namespace(metadata) := namespace if {
+	namespace := metadata.namespace
+	not namespace in {"", null}
+} else := "default"
 
 # roleRef can name a Role only in the RoleBinding's own namespace
 role_in_binding_scope(role, _) if role.kind == "ClusterRole"
@@ -163,32 +169,17 @@ role_in_binding_scope(role, rolebinding) if {
 # A RoleBinding can leave out the namespace of a ServiceAccount subject,
 # which Kubernetes then resolves to the RoleBinding's own namespace
 # ("default" for a RoleBinding manifest without one, as in yaml scans)
-subject_namespace(subject, _) := subject.namespace
-
-subject_namespace(subject, rolebinding) := obj_namespace(rolebinding) if {
-	not subject.namespace
+subject_namespace(subject, rolebinding) := namespace if {
+	namespace := subject.namespace
+	not namespace in {"", null}
+} else := obj_namespace(rolebinding) if {
 	rolebinding.kind == "RoleBinding"
 }
 
 # is_same_namespace supports cases where ns is not configured in the metadata
 # for yaml scans
 is_same_namespace(metadata1, metadata2) if {
-	metadata1.namespace == metadata2.namespace
-}
-
-is_same_namespace(metadata1, metadata2) if {
-	not metadata1.namespace
-	not metadata2.namespace
-}
-
-is_same_namespace(metadata1, metadata2) if {
-	not metadata2.namespace
-	metadata1.namespace == "default"
-}
-
-is_same_namespace(metadata1, metadata2) if {
-	not metadata1.namespace
-	metadata2.namespace == "default"
+	metadata_namespace(metadata1) == metadata_namespace(metadata2)
 }
 
 is_administrative_role(role) if {
