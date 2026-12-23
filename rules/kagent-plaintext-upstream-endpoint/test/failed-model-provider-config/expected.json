@@ -1,6 +1,6 @@
 [
   {
-    "alertMessage": "ModelProviderConfig 'failed-provider' configures plaintext HTTP endpoint 'http://llm.internal:8000/v1' at spec.endpoint",
+    "alertMessage": "ModelProviderConfig 'failed-provider' configures a plaintext HTTP endpoint at spec.endpoint",
     "failedPaths": [
       "spec.endpoint"
     ],

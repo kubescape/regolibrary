@@ -1,6 +1,6 @@
 [
   {
-    "alertMessage": "ModelConfig 'failed-ollama' configures plaintext HTTP endpoint 'http://ollama.internal:11434' at spec.ollama.host",
+    "alertMessage": "ModelConfig 'failed-ollama' configures a plaintext HTTP endpoint at spec.ollama.host",
     "failedPaths": [
       "spec.ollama.host"
     ],

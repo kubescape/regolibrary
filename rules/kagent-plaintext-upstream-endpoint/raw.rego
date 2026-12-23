@@ -48,7 +48,7 @@ deny contains msga if {
 	some hit in _plaintext_hits(obj)
 
 	msga := {
-		"alertMessage": sprintf("%v '%v' configures plaintext HTTP endpoint '%v' at %v", [obj.kind, obj.metadata.name, hit.url, hit.path]),
+		"alertMessage": sprintf("%v '%v' configures a plaintext HTTP endpoint at %v", [obj.kind, obj.metadata.name, hit.path]),
 		"packagename": "armo_builtins",
 		"alertScore": 7,
 		"failedPaths": [hit.path],

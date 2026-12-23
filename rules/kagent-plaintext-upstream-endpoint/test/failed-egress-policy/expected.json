@@ -1,6 +1,6 @@
 [
   {
-    "alertMessage": "EgressPolicy 'failed-egress' configures plaintext HTTP endpoint 'http://insecure.example.com' at spec.destinations[1].origin",
+    "alertMessage": "EgressPolicy 'failed-egress' configures a plaintext HTTP endpoint at spec.destinations[1].origin",
     "failedPaths": [
       "spec.destinations[1].origin"
     ],

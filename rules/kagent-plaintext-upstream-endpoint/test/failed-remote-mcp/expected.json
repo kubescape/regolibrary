@@ -1,6 +1,6 @@
 [
   {
-    "alertMessage": "RemoteMCPServer 'failed-remote-mcp' configures plaintext HTTP endpoint 'http://kagent-tools.kagent.svc.cluster.local:8084/mcp' at spec.url",
+    "alertMessage": "RemoteMCPServer 'failed-remote-mcp' configures a plaintext HTTP endpoint at spec.url",
     "failedPaths": [
       "spec.url"
     ],

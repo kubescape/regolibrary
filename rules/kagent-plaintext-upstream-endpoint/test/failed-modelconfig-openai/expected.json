@@ -1,6 +1,6 @@
 [
   {
-    "alertMessage": "ModelConfig 'failed-openai' configures plaintext HTTP endpoint 'http://proxy.internal/v1' at spec.openAI.baseUrl",
+    "alertMessage": "ModelConfig 'failed-openai' configures a plaintext HTTP endpoint at spec.openAI.baseUrl",
     "failedPaths": [
       "spec.openAI.baseUrl"
     ],

@@ -1,6 +1,6 @@
 [
   {
-    "alertMessage": "ModelConfig 'failed-sap' configures plaintext HTTP endpoint 'http://sap-auth.internal/oauth/token' at spec.sapAICore.authUrl",
+    "alertMessage": "ModelConfig 'failed-sap' configures a plaintext HTTP endpoint at spec.sapAICore.authUrl",
     "failedPaths": [
       "spec.sapAICore.authUrl"
     ],
@@ -24,7 +24,7 @@
     }
   },
   {
-    "alertMessage": "ModelConfig 'failed-sap' configures plaintext HTTP endpoint 'http://sap.internal/api' at spec.sapAICore.baseUrl",
+    "alertMessage": "ModelConfig 'failed-sap' configures a plaintext HTTP endpoint at spec.sapAICore.baseUrl",
     "failedPaths": [
       "spec.sapAICore.baseUrl"
     ],
