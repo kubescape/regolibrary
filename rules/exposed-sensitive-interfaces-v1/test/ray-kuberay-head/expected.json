@@ -1,0 +1,58 @@
+[
+    {
+        "alertMessage": "service: raycluster-kuberay-head-svc is exposed",
+        "reviewPaths": [
+            "spec.selector.matchLabels",
+            "spec.selector"
+        ],
+        "failedPaths": [
+            "spec.selector.matchLabels",
+            "spec.selector"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "externalObjects": {
+                "kind": "Pod",
+                "name": "raycluster-kuberay-head-x7k2p",
+                "namespace": "ray",
+                "relatedObjects": [
+                    {
+                        "apiVersion": "v1",
+                        "kind": "Service",
+                        "metadata": {
+                            "name": "raycluster-kuberay-head-svc",
+                            "namespace": "ray"
+                        },
+                        "spec": {
+                            "type": "NodePort",
+                            "ports": [
+                                {
+                                    "name": "dashboard",
+                                    "port": 8265,
+                                    "targetPort": 8265,
+                                    "nodePort": 30265
+                                },
+                                {
+                                    "name": "client",
+                                    "port": 10001,
+                                    "targetPort": 10001,
+                                    "nodePort": 30001
+                                }
+                            ],
+                            "selector": {
+                                "ray.io/node-type": "head",
+                                "ray.io/cluster": "raycluster-kuberay",
+                                "ray.io/identifier": "raycluster-kuberay-head",
+                                "app.kubernetes.io/name": "kuberay",
+                                "app.kubernetes.io/created-by": "kuberay-operator"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+]
