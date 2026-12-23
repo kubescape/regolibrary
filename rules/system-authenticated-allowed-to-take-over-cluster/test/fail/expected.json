@@ -59,16 +59,14 @@
         },
         "alertScore": 5,
         "failedPaths": [
-            "",
             "relatedObjects[0].subjects[0]",
-            "relatedObjects[1].roleRef.name"
+            "relatedObjects[0].roleRef.name"
         ],
         "fixPaths": [],
         "packagename": "armo_builtins",
         "reviewPaths": [
-            "",
             "relatedObjects[0].subjects[0]",
-            "relatedObjects[1].roleRef.name"
+            "relatedObjects[0].roleRef.name"
         ]
     }
 ]

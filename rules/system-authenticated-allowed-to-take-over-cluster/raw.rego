@@ -28,10 +28,10 @@ deny contains msga if {
 	rule := role.rules[p]
 	rule.resources[l] in ["*", "pods", "pods/exec", "*/exec", "pods/attach", "*/attach", "pods/portforward", "*/portforward", "deployments", "statefulsets", "daemonsets", "jobs", "cronjobs", "nodes", "secrets"]
 
-	finalpath := array.concat([""], [
+	finalpath := [
 		sprintf("relatedObjects[%d].subjects[%d]", [j, k]),
-		sprintf("relatedObjects[%d].roleRef.name", [i]),
-	])
+		sprintf("relatedObjects[%d].roleRef.name", [j]),
+	]
 
 	msga := {
 		"alertMessage": "system:authenticated has sensitive roles",
