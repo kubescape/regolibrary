@@ -25,8 +25,7 @@ deny contains msga if {
 	is_same_role_and_binding(role, rolebinding)
 
 	# Check if the role has access to workloads, exec, attach, portforward
-	rule := role.rules[p]
-	rule.resources[l] in ["*", "pods", "pods/exec", "*/exec", "pods/attach", "*/attach", "pods/portforward", "*/portforward", "deployments", "statefulsets", "daemonsets", "jobs", "cronjobs", "nodes", "secrets"]
+	grants_sensitive_access(role.rules[_])
 
 	finalpath := [
 		sprintf("relatedObjects[%d].subjects[%d]", [j, k]),
@@ -45,6 +44,17 @@ deny contains msga if {
 			"externalObjects": subjectVector,
 		},
 	}
+}
+
+grants_sensitive_access(rule) if {
+	rule.resources[_] in ["*", "pods", "pods/exec", "*/exec", "pods/attach", "*/attach", "pods/portforward", "*/portforward", "deployments", "jobs", "cronjobs", "nodes", "secrets"]
+}
+
+# Reading a StatefulSet or DaemonSet does not give control over its pods, changing one does.
+grants_sensitive_access(rule) if {
+	rule.resources[_] in ["statefulsets", "daemonsets"]
+	rule.apiGroups[_] in ["apps", "*"]
+	rule.verbs[_] in ["create", "update", "patch", "*"]
 }
 
 is_same_role_and_binding(role, rolebinding) if {
