@@ -16,3 +16,6 @@ spec:
   - name: quoted-hyphen
     image: debian
     command: ["/bin/sh", "-c", "'sudo'-wrapper id"]
+  - name: quoted-then-suffix
+    image: debian
+    command: ["/bin/sh", "-c", "'sudo'.sh id"]

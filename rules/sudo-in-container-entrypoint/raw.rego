@@ -81,8 +81,9 @@ has_sudo_command(cmd) if {
 		`(?:^|[\s;|&(/\x60'"])sudo(?:$|[\s;|&)<>\x60])`,
 		# "sudo" as a whole quoted word. Quoted text next to other text is part of
 		# the same word in a shell: "sudo'foo'" runs sudofoo. An attached option
-		# (-c"sudo") or a Python string prefix (r"sudo") may precede the quote.
-		`(?:^|[\s;|&(/\x60]|(?:^|[^\w.'"-])(?:-\w+|[bBfFrRuU]{1,2})?['"]+)sudo['"]+(?:$|[^\w./'"-])`,
+		# (-c"sudo") or a Python string prefix (r"sudo") may precede the quote, and a
+		# method call ("sudo".strip()) may follow it.
+		`(?:^|[\s;|&(/\x60]|(?:^|[^\w.'"-])(?:-\w+|[bBfFrRuU]{1,2})?['"]+)sudo['"]+(?:$|[^\w./'"-]|\.\s*\w+\s*\()`,
 	]
 	some pattern in sudo_word_patterns
 	regex.match(pattern, cmd)

@@ -37,3 +37,9 @@ spec:
   - name: python-bytes
     image: debian
     command: ["/bin/sh", "-c", "python3 -c 'import subprocess; subprocess.run([b\"sudo\", b\"id\"])'"]
+  - name: python-method-call
+    image: debian
+    command: ["/bin/sh", "-c", "python3 -c 'import subprocess; subprocess.run([\"sudo\".strip(), \"id\"])'"]
+  - name: python-method-call-only-argument
+    image: debian
+    command: ["python3", "-c", "import subprocess; subprocess.run(['sudo'.strip(), 'id'])"]
