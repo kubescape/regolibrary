@@ -102,18 +102,30 @@ service_target_port_resolves(pod, service) if {
 }
 
 # A numeric or omitted targetPort needs no lookup. A named one only resolves
-# when a container declares a port with that name and the same protocol;
-# otherwise the Service has no endpoints for that port.
+# when a serving container declares a port with that name and the same
+# protocol; otherwise the Service has no endpoints for that port.
 target_port_resolves(_, port) if {
 	not is_string(port.targetPort)
 }
 
 target_port_resolves(pod, port) if {
 	is_string(port.targetPort)
-	container_port := pod.spec.containers[_].ports[_]
+	container_port := serving_container_ports(pod)[_]
 	container_port.name == port.targetPort
 	service_port_protocol(port) == container_port_protocol(container_port)
 }
+
+# Kubernetes looks a named targetPort up in the regular containers and in
+# native sidecars (init containers with restartPolicy Always). Ordinary init
+# containers have exited by the time the Pod serves traffic.
+serving_container_ports(pod) := array.concat(
+	[p | p := pod.spec.containers[_].ports[_]],
+	[p |
+		c := pod.spec.initContainers[_]
+		c.restartPolicy == "Always"
+		p := c.ports[_]
+	],
+)
 
 service_port_protocol(port) := object.get(port, "protocol", "TCP")
 
