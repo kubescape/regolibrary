@@ -185,7 +185,7 @@ template_labels(spec) := {k: v | some k, v in spec.template.metadata.labels}
 # null means the key will exist but its value is not known from the manifest.
 generated_labels(kind) := object.get(
 	{
-		"DaemonSet": {"controller-revision-hash": null, "pod-template-generation": null},
+		"DaemonSet": {"controller-revision-hash": null},
 		"Deployment": {"pod-template-hash": null},
 		"StatefulSet": {
 			"apps.kubernetes.io/pod-index": null,
@@ -195,6 +195,13 @@ generated_labels(kind) := object.get(
 	},
 	kind, {},
 )
+
+# The DaemonSet controller sets this label only if the DaemonSet has the deprecated annotation.
+# The API server adds the annotation, so a manifest without it leaves open if the pods get the label.
+# false means the key may be absent, so it matches neither Exists nor DoesNotExist.
+daemonset_pod_labels(wl) := object.union(template_labels(wl.spec), {"pod-template-generation": null}) if {
+	regex.match(`^\d+$`, wl.metadata.annotations["deprecated.daemonset.template.generation"])
+} else := object.union({"pod-template-generation": false}, template_labels(wl.spec))
 
 # Kubernetes treats empty metadata strings as unset on creation.
 job_metadata_value(metadata, key) := value if {
@@ -230,6 +237,8 @@ job_pod_labels(spec, job_metadata) := object.union_n([
 
 workload_pod_labels(wl) := job_pod_labels(wl.spec, wl.metadata) if {
 	wl.kind == "Job"
+} else := object.union(daemonset_pod_labels(wl), generated_labels(wl.kind)) if {
+	wl.kind == "DaemonSet"
 } else := object.union(template_labels(wl.spec), generated_labels(wl.kind))
 
 # --- Kubernetes LabelSelector match ---
@@ -257,7 +266,7 @@ expression_matches(expression, labels) if {
 
 expression_matches(expression, labels) if {
 	expression.operator == "NotIn"
-	not labels[expression.key]
+	not expression.key in object.keys(labels)
 }
 
 expression_matches(expression, labels) if {
@@ -275,7 +284,7 @@ expression_matches(expression, labels) if {
 
 expression_matches(expression, labels) if {
 	expression.operator == "DoesNotExist"
-	not labels[expression.key]
+	not expression.key in object.keys(labels)
 }
 
 is_same_namespace(metadata1, metadata2) if {

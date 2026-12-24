@@ -8,6 +8,9 @@ spec:
     matchLabels:
       app: manual
   template:
+    metadata:
+      labels:
+        app: manual
     spec:
       restartPolicy: Never
       containers:
