@@ -200,7 +200,7 @@ generated_labels(kind) := object.get(
 # The API server adds the annotation, so a manifest without it leaves open if the pods get the label.
 # false means the key may be absent, so it matches neither Exists nor DoesNotExist.
 daemonset_pod_labels(wl) := object.union(template_labels(wl.spec), {"pod-template-generation": null}) if {
-	regex.match(`^\d+$`, wl.metadata.annotations["deprecated.daemonset.template.generation"])
+	regex.match(`^[+-]?\d+$`, wl.metadata.annotations["deprecated.daemonset.template.generation"])
 } else := object.union({"pod-template-generation": false}, template_labels(wl.spec))
 
 # Kubernetes treats empty metadata strings as unset on creation.
