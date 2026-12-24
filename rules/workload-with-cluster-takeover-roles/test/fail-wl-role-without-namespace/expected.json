@@ -1,0 +1,90 @@
+[
+    {
+        "alertMessage": "Pod: app in the following namespace: default has cluster takeover roles",
+        "failedPaths": null,
+        "reviewPaths": null,
+        "deletePaths": null,
+        "fixPaths": null,
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 9,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "app"
+                    }
+                }
+            ]
+        },
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "ServiceAccount",
+                    "metadata": {
+                        "name": "app"
+                    }
+                },
+                "failedPaths": null,
+                "reviewPaths": null,
+                "deletePaths": null,
+                "fixPaths": null
+            },
+            {
+                "object": {
+                    "apiVersion": "rbac.authorization.k8s.io/v1",
+                    "kind": "RoleBinding",
+                    "metadata": {
+                        "name": "app"
+                    },
+                    "subjects": [
+                        {
+                            "kind": "ServiceAccount",
+                            "name": "app"
+                        }
+                    ],
+                    "roleRef": {
+                        "apiGroup": "rbac.authorization.k8s.io",
+                        "kind": "Role",
+                        "name": "app"
+                    }
+                },
+                "failedPaths": null,
+                "reviewPaths": null,
+                "deletePaths": [
+                    "subjects[0]"
+                ],
+                "fixPaths": null
+            },
+            {
+                "object": {
+                    "apiVersion": "rbac.authorization.k8s.io/v1",
+                    "kind": "Role",
+                    "metadata": {
+                        "name": "app"
+                    },
+                    "rules": [
+                        {
+                            "apiGroups": [
+                                ""
+                            ],
+                            "resources": [
+                                "secrets"
+                            ],
+                            "verbs": [
+                                "get"
+                            ]
+                        }
+                    ]
+                },
+                "failedPaths": null,
+                "reviewPaths": null,
+                "deletePaths": null,
+                "fixPaths": null
+            }
+        ]
+    }
+]
