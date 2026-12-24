@@ -97,7 +97,7 @@ leads_to_gateway_pods(gateway, _, pod_labels) if {
 # and its selector or its own labels must have a label of the Gateway selector.
 leads_to_gateway_pods(gateway, svc, pod_labels) if {
 	count(pod_labels) == 0
-	svc_selector := object.get(svc.spec, "selector", {})
+	svc_selector := service_selector(svc)
 	every key, value in gateway.spec.selector {
 		object.get(svc_selector, key, value) == value
 	}
@@ -105,6 +105,11 @@ leads_to_gateway_pods(gateway, svc, pod_labels) if {
 	some key, value in gateway.spec.selector
 	labels[key] == value
 }
+
+# a selector can be missing or null
+service_selector(svc) := svc.spec.selector if {
+	is_object(svc.spec.selector)
+} else := {}
 
 service_pod_labels(svc, inputs) := {labels |
 	some wl in inputs
