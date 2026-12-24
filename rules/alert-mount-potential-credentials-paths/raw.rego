@@ -114,7 +114,8 @@ unsafe_paths("gke") := [
 	"/gcloud/application_default_credentials.json",
 ]
 
-volume_mounts(name, volume_mounts, str) := [path] if {
-	name == volume_mounts[j].name
-	path := sprintf("%s.volumeMounts[%v]", [str, j])
-} else := []
+# all mounts of the volume: a container may mount the same volume more than once
+volume_mounts(name, mounts, str) := [sprintf("%s.volumeMounts[%v]", [str, j]) |
+	some j
+	mounts[j].name == name
+]
