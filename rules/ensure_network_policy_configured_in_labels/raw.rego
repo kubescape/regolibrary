@@ -181,7 +181,7 @@ connected_to_network_policy(wl, networkpolicy) if {
 
 template_labels(spec) := {k: v | some k, v in spec.template.metadata.labels}
 
-# Labels that a controller adds to its pods and that are not in the template.
+# Labels that a controller sets on its pods, also over a value from the template.
 # null means the key will exist but its value is not known from the manifest.
 generated_labels(kind) := object.get(
 	{
@@ -220,15 +220,17 @@ job_index_labels(spec) := {"batch.kubernetes.io/job-completion-index": null} if 
 	spec.completionMode == "Indexed"
 } else := {}
 
+# The API server adds the name labels only if the template does not have them,
+# but the Job controller always overwrites the index.
 job_pod_labels(spec, job_metadata) := object.union_n([
 	job_name_labels(spec, job_metadata),
-	job_index_labels(spec),
 	template_labels(spec),
+	job_index_labels(spec),
 ])
 
 workload_pod_labels(wl) := job_pod_labels(wl.spec, wl.metadata) if {
 	wl.kind == "Job"
-} else := object.union(generated_labels(wl.kind), template_labels(wl.spec))
+} else := object.union(template_labels(wl.spec), generated_labels(wl.kind))
 
 # --- Kubernetes LabelSelector match ---
 
