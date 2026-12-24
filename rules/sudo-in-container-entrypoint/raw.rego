@@ -66,26 +66,40 @@ deny contains msga if {
 
 is_sudo_entrypoint(container, start_of_path, container_type, i) := path if {
 	fields := ["command", "args"]
+	shell_only := is_shell_only(container)
 	path := [sprintf("%v%v[%v].%v[%v]", [start_of_path, container_type, format_int(i, 10), field, format_int(k, 10)]) |
 		field := fields[_]
 		val := object.get(container, field, [])[k]
-		has_sudo_command(val)
+		has_sudo_command(val, shell_only)
 	]
 	count(path) > 0
 }
 
-has_sudo_command(cmd) if {
+has_sudo_command(cmd, shell_only) if {
 	is_string(cmd)
-	sudo_word_patterns := [
-		# sudo followed by a separator, or at the end of the text
-		`(?:^|[\s;|&(/\x60'"])sudo(?:$|[\s;|&)<>\x60])`,
-		# "sudo" as a whole quoted word. Quoted text next to other text is part of
-		# the same word in a shell: "sudo'foo'" runs sudofoo. An attached option
-		# (-c"sudo"), a Python string prefix (r"sudo") or a Perl quote operator (q"sudo")
-		# may precede the quote. A method call ("sudo".strip()) or a Perl or PHP string
-		# concatenation ("sudo"." id", "sudo".q" id", "sudo".(" id")) may follow it.
-		`(?:^|[\s;|&(/\x60]|(?:^|[^\w.'"-])(?:-\w+|[bBfFrRuU]{1,2}|q[qx]?)?['"]+)sudo['"]+(?:$|[^\w./'"-]|\.\s*(?:\w*\s*\(|q[qx]?['"{\[/]|['"$]))`,
-	]
-	some pattern in sudo_word_patterns
-	regex.match(pattern, cmd)
+	text := without_longer_shell_words(cmd, shell_only)
+	regex.match(`(?:^|[\s;|&(/\x60'"])sudo(?:$|[\s;|&)<>\x60'"])`, text)
+}
+
+# In a shell, quoted text next to other text is one word: sudo'foo' runs sudofoo and
+# foo"sudo" runs foosudo. In Perl, Ruby or Python, similar text can run sudo, so this is
+# used only for an entrypoint that starts a shell and names no other interpreter.
+without_longer_shell_words(cmd, false) := cmd
+
+without_longer_shell_words(cmd, true) := regex.replace(cmd, sprintf(`%v(?:%v|%v)`, [word_start, text_before, text_after]), "$1") if {
+	word_start := `(^|[\s;|&(\x60])`
+	# foo"sudo", but not the option -c"sudo" or the path /usr/bin/"sudo"
+	text_before := `\w(?:[\w./-]*[\w.-])?['"]+sudo['"]+[\w./-]*`
+	# sudo'foo', "sudo"foo and 'sudo'.sh
+	text_after := `['"]*sudo['"]+[\w./-]+`
+}
+
+default is_shell_only(_) := false
+
+is_shell_only(container) if {
+	entrypoint := array.concat(object.get(container, "command", []), object.get(container, "args", []))
+	regex.match(`^(?:/\S*/)?(?:ba|da|a|k|z)?sh$`, entrypoint[0])
+	every text in entrypoint {
+		not regex.match(`(?i)perl|ruby|python|php|node|deno|bun|awk|lua|tcl|expect|groovy|rscript|julia|pwsh`, text)
+	}
 }

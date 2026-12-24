@@ -67,3 +67,27 @@ spec:
   - name: php-concatenation-group
     image: debian
     command: ["php", "-r", "system(\"sudo\".(\" id\"));"]
+  - name: perl-concatenation-function
+    image: debian
+    command: ["perl", "-e", "exec \"sudo\".lc\" ID\""]
+  - name: perl-concatenation-join
+    image: debian
+    command: ["perl", "-e", "exec \"sudo\".join \" \", \"\", \"id\""]
+  - name: ruby-quote-operator
+    image: debian
+    command: ["ruby", "-e", "system(%Q\"sudo\", \"id\")"]
+  - name: ruby-command-operator
+    image: debian
+    command: ["ruby", "-e", "%x\"sudo\""]
+  - name: ruby-word-list
+    image: debian
+    command: ["ruby", "-e", "system(*%w\"sudo id\")"]
+  - name: ruby-word-list-interpolating
+    image: debian
+    command: ["/bin/sh", "-c", "ruby -e 'exec(*%W\"sudo\")'"]
+  - name: ruby-method-without-parentheses
+    image: debian
+    command: ["ruby", "-e", "system \"sudo\".strip"]
+  - name: path-before-quote
+    image: debian
+    command: ["/bin/sh", "-c", "/usr/bin/\"sudo\" id"]
