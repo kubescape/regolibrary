@@ -25,3 +25,7 @@ spec:
   - name: quoted-then-q-suffix
     image: debian
     command: ["/bin/sh", "-c", "'sudo'.q \"id\""]
+  - name: script-in-args
+    image: debian
+    command: ["/bin/bash", "-c"]
+    args: ["sudo'foo' id"]

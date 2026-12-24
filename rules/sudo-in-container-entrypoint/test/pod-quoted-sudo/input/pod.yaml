@@ -91,3 +91,24 @@ spec:
   - name: path-before-quote
     image: debian
     command: ["/bin/sh", "-c", "/usr/bin/\"sudo\" id"]
+  - name: interpreter-with-another-name
+    image: debian
+    command: ["/bin/sh", "-c", "js -e 'require(\"child_process\").exec(\"sudo\".trim())'"]
+  - name: interpreter-after-longer-word
+    image: debian
+    command: ["/bin/sh", "-c", "sudo'foo'; js -e 'require(\"child_process\").exec(\"sudo\".trim())'"]
+  - name: sudo-after-longer-word
+    image: debian
+    command: ["/bin/sh", "-c", "sudo'foo' id\nsudo id"]
+  - name: empty-quotes
+    image: debian
+    command: ["/bin/sh", "-c", "sudo'' id"]
+  - name: unknown-entrypoint
+    image: debian
+    args: ["/bin/sh", "-c", "'sudo'.trim()"]
+  - name: script-is-not-shell
+    image: debian
+    command: ["js", "-e", "'sudo'.trim"]
+  - name: positional-argument
+    image: debian
+    command: ["/bin/sh", "-c", "js -e \"$0\"", "'sudo'.trim"]
