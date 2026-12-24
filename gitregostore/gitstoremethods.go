@@ -595,6 +595,10 @@ func (gs *GitRegoStore) fillControlsAndControlIDsInFramework(fw *opapolicy.Frame
 	}
 
 	// if there are controls, need to populate only the rules.
+	// fw is a shallow copy of a stored framework, so its Controls still share
+	// the store's backing array. Fill a copy: writing into the shared array
+	// races with readers holding only read locks and changes the stored framework.
+	fw.Controls = append([]opapolicy.Control(nil), fw.Controls...)
 	for i := range fw.Controls {
 		if len(fw.Controls[i].Rules) == 0 {
 			tmpControl, err := gs.getOPAControlByID(fw.Controls[i].ControlID)
