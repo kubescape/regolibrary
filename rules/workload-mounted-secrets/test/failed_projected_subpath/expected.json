@@ -1,16 +1,50 @@
 [
     {
         "alertMessage": "Pod: mypod has mounted secret",
-        "deletePaths": [
-            "spec.volumes[0].projected.sources[1]"
-        ],
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [],
         "failedPaths": [
             "spec.containers[0].volumeMounts[0]"
         ],
         "fixPaths": [],
-        "ruleStatus": "",
         "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "data": {
+                        "password": "c2VjcmV0",
+                        "user": "YXBw"
+                    },
+                    "kind": "Secret",
+                    "metadata": {
+                        "name": "app-config"
+                    }
+                },
+                "failedPaths": null,
+                "fixPaths": null,
+                "deletePaths": null,
+                "reviewPaths": null
+            }
+        ],
+        "reviewPaths": [
+            "spec.containers[0].volumeMounts[0]"
+        ],
         "alertScore": 0,
+        "ruleStatus": ""
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted secret",
         "alertObject": {
             "k8sApiObjects": [
                 {
@@ -22,38 +56,39 @@
                 }
             ]
         },
-        "relatedObjects": [
-            {
-                "object": {
-                    "apiVersion": "v1",
-                    "kind": "Secret",
-                    "metadata": {
-                        "name": "app-config"
-                    },
-                    "data": {
-                        "password": "c2VjcmV0",
-                        "user": "YXBw"
-                    }
-                },
-                "failedPaths": null,
-                "fixPaths": null,
-                "deletePaths": null,
-                "reviewPaths": null
-            }
-        ]
-    },
-    {
-        "alertMessage": "Pod: mypod has mounted secret",
-        "deletePaths": [
-            "spec.volumes[0].projected.sources[1]"
-        ],
+        "deletePaths": [],
         "failedPaths": [
             "spec.containers[1].volumeMounts[0]"
         ],
         "fixPaths": [],
-        "ruleStatus": "",
         "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "data": {
+                        "password": "c2VjcmV0",
+                        "user": "YXBw"
+                    },
+                    "kind": "Secret",
+                    "metadata": {
+                        "name": "app-config"
+                    }
+                },
+                "failedPaths": null,
+                "fixPaths": null,
+                "deletePaths": null,
+                "reviewPaths": null
+            }
+        ],
+        "reviewPaths": [
+            "spec.containers[1].volumeMounts[0]"
+        ],
         "alertScore": 0,
+        "ruleStatus": ""
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted secret",
         "alertObject": {
             "k8sApiObjects": [
                 {
@@ -65,60 +100,23 @@
                 }
             ]
         },
-        "relatedObjects": [
-            {
-                "object": {
-                    "apiVersion": "v1",
-                    "kind": "Secret",
-                    "metadata": {
-                        "name": "app-config"
-                    },
-                    "data": {
-                        "password": "c2VjcmV0",
-                        "user": "YXBw"
-                    }
-                },
-                "failedPaths": null,
-                "fixPaths": null,
-                "deletePaths": null,
-                "reviewPaths": null
-            }
-        ]
-    },
-    {
-        "alertMessage": "Pod: mypod has mounted secret",
-        "deletePaths": [
-            "spec.volumes[0].projected.sources[1]"
-        ],
+        "deletePaths": [],
         "failedPaths": [
             "spec.containers[2].volumeMounts[0]"
         ],
         "fixPaths": [],
-        "ruleStatus": "",
         "packagename": "armo_builtins",
-        "alertScore": 0,
-        "alertObject": {
-            "k8sApiObjects": [
-                {
-                    "apiVersion": "v1",
-                    "kind": "Pod",
-                    "metadata": {
-                        "name": "mypod"
-                    }
-                }
-            ]
-        },
         "relatedObjects": [
             {
                 "object": {
                     "apiVersion": "v1",
-                    "kind": "Secret",
-                    "metadata": {
-                        "name": "app-config"
-                    },
                     "data": {
                         "password": "c2VjcmV0",
                         "user": "YXBw"
+                    },
+                    "kind": "Secret",
+                    "metadata": {
+                        "name": "app-config"
                     }
                 },
                 "failedPaths": null,
@@ -126,6 +124,11 @@
                 "deletePaths": null,
                 "reviewPaths": null
             }
-        ]
+        ],
+        "reviewPaths": [
+            "spec.containers[2].volumeMounts[0]"
+        ],
+        "alertScore": 0,
+        "ruleStatus": ""
     }
 ]

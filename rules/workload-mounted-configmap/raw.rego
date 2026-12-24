@@ -26,15 +26,14 @@ deny contains msga if {
 
 	failedPaths := sprintf("%s[%d].volumeMounts[%d]", [concat(".", containers_path), j, k])
 
-	msga := {
+	msga := object.union(remediation(resource, failedPaths, i, source, configMap), {
 		"alertMessage": sprintf("%v: %v has mounted configMap", [resource.kind, resource.metadata.name]),
 		"packagename": "armo_builtins",
-		"deletePaths": [delete_path(failedPaths, volumes_path, i, source)],
 		"failedPaths": [failedPaths],
 		"fixPaths": [],
 		"alertObject": {"k8sApiObjects": [resource]},
 		"relatedObjects": [{"object": configMap}],
-	}
+	})
 }
 
 # names first, so that a volume without a ConfigMap does not walk over all objects
@@ -101,11 +100,25 @@ path_in_dir(file, dir) if file == dir
 
 path_in_dir(file, dir) if startswith(file, concat("", [dir, "/"]))
 
-# other sources of a projected volume need the mount, so only this source can go
-delete_path(mount_path, volumes_path, i, source) := path if {
+# Other sources of a projected volume need the mount, so only this source can go.
+# If a subPath of any container needs a file of this source, it cannot go alone: review only.
+remediation(resource, mount_path, i, source, obj) := {"deletePaths": [], "reviewPaths": [mount_path]} if {
 	source.shared
-	path := sprintf("%s[%d].projected.sources[%d]", [concat(".", volumes_path), i, source.index])
-} else := mount_path
+	volume := object.get(resource, get_volumes_path(resource), [])[i]
+	container := object.get(resource, get_containers_paths(resource)[_], [])[_]
+	mount := container.volumeMounts[_]
+	mount.name == volume.name
+	has_sub_path(mount)
+	mount_exposes_source(mount, source, obj)
+} else := {"deletePaths": [path]} if {
+	source.shared
+	path := sprintf("%s[%d].projected.sources[%d]", [concat(".", get_volumes_path(resource)), i, source.index])
+} else := {"deletePaths": [mount_path]}
+
+has_sub_path(mount) if {
+	some field in ["subPath", "subPathExpr"]
+	object.get(mount, field, "") != ""
+}
 
 # get_containers_paths - get resource container array paths for  {"Deployment","ReplicaSet","DaemonSet","StatefulSet","Job"}
 get_containers_paths(resource) := result if {
