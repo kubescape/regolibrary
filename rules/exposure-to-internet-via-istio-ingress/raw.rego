@@ -84,26 +84,36 @@ public_gateway_services(gateway, inputs) := {svc |
 is_gateway_service(gateway, svc, inputs) if {
 	svc.kind == "Service"
 	svc.metadata.namespace == "istio-system"
-	leads_to_gateway_pods(gateway, svc, service_pod_labels(svc, inputs))
+	service_pods := selected_pod_labels(service_selector(svc), svc, inputs)
+	gateway_pods := selected_pod_labels(gateway.spec.selector, svc, inputs)
+	leads_to_gateway_pods(gateway, svc, service_pods, gateway_pods)
 }
 
 # A Gateway selects pods, and so does a Service. They belong together if they select the same pod.
-leads_to_gateway_pods(gateway, _, pod_labels) if {
-	some labels in pod_labels
-	selects(gateway.spec.selector, labels)
-}
+leads_to_gateway_pods(_, _, service_pods, gateway_pods) if count(service_pods & gateway_pods) > 0
 
-# If the pods of the Service are not in the input, its selector must agree with the Gateway,
-# and its selector or its own labels must have a label of the Gateway selector.
-leads_to_gateway_pods(gateway, svc, pod_labels) if {
-	count(pod_labels) == 0
+# If the pods are not all in the input, a value of the Gateway selector on the Service is enough,
+# also under another key: the pods can have the labels of both selectors.
+leads_to_gateway_pods(gateway, svc, service_pods, gateway_pods) if {
+	not select_different_pods(service_pods, gateway_pods)
 	svc_selector := service_selector(svc)
 	every key, value in gateway.spec.selector {
 		object.get(svc_selector, key, value) == value
 	}
-	some labels in [svc_selector, object.get(svc.metadata, "labels", {})]
-	some key, value in gateway.spec.selector
-	labels[key] == value
+	shares_label_value(gateway.spec.selector, svc, svc_selector)
+}
+
+select_different_pods(service_pods, gateway_pods) if {
+	count(service_pods) > 0
+	count(gateway_pods) > 0
+	count(service_pods & gateway_pods) == 0
+}
+
+shares_label_value(gateway_selector, svc, _) if gateway_selector[_] == svc.metadata.labels[_]
+
+shares_label_value(gateway_selector, _, svc_selector) if {
+	some key, value in gateway_selector
+	svc_selector[key] == value
 }
 
 # a selector can be missing or null
@@ -111,11 +121,12 @@ service_selector(svc) := svc.spec.selector if {
 	is_object(svc.spec.selector)
 } else := {}
 
-service_pod_labels(svc, inputs) := {labels |
+# labels of the pods in the namespace of the Service that the selector selects
+selected_pod_labels(selector, svc, inputs) := {labels |
 	some wl in inputs
 	labels := get_pod_spec(wl).spec.metadata.labels
 	is_same_namespace(svc, wl)
-	selects(svc.spec.selector, labels)
+	selects(selector, labels)
 }
 
 selects(selector, labels) if {
