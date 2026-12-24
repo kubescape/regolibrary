@@ -58,3 +58,12 @@ spec:
   - name: php-concatenation
     image: debian
     command: ["php", "-r", "system('sudo'.$argv[1]);"]
+  - name: perl-concatenation-quote-operator
+    image: debian
+    command: ["perl", "-e", "exec \"sudo\".q\" id\""]
+  - name: perl-concatenation-quote-operator-braces
+    image: debian
+    command: ["perl", "-e", "exec \"sudo\".qq{ id}"]
+  - name: php-concatenation-group
+    image: debian
+    command: ["php", "-r", "system(\"sudo\".(\" id\"));"]

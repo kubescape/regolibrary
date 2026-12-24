@@ -22,3 +22,6 @@ spec:
   - name: word-ending-in-q
     image: debian
     command: ["/bin/sh", "-c", "seq\"sudo\" id"]
+  - name: quoted-then-q-suffix
+    image: debian
+    command: ["/bin/sh", "-c", "'sudo'.q \"id\""]

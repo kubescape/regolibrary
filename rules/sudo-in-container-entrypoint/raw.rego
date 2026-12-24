@@ -83,8 +83,8 @@ has_sudo_command(cmd) if {
 		# the same word in a shell: "sudo'foo'" runs sudofoo. An attached option
 		# (-c"sudo"), a Python string prefix (r"sudo") or a Perl quote operator (q"sudo")
 		# may precede the quote. A method call ("sudo".strip()) or a Perl or PHP string
-		# concatenation ("sudo"." id") may follow it.
-		`(?:^|[\s;|&(/\x60]|(?:^|[^\w.'"-])(?:-\w+|[bBfFrRuU]{1,2}|q[qx]?)?['"]+)sudo['"]+(?:$|[^\w./'"-]|\.\s*(?:\w+\s*\(|['"$]))`,
+		# concatenation ("sudo"." id", "sudo".q" id", "sudo".(" id")) may follow it.
+		`(?:^|[\s;|&(/\x60]|(?:^|[^\w.'"-])(?:-\w+|[bBfFrRuU]{1,2}|q[qx]?)?['"]+)sudo['"]+(?:$|[^\w./'"-]|\.\s*(?:\w*\s*\(|q[qx]?['"{\[/]|['"$]))`,
 	]
 	some pattern in sudo_word_patterns
 	regex.match(pattern, cmd)
