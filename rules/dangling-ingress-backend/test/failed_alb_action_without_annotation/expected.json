@@ -1,0 +1,71 @@
+[
+  {
+    "alertMessage": "Ingress 'alb-wrong-actions' backend Service 'ssl-redirct' does not exist in namespace 'default'",
+    "packagename": "armo_builtins",
+    "failedPaths": [
+      "spec.rules[0].http.paths[0].backend.service.name"
+    ],
+    "reviewPaths": [
+      "spec.rules[0].http.paths[0].backend.service.name"
+    ],
+    "fixPaths": [],
+    "alertScore": 4,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "Ingress",
+          "metadata": {
+            "name": "alb-wrong-actions"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "Ingress 'alb-wrong-actions' backend Service 'ssl-redirect' does not exist in namespace 'default'",
+    "packagename": "armo_builtins",
+    "failedPaths": [
+      "spec.rules[0].http.paths[1].backend.service.name"
+    ],
+    "reviewPaths": [
+      "spec.rules[0].http.paths[1].backend.service.name"
+    ],
+    "fixPaths": [],
+    "alertScore": 4,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "Ingress",
+          "metadata": {
+            "name": "alb-wrong-actions"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "Ingress 'alb-wrong-actions' backend Service 'empty-action' does not exist in namespace 'default'",
+    "packagename": "armo_builtins",
+    "failedPaths": [
+      "spec.rules[0].http.paths[2].backend.service.name"
+    ],
+    "reviewPaths": [
+      "spec.rules[0].http.paths[2].backend.service.name"
+    ],
+    "fixPaths": [],
+    "alertScore": 4,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "Ingress",
+          "metadata": {
+            "name": "alb-wrong-actions"
+          }
+        }
+      ]
+    }
+  }
+]
