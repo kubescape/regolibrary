@@ -1,0 +1,11 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: policy
+  namespace: not-in
+spec:
+  podSelector:
+    matchExpressions:
+    - key: pod-template-generation
+      operator: NotIn
+      values: ["1"]

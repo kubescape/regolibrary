@@ -196,12 +196,19 @@ generated_labels(kind) := object.get(
 	kind, {},
 )
 
-# The DaemonSet controller sets this label only if the DaemonSet has the deprecated annotation.
-# The API server adds the annotation, so a manifest without it leaves open if the pods get the label.
+# The DaemonSet controller sets this label if the DaemonSet has the deprecated annotation, also over a
+# value from the template. The API server can add the annotation, so a manifest without it leaves open
+# if the label is set. A value from the template can stay or be replaced: only the key is certain.
 # false means the key may be absent, so it matches neither Exists nor DoesNotExist.
 daemonset_pod_labels(wl) := object.union(template_labels(wl.spec), {"pod-template-generation": null}) if {
+	has_template_generation(wl)
+} else := object.union(template_labels(wl.spec), {"pod-template-generation": false})
+
+has_template_generation(wl) if {
 	regex.match(`^[+-]?\d+$`, wl.metadata.annotations["deprecated.daemonset.template.generation"])
-} else := object.union({"pod-template-generation": false}, template_labels(wl.spec))
+}
+
+has_template_generation(wl) if "pod-template-generation" in object.keys(template_labels(wl.spec))
 
 # Kubernetes treats empty metadata strings as unset on creation.
 job_metadata_value(metadata, key) := value if {
