@@ -1,15 +1,13 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: dashboard
+  name: other
   namespace: istio-system
   labels:
-    istio: ingressgateway
+    app: ingressgateway
 spec:
   type: LoadBalancer
   selector:
-    app: dashboard
+    app: ingressgateway
   ports:
-  - name: http2
-    port: 80
-    targetPort: 8080
+  - port: 80
