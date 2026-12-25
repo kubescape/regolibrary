@@ -1,0 +1,50 @@
+[
+  {
+    "alertMessage": "ModelConfig 'failed-sap' configures a plaintext HTTP endpoint at spec.sapAICore.authUrl",
+    "failedPaths": [
+      "spec.sapAICore.authUrl"
+    ],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.sapAICore.authUrl"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "ModelConfig",
+          "metadata": {
+            "name": "failed-sap"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "ModelConfig 'failed-sap' configures a plaintext HTTP endpoint at spec.sapAICore.baseUrl",
+    "failedPaths": [
+      "spec.sapAICore.baseUrl"
+    ],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.sapAICore.baseUrl"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "ModelConfig",
+          "metadata": {
+            "name": "failed-sap"
+          }
+        }
+      ]
+    }
+  }
+]

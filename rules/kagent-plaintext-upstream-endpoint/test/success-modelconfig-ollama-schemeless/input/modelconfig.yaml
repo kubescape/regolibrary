@@ -1,0 +1,9 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: success-ollama
+spec:
+  provider: Ollama
+  model: llama3
+  ollama:
+    host: ollama.kagent.svc:11434

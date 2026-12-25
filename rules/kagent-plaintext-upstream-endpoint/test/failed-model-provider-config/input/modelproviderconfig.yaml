@@ -1,0 +1,7 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelProviderConfig
+metadata:
+  name: failed-provider
+spec:
+  type: OpenAI
+  endpoint: http://llm.internal:8000/v1

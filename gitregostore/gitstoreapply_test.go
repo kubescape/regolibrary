@@ -316,3 +316,88 @@ func TestApplyReleaseConcurrentReadersSeeConsistentState(t *testing.T) {
 		return true
 	})
 }
+
+func TestApplyReleaseConcurrentAllGettersNoDeadlockOrRace(t *testing.T) {
+	makeState := func(label string) *releaseArtifacts {
+		artifacts := validArtifacts(map[string]string{
+			frameworksJsonFileName:            `[{"name":"fw-empty-` + label + `","typeTags":["compliance"]},{"name":"fw-pop-` + label + `","typeTags":["compliance"],"controls":[{"name":"ctrl-` + label + `","controlID":"C-9999"}]}]`,
+			controlsJsonFileName:              `[{"name":"ctrl-` + label + `","controlID":"C-9999"}]`,
+			rulesJsonFileName:                 `[{"name":"rule-` + label + `"}]`,
+			frameworkControlRelationsFileName: "frameworkName,ControlID\nfw-empty-" + label + ",C-9999\nfw-pop-" + label + ",C-9999\n",
+			ControlRuleRelationsFileName:      "ControlID,RuleName\nC-9999,rule-" + label + "\n",
+		})
+		artifacts.securityFrameworks = `[{"name":"sec-fw-` + label + `","typeTags":["security"]}]`
+		artifacts.hasSecurity = true
+		return artifacts
+	}
+
+	stateA := makeState("A")
+	stateB := makeState("B")
+
+	gs := &GitRegoStore{}
+	require.NoError(t, gs.applyRelease(context.Background(), stateA))
+
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+
+	for i := 0; i < 4; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				_, _ = gs.GetOPAPolicies()
+				_, _ = gs.GetOPAPoliciesNamesList()
+				_, _ = gs.GetOPAPolicyByName("rule-A")
+				_, _ = gs.GetAttackTracks()
+				_, _ = gs.GetOPAControlByName("ctrl-A")
+				_, _ = gs.GetOPAControlByID("C-9999")
+				_, _ = gs.GetOPAControlByFrameworkNameAndControlName("fw-pop-A", "ctrl-A")
+				_, _ = gs.GetOPAControlByFrameworkNameAndControlName("fw-pop-B", "ctrl-B")
+				_, _ = gs.GetOPAControl("C-9999")
+				_, _ = gs.GetOPAControls()
+				_, _ = gs.GetOPAAttackTrackControls()
+				_, _ = gs.GetAttackTrackCategoriesByControlIDAndAttackTrackName("C-9999", "track")
+				_, _ = gs.GetOPAControlsNamesList()
+				_, _ = gs.GetOPAControlsIDsList()
+				_ = gs.GetOpaFrameworkListByControlName("ctrl-A")
+				_ = gs.GetOpaFrameworkListByControlID("C-9999")
+				_, _ = gs.GetControlFrameworkSubsections("C-9999", "fw-empty-A")
+				_, _ = gs.GetOPAFrameworks()
+				_, _ = gs.GetOPAFrameworksNamesList()
+				_, _ = gs.GetOPASecurityFrameworks()
+				_, _ = gs.GetOPASecurityFrameworksNamesList()
+				_, _ = gs.GetOPAFrameworkTypeTags("fw-empty-A")
+				_, _ = gs.GetOPAFrameworkTypeTags("fw-empty-B")
+				_, _ = gs.GetOPAFrameworkByName("fw-empty-A")
+				_, _ = gs.GetOPAFrameworkByName("fw-pop-A")
+				_, _ = gs.GetDefaultConfigInputs()
+				_, _ = gs.GetSystemPostureExceptionPolicies()
+			}
+		}()
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; i < 200; i++ {
+			next := stateA
+			if i%2 == 0 {
+				next = stateB
+			}
+			assert.NoError(t, gs.applyRelease(context.Background(), next))
+		}
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(15 * time.Second):
+		t.Fatal("applyRelease did not finish: possible deadlock with concurrent readers")
+	}
+	close(stop)
+	wg.Wait()
+}

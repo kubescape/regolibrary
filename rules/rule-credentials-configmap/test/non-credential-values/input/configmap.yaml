@@ -11,3 +11,13 @@ data:
   cluster-label-key: internal/instance
   some-annotation-key: example.com/annotation
   some-taint-key: example.com/taint
+  # Reference words can start the key or follow a separator, regardless of case.
+  labelkey: example.com/label
+  ANNOTATION_KEY: example.com/annotation
+  Taint.Key: example.com/taint
+  cluster.LABEL-KEY: example.com/label
+  cluster_annotation_key: example.com/annotation
+  # CamelCase reference words retain their boundary before case-insensitive matching.
+  customAnnotationKey: example.com/annotation
+  customTaintKey: example.com/taint
+  instance2LabelKey: example.com/label

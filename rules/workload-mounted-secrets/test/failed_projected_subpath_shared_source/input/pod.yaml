@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mypod
+spec:
+  initContainers:
+  - name: one-file
+    image: nginx:1.25
+    volumeMounts:
+    - name: file-in-use
+      mountPath: /etc/password
+      subPath: password
+  containers:
+  - name: whole-volume
+    image: nginx:1.25
+    volumeMounts:
+    - name: file-in-use
+      mountPath: /etc/app
+    - name: file-not-in-use
+      mountPath: /etc/other
+  - name: other-file
+    image: nginx:1.25
+    volumeMounts:
+    - name: file-not-in-use
+      mountPath: /etc/labels
+      subPath: labels
+  volumes:
+  - name: file-in-use
+    projected:
+      sources:
+      - downwardAPI:
+          items:
+          - path: labels
+            fieldRef:
+              fieldPath: metadata.labels
+      - secret:
+          name: app-config
+          items:
+          - key: password
+            path: password
+  - name: file-not-in-use
+    projected:
+      sources:
+      - downwardAPI:
+          items:
+          - path: labels
+            fieldRef:
+              fieldPath: metadata.labels
+      - secret:
+          name: app-config
+          items:
+          - key: password
+            path: password

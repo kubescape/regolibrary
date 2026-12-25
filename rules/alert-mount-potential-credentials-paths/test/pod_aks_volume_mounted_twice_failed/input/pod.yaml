@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: reads-etc-twice
+spec:
+  containers:
+  - name: agent
+    image: example.com/agent:1.0
+    volumeMounts:
+    - name: host-etc
+      mountPath: /host/kubernetes
+      subPath: kubernetes
+      readOnly: true
+    - name: tmp
+      mountPath: /tmp
+    - name: host-etc
+      mountPath: /host/os-release
+      subPath: os-release
+      readOnly: true
+  volumes:
+  - name: host-etc
+    hostPath:
+      path: /etc
+  - name: tmp
+    emptyDir: {}

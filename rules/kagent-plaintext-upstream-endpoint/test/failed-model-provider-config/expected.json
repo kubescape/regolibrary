@@ -1,0 +1,26 @@
+[
+  {
+    "alertMessage": "ModelProviderConfig 'failed-provider' configures a plaintext HTTP endpoint at spec.endpoint",
+    "failedPaths": [
+      "spec.endpoint"
+    ],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.endpoint"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "ModelProviderConfig",
+          "metadata": {
+            "name": "failed-provider"
+          }
+        }
+      ]
+    }
+  }
+]

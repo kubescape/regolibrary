@@ -1,0 +1,28 @@
+[
+    {
+        "alertMessage": "Pod: debug-value has sensitive information in ephemeralContainer environment variables",
+        "deletePaths": [
+            "spec.ephemeralContainers[0].env[0].name",
+            "spec.ephemeralContainers[0].env[0].value"
+        ],
+        "failedPaths": [
+            "spec.ephemeralContainers[0].env[0].name",
+            "spec.ephemeralContainers[0].env[0].value"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 9,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "debug-value"
+                    }
+                }
+            ]
+        }
+    }
+]

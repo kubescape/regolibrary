@@ -1,0 +1,7 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: failed-remote-mcp
+spec:
+  description: plaintext mcp
+  url: http://kagent-tools.kagent.svc.cluster.local:8084/mcp
