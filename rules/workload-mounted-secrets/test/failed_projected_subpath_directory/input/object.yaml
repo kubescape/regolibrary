@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-config
+data:
+  password: c2VjcmV0
+  user: YXBw
