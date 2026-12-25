@@ -2,7 +2,8 @@
 
 The framework scans Kubernetes resources that Kubescape can discover: Agent
 Sandbox `Sandbox` and `SandboxTemplate`, Agent Substrate `WorkerPool`, and
-Kagent `Harness`, `SandboxTemplate` and `RemoteMCPServer`.
+Kagent `Harness`, `SandboxTemplate`, `RemoteMCPServer`, `ModelProviderConfig`,
+`ModelConfig`, and `EgressPolicy`.
 
 | Control | Evidence |
 | --- | --- |
@@ -15,6 +16,7 @@ Kagent `Harness`, `SandboxTemplate` and `RemoteMCPServer`.
 | C-0315 | Opt-in, explicit empty SandboxTemplate egress list |
 | C-0316 | SandboxTemplate claim override policies |
 | C-0317 | WorkerPool `spec.template.resources.limits` ceilings |
+| C-0326 | Kagent plaintext HTTP upstream URLs across `RemoteMCPServer`, `ModelProviderConfig`, `ModelConfig` (excluding `foundry.endpointFrom`), and `EgressPolicy` origins |
 | C-0327 | Kagent RemoteMCPServer authentication: a credential header in `spec.headersFrom`, `spec.tokenPassthrough: true`, or `spec.actorJwt` |
 
 Runtime isolation reuses C-0297 and its `hardenedSandboxRuntimeClasses` input
@@ -74,6 +76,7 @@ or prevent the prompt-level cause (for example LLM01 prompt injection).
 | C-0315 strict egress policy | LLM02 Sensitive Information Disclosure; LLM06 Excessive Agency (template policy only) | AML.T0025 Exfiltration via Cyber Means; AML.T0086 Exfiltration via AI Agent Tool Invocation (template policy only) | AML.M0032 Segmentation of AI Agent Components (template policy only) |
 | C-0316 claim override restrictions | — | — | — |
 | C-0317 Worker Pod resource ceilings | LLM10 Unbounded Consumption (only for a resource whose maximum is configured) | AML.T0029 Denial of AI Service; AML.T0034.002 Agentic Resource Consumption (local compute only; only for a resource whose maximum is configured) | AML.M0032 Segmentation of AI Agent Components (only for a resource whose maximum is configured) |
+| C-0326 plaintext upstream endpoint | LLM02 Sensitive Information Disclosure | — | — |
 | C-0327 MCP server authentication | LLM06 Excessive Agency (partial: a credential must be declared; whether the server enforces it is not checked) | — | AML.M0028 Enforce Access Controls for AI Agent Tools (caller authentication only, as declared) |
 
 Notes on the choices:

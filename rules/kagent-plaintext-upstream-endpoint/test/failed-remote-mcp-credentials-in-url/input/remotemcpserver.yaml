@@ -1,0 +1,7 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: failed-remote-mcp-creds
+spec:
+  description: plaintext mcp with embedded credentials and query secret
+  url: http://svc-user:fake-token@tools.internal:8084/mcp?api_key=secret-value

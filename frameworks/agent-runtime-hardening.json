@@ -69,6 +69,12 @@
             }
         },
         {
+            "controlID": "C-0326",
+            "patch": {
+                "name": "Kagent plaintext upstream endpoint"
+            }
+        },
+        {
             "controlID": "C-0327",
             "patch": {
                 "name": "Kagent MCP server unauthenticated"

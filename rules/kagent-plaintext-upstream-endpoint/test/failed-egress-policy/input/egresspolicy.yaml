@@ -1,0 +1,8 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: failed-egress
+spec:
+  destinations:
+  - origin: https://api.example.com
+  - origin: http://insecure.example.com

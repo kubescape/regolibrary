@@ -1,0 +1,11 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: success-openai
+spec:
+  provider: OpenAI
+  model: gpt-4o
+  apiKeySecret: llm-key
+  apiKeySecretKey: key
+  openAI:
+    baseUrl: https://api.openai.com/v1
