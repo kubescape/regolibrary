@@ -69,7 +69,7 @@ is_sudo_entrypoint(container, start_of_path, container_type, i) := path if {
 	path := [sprintf("%v%v[%v].%v[%v]", [start_of_path, container_type, format_int(i, 10), field, format_int(k, 10)]) |
 		field := fields[_]
 		val := object.get(container, field, [])[k]
-		has_sudo_command(val)
+		has_sudo_command(without_longer_command_name(container, field, k, val))
 	]
 	count(path) > 0
 }
@@ -77,4 +77,21 @@ is_sudo_entrypoint(container, start_of_path, container_type, i) := path if {
 has_sudo_command(cmd) if {
 	is_string(cmd)
 	regex.match(`(?:^|[\s;|&(/\x60'"])sudo(?:$|[\s;|&)<>\x60'"])`, cmd)
+}
+
+# In a shell, quoted text next to other text is one word: sudo'foo' runs sudofoo. This is certain
+# only for the command name of a script that is one simple command. In any other place, such as
+# the source of another interpreter, the same text can run sudo, so the text stays as it is.
+without_longer_command_name(container, field, k, cmd) := regex.replace(cmd, simple_command, "$1") if {
+	is_shell_script(container, field, k)
+	longer_name := `(?:sudo(?:'[\w.-]+'|"[\w.-]+")|[\w.-]+(?:'sudo'|"sudo")|(?:'sudo'|"sudo")[\w.-]+)`
+	simple_command := sprintf(`^\s*%v((?:\s[\w\s./:=,'"-]*)?)$`, [longer_name])
+} else := cmd
+
+# the text after -c in an entrypoint such as ["/bin/sh", "-c", "text"]
+is_shell_script(container, field, k) if {
+	regex.match(`^(?:(?:/usr)?/bin/)?(?:ba|da|a|k|z)?sh$`, container.command[0])
+	entrypoint := array.concat(container.command, object.get(container, "args", []))
+	entrypoint[1] == "-c"
+	{"command": 0, "args": count(container.command)}[field] + k == 2
 }
