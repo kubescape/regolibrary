@@ -23,7 +23,7 @@ deny contains msga if {
 
 # Fails if workload has hostNetwork enabled
 deny contains msga if {
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	path := "spec.template.spec.hostNetwork"
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]

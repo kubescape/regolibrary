@@ -1,0 +1,29 @@
+[
+    {
+        "alertMessage": "ReplicationController: test2 is defined as privileged:",
+        "fixPaths": [],
+        "deletePaths": [
+            "spec.template.spec.containers[0].securityContext.privileged"
+        ],
+        "failedPaths": [
+            "spec.template.spec.containers[0].securityContext.privileged"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 3,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "ReplicationController",
+                    "metadata": {
+                        "labels": {
+                            "app": "audit-pod"
+                        },
+                        "name": "test2"
+                    }
+                }
+            ]
+        }
+    }
+]
