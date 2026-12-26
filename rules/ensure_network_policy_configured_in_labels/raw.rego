@@ -173,8 +173,8 @@ connected_to_network_policy(wl, networkpolicy) if {
 connected_to_network_policy(wl, networkpolicy) if {
 	is_same_namespace(networkpolicy.metadata, wl.metadata)
 	networkpolicy.kind == "NetworkPolicy"
-	# An omitted podSelector defaults to an empty one.
-	count(object.get(networkpolicy.spec, "podSelector", {})) == 0
+	# An omitted or blank podSelector defaults to an empty one.
+	object.get(networkpolicy.spec, "podSelector", {}) in {null, {}}
 }
 
 # --- Labels of the generated pods ---

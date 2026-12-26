@@ -196,6 +196,9 @@ cilium_endpoint_selector_matches(spec, _) if {
 
 # --- NetworkPolicy podSelector match (shared across pod/workload/cronjob) ---
 
+# An omitted or blank podSelector defaults to an empty one.
+selects_all_pods(spec) if object.get(spec, "podSelector", {}) in {null, {}}
+
 template_labels(spec) := {k: v | some k, v in spec.template.metadata.labels}
 
 # Kubernetes treats empty metadata strings as unset on creation.
@@ -283,7 +286,7 @@ pod_connected_to_network_policy(pod, networkpolicie) if {
 pod_connected_to_network_policy(pod, networkpolicie) if {
 	networkpolicie.kind == "NetworkPolicy"
 	is_same_namespace(networkpolicie.metadata, pod.metadata)
-	count(networkpolicie.spec.podSelector) == 0
+	selects_all_pods(networkpolicie.spec)
 }
 
 # CiliumNetworkPolicy: any spec (singular `spec:` or any entry of `specs:`) matches the pod
@@ -307,7 +310,7 @@ pod_connected_to_network_policy(pod, networkpolicie) if {
 wlConnectedToNetworkPolicy(wl, networkpolicie) if {
 	networkpolicie.kind == "NetworkPolicy"
 	is_same_namespace(wl.metadata, networkpolicie.metadata)
-	count(networkpolicie.spec.podSelector) == 0
+	selects_all_pods(networkpolicie.spec)
 }
 
 # Standard NetworkPolicy with a non-empty podSelector
@@ -339,7 +342,7 @@ wlConnectedToNetworkPolicy(wl, networkpolicie) if {
 cronjob_connected_to_network_policy(cj, networkpolicie) if {
 	networkpolicie.kind == "NetworkPolicy"
 	is_same_namespace(cj.metadata, networkpolicie.metadata)
-	count(networkpolicie.spec.podSelector) == 0
+	selects_all_pods(networkpolicie.spec)
 }
 
 # Standard NetworkPolicy with a non-empty podSelector
