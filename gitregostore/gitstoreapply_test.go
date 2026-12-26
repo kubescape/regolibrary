@@ -2,7 +2,9 @@ package gitregostore
 
 import (
 	"context"
+	"runtime"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -231,13 +233,13 @@ func TestSetRegoObjectsMalformedArtifactLeavesStoreUnchanged(t *testing.T) {
 // deadlock with the public getters that nest those locks. Run with -race.
 func TestApplyReleaseConcurrentReadersSeeConsistentState(t *testing.T) {
 	stateA := validArtifacts(map[string]string{
-		frameworksJsonFileName:       `[{"name":"A"}]`,
+		frameworksJsonFileName:       `[{"name":"A","controls":[{"name":"A","controlID":"C-9999"}]}]`,
 		controlsJsonFileName:         `[{"name":"A","controlID":"C-9999"}]`,
 		rulesJsonFileName:            `[{"name":"A"}]`,
 		ControlRuleRelationsFileName: "ControlID,RuleName\nC-9999,A\n",
 	})
 	stateB := validArtifacts(map[string]string{
-		frameworksJsonFileName:       `[{"name":"B"}]`,
+		frameworksJsonFileName:       `[{"name":"B","controls":[{"name":"B","controlID":"C-9999"}]}]`,
 		controlsJsonFileName:         `[{"name":"B","controlID":"C-9999"}]`,
 		rulesJsonFileName:            `[{"name":"B"}]`,
 		ControlRuleRelationsFileName: "ControlID,RuleName\nC-9999,B\n",
@@ -250,6 +252,10 @@ func TestApplyReleaseConcurrentReadersSeeConsistentState(t *testing.T) {
 	stop := make(chan struct{})
 	var wg sync.WaitGroup
 	var mixed sync.Map
+	// getterRounds counts completed rounds of the getter readers, so the
+	// publisher can wait for them to run during publication instead of
+	// finishing before any reader is scheduled.
+	var getterRounds atomic.Int64
 
 	// readers that hold all the locks, in the order used by the publisher: any mix of states is visible here
 	for i := 0; i < 4; i++ {
@@ -281,12 +287,24 @@ func TestApplyReleaseConcurrentReadersSeeConsistentState(t *testing.T) {
 					return
 				default:
 				}
-				_, _ = gs.GetOPAControlByID("C-9999")
-				_, _ = gs.GetOPAFrameworkByName("A")
-				_, _ = gs.GetOPAFrameworkByName("B")
-				_, _ = gs.GetControlFrameworkSubsections("C-9999", "A")
-				_, _ = gs.GetOPAPolicies()
-				_, _ = gs.GetOPAControls()
+				// C-9999, its rule and the controls list exist in both states.
+				_, err := gs.GetOPAControlByID("C-9999")
+				assert.NoError(t, err)
+				_, err = gs.GetOPAPolicies()
+				assert.NoError(t, err)
+				_, err = gs.GetOPAControls()
+				assert.NoError(t, err)
+				// Framework A or B exists depending on the state, so a lookup
+				// may only fail because the framework is not there.
+				for _, name := range []string{"A", "B"} {
+					_, err = gs.GetOPAFrameworkByName(name)
+					assertFoundOrNotFound(t, err)
+					_, err = gs.GetOPAControlByFrameworkNameAndControlName(name, name)
+					assertFoundOrNotFound(t, err)
+				}
+				_, err = gs.GetControlFrameworkSubsections("C-9999", "A")
+				assertFoundOrNotFound(t, err)
+				getterRounds.Add(1)
 			}
 		}()
 	}
@@ -295,6 +313,15 @@ func TestApplyReleaseConcurrentReadersSeeConsistentState(t *testing.T) {
 	go func() {
 		defer close(done)
 		for i := 0; i < 200; i++ {
+			// let the getter readers make progress between publications
+			waitFor := getterRounds.Load() + 4
+			deadline := time.Now().Add(5 * time.Second)
+			for getterRounds.Load() < waitFor && time.Now().Before(deadline) {
+				runtime.Gosched()
+			}
+			if !assert.GreaterOrEqual(t, getterRounds.Load(), waitFor, "getter readers made no progress") {
+				return
+			}
 			next := stateA
 			if i%2 == 0 {
 				next = stateB
@@ -400,4 +427,12 @@ func TestApplyReleaseConcurrentAllGettersNoDeadlockOrRace(t *testing.T) {
 	}
 	close(stop)
 	wg.Wait()
+}
+
+// assertFoundOrNotFound accepts a successful lookup or a "not found" error.
+func assertFoundOrNotFound(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		assert.Contains(t, err.Error(), "not found")
+	}
 }
