@@ -18,8 +18,24 @@ _has_api_key_secret(config) if {
 	config.spec.apiKeySecret != ""
 }
 
+# Kagent rejects actorJwt and tokenExchange for SAPAICore, which needs its Secret.
+_supports_workload_identity(config) if _provider(config) != "SAPAICore"
+
 # The gateway authenticates with the agent's own workload identity.
-_has_actor_jwt(config) if is_object(config.spec.actorJwt)
+_has_actor_jwt(config) if {
+	_supports_workload_identity(config)
+	is_object(config.spec.actorJwt)
+}
+
+# Kagent v1.1.1 and later: the gateway exchanges the agent's own token for a
+# provider token. tokenUrl and subjectActorJwt.audiences are both required.
+_has_token_exchange(config) if {
+	_supports_workload_identity(config)
+	is_string(config.spec.tokenExchange.tokenUrl)
+	config.spec.tokenExchange.tokenUrl != ""
+	is_array(config.spec.tokenExchange.subjectActorJwt.audiences)
+	count(config.spec.tokenExchange.subjectActorJwt.audiences) > 0
+}
 
 # SAPAICore reads fixed keys from the Secret, so it takes no apiKeySecretKey.
 _secret_fields("SAPAICore") := ["spec.apiKeySecret"]
@@ -62,6 +78,7 @@ deny contains msga if {
 	_uses_api_key(provider)
 	not _has_api_key_secret(config)
 	not _has_actor_jwt(config)
+	not _has_token_exchange(config)
 	not _passthrough_path(config)
 
 	msga := {

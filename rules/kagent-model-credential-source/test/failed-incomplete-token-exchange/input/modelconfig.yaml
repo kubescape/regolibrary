@@ -1,0 +1,9 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: incomplete-token-exchange
+spec:
+  provider: OpenAI
+  model: gpt-4o
+  tokenExchange:
+    tokenUrl: https://sts.example.com/token

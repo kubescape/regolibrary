@@ -1,0 +1,12 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: sapaicore-token-exchange
+spec:
+  provider: SAPAICore
+  model: gpt-4o
+  tokenExchange:
+    tokenUrl: https://sts.example.com/token
+    subjectActorJwt:
+      audiences:
+        - sts.example.com

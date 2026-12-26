@@ -16,7 +16,7 @@ Kagent `Harness`, `SandboxTemplate`, `RemoteMCPServer`, `ModelProviderConfig`,
 | C-0315 | Opt-in, explicit empty SandboxTemplate egress list |
 | C-0316 | SandboxTemplate claim override policies |
 | C-0317 | WorkerPool `spec.template.resources.limits` ceilings |
-| C-0323 | Kagent model credentials: no `tokenPassthrough` on `ModelConfig` or `ModelProviderConfig`, and `spec.apiKeySecret` or `spec.actorJwt` on a `ModelConfig` for an API-key provider |
+| C-0323 | Kagent model credentials: no `tokenPassthrough` on `ModelConfig` or `ModelProviderConfig`, and `spec.apiKeySecret`, `spec.actorJwt` or `spec.tokenExchange` on a `ModelConfig` for an API-key provider |
 | C-0326 | Kagent plaintext HTTP upstream URLs across `RemoteMCPServer`, `ModelProviderConfig`, `ModelConfig` (excluding `foundry.endpointFrom`), and `EgressPolicy` origins |
 | C-0327 | Kagent RemoteMCPServer authentication: a credential header in `spec.headersFrom`, `spec.tokenPassthrough: true`, or `spec.actorJwt` |
 
@@ -136,7 +136,11 @@ Notes on the choices:
   can do. A `ModelConfig` without `spec.provider` is checked as `OpenAI`, the
   CRD default. A missing `spec.apiKeySecret` passes for `Bedrock`, `Foundry`,
   `GeminiVertexAI` and `AnthropicVertexAI`, which use an ambient identity, and
-  for `Ollama`, which usually needs no credential. A self-hosted
+  for `Ollama`, which usually needs no credential. `spec.tokenExchange` (Kagent
+  v1.1.1 and later) counts when it has a `tokenUrl` and at least one
+  `subjectActorJwt` audience; the token endpoint itself is not checked. Neither
+  it nor `spec.actorJwt` counts for `SAPAICore`, where Kagent rejects both. A
+  self-hosted
   OpenAI-compatible endpoint without a key is reported, because the resource
   does not show whether the endpoint is meant to be open. A
   `ModelProviderConfig` is reported only for `tokenPassthrough`. The OWASP
