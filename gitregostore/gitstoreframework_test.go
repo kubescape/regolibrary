@@ -2,9 +2,13 @@ package gitregostore
 
 import (
 	"context"
+	"runtime"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	opapolicy "github.com/kubescape/opa-utils/reporthandling"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -124,4 +128,103 @@ func TestChangingAReturnedFrameworkLeavesTheStoreUnchanged(t *testing.T) {
 	control, err := gs.GetOPAControlByFrameworkNameAndControlName("fw", "ctl")
 	require.NoError(t, err)
 	assert.Equal(t, "C-9999", control.ControlID)
+}
+
+// Publishing releases while list lookups run must neither deadlock nor hand
+// back a mix of two releases. The frameworks list their controls inline
+// without rules, so every lookup fills the rules from the controls and rules
+// of the store, the path that nests the control and rule locks. Each release
+// names its framework, control and rule after itself, so a framework whose
+// rules come from the other release shows a mixed snapshot. Run with -race.
+func TestPublicationWithRepeatedFrameworkListLookups(t *testing.T) {
+	release := func(label string) *releaseArtifacts {
+		art := validArtifacts(map[string]string{
+			frameworksJsonFileName:            `[{"name":"fw-` + label + `","typeTags":["compliance"],"controls":[{"name":"ctl-` + label + `","controlID":"C-9999"}]}]`,
+			controlsJsonFileName:              `[{"name":"ctl-` + label + `","controlID":"C-9999"}]`,
+			rulesJsonFileName:                 `[{"name":"rule-` + label + `"}]`,
+			frameworkControlRelationsFileName: "frameworkName,ControlID\nfw-" + label + ",C-9999\n",
+			ControlRuleRelationsFileName:      "ControlID,RuleName\nC-9999,rule-" + label + "\n",
+		})
+		art.securityFrameworks = `[{"name":"sec-` + label + `","typeTags":["security"],"controls":[{"name":"ctl-` + label + `","controlID":"C-9999"}]}]`
+		art.hasSecurity = true
+		return art
+	}
+	stateA, stateB := release("A"), release("B")
+
+	gs := &GitRegoStore{}
+	require.NoError(t, gs.applyRelease(context.Background(), stateA))
+
+	// checkConsistent fails if a framework's filled rules come from the
+	// other release than the framework itself.
+	checkConsistent := func(fw opapolicy.Framework) {
+		label := fw.Name[len(fw.Name)-1:]
+		for _, c := range fw.Controls {
+			if assert.Len(t, c.Rules, 1, "framework %s", fw.Name) {
+				assert.Equal(t, "rule-"+label, c.Rules[0].Name, "framework %s has rules from another release", fw.Name)
+			}
+		}
+	}
+
+	stop := make(chan struct{})
+	var rounds atomic.Int64
+	var wg sync.WaitGroup
+	for i := 0; i < 4; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				fws, err := gs.GetOPAFrameworks()
+				if assert.NoError(t, err) {
+					for _, fw := range fws {
+						checkConsistent(fw)
+					}
+				}
+				secs, err := gs.GetOPASecurityFrameworks()
+				if assert.NoError(t, err) {
+					for _, fw := range secs {
+						checkConsistent(fw)
+					}
+				}
+				for _, label := range []string{"A", "B"} {
+					if fw, err := gs.GetOPAFrameworkByName("fw-" + label); err == nil {
+						checkConsistent(*fw)
+					} else {
+						assertFoundOrNotFound(t, err)
+					}
+				}
+				rounds.Add(1)
+			}
+		}()
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; i < 200; i++ {
+			// let the readers run between publications
+			waitFor := rounds.Load() + 4
+			for deadline := time.Now().Add(5 * time.Second); rounds.Load() < waitFor && time.Now().Before(deadline); {
+				runtime.Gosched()
+			}
+			next := stateA
+			if i%2 == 0 {
+				next = stateB
+			}
+			assert.NoError(t, gs.applyRelease(context.Background(), next))
+		}
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(30 * time.Second):
+		t.Fatal("applyRelease did not finish: deadlock with concurrent framework list lookups")
+	}
+	close(stop)
+	wg.Wait()
+	assert.Positive(t, rounds.Load(), "the readers never ran")
 }
