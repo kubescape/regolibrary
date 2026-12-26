@@ -1,0 +1,27 @@
+[
+  {
+    "alertMessage": "ModelConfig 'sap-no-secret' has no credential source for provider SAPAICore",
+    "failedPaths": [],
+    "reviewPaths": [],
+    "fixPaths": [
+      {
+        "path": "spec.apiKeySecret",
+        "value": "YOUR_VALUE"
+      }
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "ModelConfig",
+          "metadata": {
+            "name": "sap-no-secret"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,11 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: sap-secret
+spec:
+  provider: SAPAICore
+  model: gpt-4o
+  apiKeySecret: sap-ai-core
+  sapAICore:
+    baseUrl: https://api.ai.example.com
+    authUrl: https://tenant.authentication.example.com

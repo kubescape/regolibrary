@@ -65,6 +65,10 @@ func TestAgentRuntimeFrameworkContract(t *testing.T) {
 		"C-0315": {"agent-sandbox-strict-egress", templates},
 		"C-0316": {"agent-sandbox-claim-overrides", templates},
 		"C-0317": {"worker-pod-resource-ceilings", workers},
+		"C-0323": {"kagent-model-credential-source", []string{
+			"api.kagent.dev/v1alpha3/ModelConfig",
+			"api.kagent.dev/v1alpha3/ModelProviderConfig",
+		}},
 		"C-0326": {"kagent-plaintext-upstream-endpoint", []string{
 			"api.kagent.dev/v1alpha3/RemoteMCPServer",
 			"api.kagent.dev/v1alpha3/ModelProviderConfig",

@@ -1,0 +1,28 @@
+{
+  "name": "kagent-model-credential-source",
+  "attributes": {
+    "hostSensorRule": "false",
+    "imageScanRelated": false
+  },
+  "ruleLanguage": "Rego",
+  "match": [
+    {
+      "apiGroups": [
+        "api.kagent.dev"
+      ],
+      "apiVersions": [
+        "v1alpha3"
+      ],
+      "resources": [
+        "ModelConfig",
+        "ModelProviderConfig"
+      ]
+    }
+  ],
+  "ruleDependencies": [],
+  "configInputs": [],
+  "controlConfigInputs": [],
+  "description": "Fails when a Kagent ModelConfig or ModelProviderConfig forwards the caller's token to the model provider, or when a ModelConfig for an API-key provider has no credential source.",
+  "remediation": "Disable spec.tokenPassthrough and set spec.apiKeySecret to a Kubernetes Secret that contains the provider credential, or use spec.actorJwt where the provider supports it.",
+  "ruleQuery": "armo_builtins"
+}
