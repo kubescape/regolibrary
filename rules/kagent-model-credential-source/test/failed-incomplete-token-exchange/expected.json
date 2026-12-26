@@ -1,0 +1,31 @@
+[
+  {
+    "alertMessage": "ModelConfig 'incomplete-token-exchange' has no credential source for provider OpenAI",
+    "failedPaths": [],
+    "reviewPaths": [],
+    "fixPaths": [
+      {
+        "path": "spec.apiKeySecret",
+        "value": "YOUR_VALUE"
+      },
+      {
+        "path": "spec.apiKeySecretKey",
+        "value": "YOUR_VALUE"
+      }
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "ModelConfig",
+          "metadata": {
+            "name": "incomplete-token-exchange"
+          }
+        }
+      ]
+    }
+  }
+]

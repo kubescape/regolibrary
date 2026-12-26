@@ -16,6 +16,7 @@ Kagent `Harness`, `SandboxTemplate`, `RemoteMCPServer`, `ModelProviderConfig`,
 | C-0315 | Opt-in, explicit empty SandboxTemplate egress list |
 | C-0316 | SandboxTemplate claim override policies |
 | C-0317 | WorkerPool `spec.template.resources.limits` ceilings |
+| C-0323 | Kagent model credentials: no `tokenPassthrough` on `ModelConfig` or `ModelProviderConfig`, and `spec.apiKeySecret`, `spec.actorJwt` or `spec.tokenExchange` on a `ModelConfig` for an API-key provider |
 | C-0326 | Kagent plaintext HTTP upstream URLs across `RemoteMCPServer`, `ModelProviderConfig`, `ModelConfig` (excluding `foundry.endpointFrom`), and `EgressPolicy` origins |
 | C-0327 | Kagent RemoteMCPServer authentication: a credential header in `spec.headersFrom`, `spec.tokenPassthrough: true`, or `spec.actorJwt` |
 
@@ -76,6 +77,7 @@ or prevent the prompt-level cause (for example LLM01 prompt injection).
 | C-0315 strict egress policy | LLM02 Sensitive Information Disclosure; LLM06 Excessive Agency (template policy only) | AML.T0025 Exfiltration via Cyber Means; AML.T0086 Exfiltration via AI Agent Tool Invocation (template policy only) | AML.M0032 Segmentation of AI Agent Components (template policy only) |
 | C-0316 claim override restrictions | — | — | — |
 | C-0317 Worker Pod resource ceilings | LLM10 Unbounded Consumption (only for a resource whose maximum is configured) | AML.T0029 Denial of AI Service; AML.T0034.002 Agentic Resource Consumption (local compute only; only for a resource whose maximum is configured) | AML.M0032 Segmentation of AI Agent Components (only for a resource whose maximum is configured) |
+| C-0323 model credential source | LLM02 Sensitive Information Disclosure (`tokenPassthrough` only) | — | — |
 | C-0326 plaintext upstream endpoint | LLM02 Sensitive Information Disclosure | — | — |
 | C-0327 MCP server authentication | LLM06 Excessive Agency (partial: a credential must be declared; whether the server enforces it is not checked) | — | AML.M0028 Enforce Access Controls for AI Agent Tools (caller authentication only, as declared) |
 
@@ -129,6 +131,21 @@ Notes on the choices:
 - **C-0316** stops claims from replacing template environment variables or
   volume claim templates. No OWASP entry or ATLAS technique describes this
   Kubernetes-level override cleanly, so it is left unmapped.
+- **C-0323** checks where a Kagent model credential comes from, not the
+  credential itself: it does not confirm that the Secret exists or what the key
+  can do. A `ModelConfig` without `spec.provider` is checked as `OpenAI`, the
+  CRD default. A missing `spec.apiKeySecret` passes for `Bedrock`, `Foundry`,
+  `GeminiVertexAI` and `AnthropicVertexAI`, which use an ambient identity, and
+  for `Ollama`, which usually needs no credential. `spec.tokenExchange` (Kagent
+  v1.1.1 and later) counts when it has a `tokenUrl` and at least one
+  `subjectActorJwt` audience; the token endpoint itself is not checked. Neither
+  it nor `spec.actorJwt` counts for `SAPAICore`, where Kagent rejects both. A
+  self-hosted
+  OpenAI-compatible endpoint without a key is reported, because the resource
+  does not show whether the endpoint is meant to be open. A
+  `ModelProviderConfig` is reported only for `tokenPassthrough`. The OWASP
+  mapping covers that case alone: the caller's token is disclosed to the model
+  provider.
 - **C-0327** checks only what a Kagent `RemoteMCPServer` declares:
   `spec.tokenPassthrough: true`, `spec.actorJwt`, or a credential header in
   `spec.headersFrom`. A header counts when its name, ignoring case, is

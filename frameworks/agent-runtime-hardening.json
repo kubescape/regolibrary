@@ -69,6 +69,12 @@
             }
         },
         {
+            "controlID": "C-0323",
+            "patch": {
+                "name": "Kagent model credential source"
+            }
+        },
+        {
             "controlID": "C-0326",
             "patch": {
                 "name": "Kagent plaintext upstream endpoint"
