@@ -46,6 +46,6 @@ is_storage_class_encrypted(storageclass) if {
 }
 
 is_storage_class_encrypted(storageclass) if {
-	# The in-tree name for the same Persistent Disks. The default StorageClass of GKE Standard clusters uses it
+	# The in-tree name for the same Persistent Disks, used by the `standard` StorageClass of GKE
 	storageclass.provisioner == "kubernetes.io/gce-pd"
 }
