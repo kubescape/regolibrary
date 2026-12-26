@@ -1,0 +1,24 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: my-policy
+  namespace: my-ns
+spec:
+  endpointSelector:
+    matchExpressions:
+    - key: app
+      operator: In
+      values: [my-app, other-app]
+    - key: k8s:env
+      operator: Exists
+    - key: any:tier
+      operator: NotIn
+      values: [frontend]
+    - key: public
+      operator: DoesNotExist
+  ingress:
+  - fromEndpoints:
+    - {}
+  egress:
+  - toEndpoints:
+    - {}

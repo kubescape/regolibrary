@@ -1,0 +1,19 @@
+[
+  {
+    "alertMessage": "my-job: no networkpolicy configured in labels",
+    "packagename": "armo_builtins",
+    "failedPaths": [],
+    "fixPaths": [],
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "batch/v1",
+          "kind": "Job",
+          "metadata": {
+            "name": "my-job"
+          }
+        }
+      ]
+    }
+  }
+]
