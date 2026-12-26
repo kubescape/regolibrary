@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-canary
+  labels:
+    app: web
+    track: canary
+spec:
+  containers:
+  - name: web
+    image: nginx:1.25

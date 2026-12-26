@@ -1,0 +1,16 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shard
+spec:
+  completionMode: Indexed
+  completions: 3
+  template:
+    metadata:
+      labels:
+        batch.kubernetes.io/job-completion-index: placeholder
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: main
+        image: busybox:1.36
