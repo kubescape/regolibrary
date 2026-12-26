@@ -1,0 +1,9 @@
+{
+    "postureControlInputs": {
+        "imageRepositoryAllowList": [
+            "docker.io",
+            "GHCR.IO",
+            "localhost"
+        ]
+    }
+}

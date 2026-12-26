@@ -52,10 +52,34 @@ deny contains msga if {
 }
 
 _image_in_allowed_list(image) if {
-	normalized_image := _docker_host_wrapper(image)
+	normalized_image := _normalized_image_candidates(image)[_]
 	allowedlist := data.postureControlInputs.imageRepositoryAllowList
-	registry := allowedlist[_]
+	registry := _lowercase_host_segment(allowedlist[_])
 	_image_matches_registry(normalized_image, registry)
+}
+
+_normalized_image_candidates(image) := [
+	sprintf("docker.io/library/%s", [image]),
+	sprintf("docker.io/%s", [image]),
+] if {
+	parts := split(image, "/")
+	count(parts) == 1
+}
+
+_normalized_image_candidates(image) := [_docker_host_wrapper(image)] if {
+	parts := split(image, "/")
+	count(parts) > 1
+}
+
+_lowercase_host_segment(value) := result if {
+	parts := split(value, "/")
+	count(parts) > 1
+	rest := concat("/", array.slice(parts, 1, count(parts)))
+	result := sprintf("%s/%s", [lower(parts[0]), rest])
+}
+
+_lowercase_host_segment(value) := lower(value) if {
+	not contains(value, "/")
 }
 
 _image_matches_registry(image, registry) if {
@@ -88,7 +112,7 @@ _image_matches_registry(image, registry) if {
 _docker_host_wrapper(image) := result if {
 	parts := split(image, "/")
 	count(parts) == 1
-	result := sprintf("docker.io/%s", [image])
+	result := sprintf("docker.io/library/%s", [image])
 }
 
 _docker_host_wrapper(image) := result if {
@@ -99,11 +123,12 @@ _docker_host_wrapper(image) := result if {
 	result := sprintf("docker.io/%s", [image])
 }
 
-_docker_host_wrapper(image) := image if {
+_docker_host_wrapper(image) := result if {
 	parts := split(image, "/")
 	count(parts) > 1
 	first := parts[0]
 	_is_registry_host(first)
+	result := _lowercase_host_segment(image)
 }
 
 _is_registry_host(host) if {
