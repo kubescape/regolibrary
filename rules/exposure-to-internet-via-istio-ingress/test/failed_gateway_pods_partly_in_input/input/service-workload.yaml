@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: only-app
+  namespace: istio-system
+spec:
+  selector:
+    matchLabels:
+      app: ingressgateway
+  template:
+    metadata:
+      labels:
+        app: ingressgateway
+    spec:
+      containers:
+      - name: main
+        image: istio/proxyv2:1.24.0

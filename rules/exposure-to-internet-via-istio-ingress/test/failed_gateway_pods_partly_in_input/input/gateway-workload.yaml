@@ -1,0 +1,18 @@
+# A third workload, whose pods have both labels, is not in the scanned files.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: only-istio
+  namespace: istio-system
+spec:
+  selector:
+    matchLabels:
+      istio: ingressgateway
+  template:
+    metadata:
+      labels:
+        istio: ingressgateway
+    spec:
+      containers:
+      - name: main
+        image: istio/proxyv2:1.24.0
