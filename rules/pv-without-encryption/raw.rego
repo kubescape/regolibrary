@@ -44,3 +44,8 @@ is_storage_class_encrypted(storageclass) if {
 	# GKE encryption is enabled by default https://cloud.google.com/blog/products/containers-kubernetes/exploring-container-security-use-your-own-keys-to-protect-your-data-on-gke
 	contains(storageclass.provisioner, "csi.storage.gke.io")
 }
+
+is_storage_class_encrypted(storageclass) if {
+	# The in-tree name for the same Persistent Disks. The default StorageClass of GKE Standard clusters uses it
+	storageclass.provisioner == "kubernetes.io/gce-pd"
+}
