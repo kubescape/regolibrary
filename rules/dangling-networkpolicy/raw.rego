@@ -62,24 +62,27 @@ match_expressions_mismatch(expressions, labels) if {
 expression_matches(expression, labels) if {
 	expression.operator == "In"
 	label_value := labels[expression.key]
+	is_string(label_value)
 	label_value in object.get(expression, "values", [])
 }
 expression_matches(expression, labels) if {
 	expression.operator == "NotIn"
-	not labels[expression.key]
+	not expression.key in object.keys(labels)
 }
 expression_matches(expression, labels) if {
 	expression.operator == "NotIn"
 	label_value := labels[expression.key]
+	# An unknown generated value could be one of the excluded strings.
+	is_string(label_value)
 	not label_value in object.get(expression, "values", [])
 }
 expression_matches(expression, labels) if {
 	expression.operator == "Exists"
-	labels[expression.key]
+	expression.key in object.keys(labels)
 }
 expression_matches(expression, labels) if {
 	expression.operator == "DoesNotExist"
-	not labels[expression.key]
+	not expression.key in object.keys(labels)
 }
 
 is_workload(wl) if {
@@ -94,11 +97,11 @@ pod_template_labels(wl) := labels if {
 pod_template_labels(wl) := labels if {
 	controller_kinds := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	controller_kinds[wl.kind]
-	labels := object.get(wl.spec.template.metadata, "labels", {})
+	labels := object.get(wl, ["spec", "template", "metadata", "labels"], {})
 }
 pod_template_labels(wl) := labels if {
 	wl.kind == "CronJob"
-	labels := object.get(wl.spec.jobTemplate.spec.template.metadata, "labels", {})
+	labels := object.get(wl, ["spec", "jobTemplate", "spec", "template", "metadata", "labels"], {})
 }
 
 selector_matches_workload(selector, wl) if {

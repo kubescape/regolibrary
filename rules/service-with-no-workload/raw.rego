@@ -79,12 +79,12 @@ pod_template_labels(wl) := labels if {
 pod_template_labels(wl) := labels if {
 	controller_kinds := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	controller_kinds[wl.kind]
-	labels := object.get(wl.spec.template.metadata, "labels", {})
+	labels := object.get(wl, ["spec", "template", "metadata", "labels"], {})
 }
 
 pod_template_labels(wl) := labels if {
 	wl.kind == "CronJob"
-	labels := object.get(wl.spec.jobTemplate.spec.template.metadata, "labels", {})
+	labels := object.get(wl, ["spec", "jobTemplate", "spec", "template", "metadata", "labels"], {})
 }
 
 # The StatefulSet controller labels every Pod with its name and ordinal on top
