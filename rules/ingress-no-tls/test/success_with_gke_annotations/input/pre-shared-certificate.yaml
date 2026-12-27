@@ -4,7 +4,6 @@ metadata:
   name: gke-pre-shared-certificate
   namespace: default
   annotations:
-    kubernetes.io/ingress.class: gce
     ingress.gcp.kubernetes.io/pre-shared-cert: shop-certificate
 spec:
   rules:

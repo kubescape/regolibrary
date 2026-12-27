@@ -29,28 +29,66 @@ has_tls(ingress) if {
 	count(ingress.spec.tls) > 0
 }
 
-# GKE and the Azure Application Gateway controller also take the certificate from an annotation
+# The controllers of the cloud providers can take the certificate from an annotation instead.
+# Other controllers ignore these annotations, so the class of the Ingress has to match too.
 has_tls(ingress) if {
+	is_gke_ingress(ingress)
 	certificate_annotations := {
 		"networking.gke.io/managed-certificates",
 		"ingress.gcp.kubernetes.io/pre-shared-cert",
-		"appgw.ingress.kubernetes.io/appgw-ssl-certificate",
 	}
 	annotation_is_set(ingress, certificate_annotations[_])
 }
 
+has_tls(ingress) if {
+	is_appgw_ingress(ingress)
+	annotation_is_set(ingress, "appgw.ingress.kubernetes.io/appgw-ssl-certificate")
+}
+
 # Without listen-ports, the AWS Load Balancer Controller opens an HTTPS listener if there is a certificate-arn
 has_tls(ingress) if {
+	is_alb_ingress(ingress)
 	annotation_is_set(ingress, "alb.ingress.kubernetes.io/certificate-arn")
 	not ingress.metadata.annotations["alb.ingress.kubernetes.io/listen-ports"]
 }
 
 # With listen-ports, one entry has to be HTTPS. It uses the certificate-arn or finds a certificate by the host name
 has_tls(ingress) if {
+	is_alb_ingress(ingress)
 	listeners := json.unmarshal(ingress.metadata.annotations["alb.ingress.kubernetes.io/listen-ports"])
+	is_array(listeners)
 	listeners[_].HTTPS
 }
 
 annotation_is_set(ingress, name) if {
 	trim_space(ingress.metadata.annotations[name]) != ""
 }
+
+# All three controllers read the class annotation before ingressClassName. An Ingress without any class can belong to
+# each of them, because they can be the default controller. GKE doesn't support ingressClassName.
+is_gke_ingress(ingress) if {
+	class_annotation(ingress) in {"gce", "gce-internal", "gce-regional-external", "gce-multi-cluster"}
+}
+
+is_gke_ingress(ingress) if {
+	class_annotation(ingress) == ""
+	class_name(ingress) == ""
+}
+
+is_appgw_ingress(ingress) if class_annotation(ingress) == "azure/application-gateway"
+
+is_appgw_ingress(ingress) if {
+	class_annotation(ingress) == ""
+	class_name(ingress) in {"azure-application-gateway", ""}
+}
+
+is_alb_ingress(ingress) if class_annotation(ingress) == "alb"
+
+is_alb_ingress(ingress) if {
+	class_annotation(ingress) == ""
+	class_name(ingress) in {"alb", ""}
+}
+
+class_annotation(ingress) := object.get(ingress.metadata, ["annotations", "kubernetes.io/ingress.class"], "")
+
+class_name(ingress) := object.get(ingress.spec, "ingressClassName", "")
