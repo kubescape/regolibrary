@@ -391,17 +391,17 @@ cpu_to_millicores(q) := n if {
 # digits so the result is exact. raw may be a plain decimal or use an exponent
 # ("1e-07"), which is how small YAML numbers are rendered.
 cpu_scale_decimal(raw, shift) := n if {
-	parts := regex.split("[eE]", raw)
+	parts := regex.split(`[eE]`, raw)
 	count(parts) <= 2
 	signed := cpu_split_sign(parts[0])
 	regex.match(`^[0-9]*\.?[0-9]*$`, signed[1])
-	regex.match("[0-9]", signed[1])
+	regex.match(`[0-9]`, signed[1])
 	exp := cpu_decimal_exponent(parts)
 	dp := split(signed[1], ".")
 	frac := cpu_fraction_digits(dp)
 	digits := cpu_strip_leading_zeros(concat("", [dp[0], frac]))
-	net := (shift + exp) - count(frac)
-	n := to_number(concat("", [signed[0], cpu_place_decimal(digits, net)]))
+	scale := (shift + exp) - count(frac)
+	n := to_number(concat("", [signed[0], cpu_place_decimal(digits, scale)]))
 }
 
 cpu_decimal_exponent(parts) := 0 if {
@@ -415,7 +415,7 @@ cpu_decimal_exponent(parts) := e if {
 
 cpu_parse_signed_int(s) := n if {
 	signed := cpu_split_sign(s)
-	regex.match("^[0-9]+$", signed[1])
+	regex.match(`^[0-9]+$`, signed[1])
 	n := to_number(concat("", [signed[0], cpu_strip_leading_zeros(signed[1])]))
 }
 
@@ -457,24 +457,22 @@ cpu_zeros(k) := concat("", ["0" | some i in numbers.range(1, k)]) if {
 	k > 0
 }
 
-# Render digits * 10^net as a decimal string that to_number accepts.
-cpu_place_decimal(digits, _) := "0" if {
-	digits == "0"
+# Render digits * 10^scale as a decimal string that to_number accepts.
+cpu_place_decimal("0", _) := "0"
+
+cpu_place_decimal(digits, scale) := concat("", [digits, cpu_zeros(scale)]) if {
+	digits != "0"
+	scale >= 0
 }
 
-cpu_place_decimal(digits, net) := concat("", [digits, cpu_zeros(net)]) if {
+cpu_place_decimal(digits, scale) := concat("", [substring(digits, 0, count(digits) + scale), ".", substring(digits, count(digits) + scale, -1)]) if {
 	digits != "0"
-	net >= 0
+	scale < 0
+	count(digits) + scale > 0
 }
 
-cpu_place_decimal(digits, net) := concat("", [substring(digits, 0, count(digits) + net), ".", substring(digits, count(digits) + net, -1)]) if {
+cpu_place_decimal(digits, scale) := concat("", ["0.", cpu_zeros((0 - scale) - count(digits)), digits]) if {
 	digits != "0"
-	net < 0
-	count(digits) + net > 0
-}
-
-cpu_place_decimal(digits, net) := concat("", ["0.", cpu_zeros((0 - net) - count(digits)), digits]) if {
-	digits != "0"
-	net < 0
-	count(digits) + net <= 0
+	scale < 0
+	count(digits) + scale <= 0
 }
