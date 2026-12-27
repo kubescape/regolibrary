@@ -289,9 +289,9 @@ deny contains msga if {
 	}
 }
 
-# ============================================= pod-level values exceed min/max =============================================
+# ============================================= pod-level values outside min/max =============================================
 
-# Fails if the pod-level CPU limit exceeds min/max and a container has no limit of its own
+# Fails if the pod-level CPU limit is outside min/max and a container has no limit of its own
 deny contains msga if {
 	wl := input[_]
 	[path, pod_spec] := pod_spec_of(wl)
@@ -301,7 +301,7 @@ deny contains msga if {
 	msga := pod_level_message(wl, "limit", sprintf("%v.resources.limits.cpu", [path]))
 }
 
-# Fails if the pod-level CPU request exceeds min/max and a container has no request of its own
+# Fails if the pod-level CPU request is outside min/max and a container has no request of its own
 deny contains msga if {
 	wl := input[_]
 	[path, pod_spec] := pod_spec_of(wl)
@@ -313,7 +313,7 @@ deny contains msga if {
 }
 
 pod_level_message(wl, field, path) := {
-	"alertMessage": sprintf("%v: %v exceeds pod-level CPU %v", [wl.kind, wl.metadata.name, field]),
+	"alertMessage": sprintf("%v: %v has a pod-level CPU %v outside the configured range", [wl.kind, wl.metadata.name, field]),
 	"packagename": "armo_builtins",
 	"alertScore": 7,
 	"reviewPaths": [path],

@@ -277,9 +277,9 @@ deny contains msga if {
 	}
 }
 
-# ============================================= pod-level values exceed min/max =============================================
+# ============================================= pod-level values outside min/max =============================================
 
-# Fails if the pod-level memory limit exceeds min/max and a container has no limit of its own
+# Fails if the pod-level memory limit is outside min/max and a container has no limit of its own
 deny contains msga if {
 	wl := input[_]
 	[path, pod_spec] := pod_spec_of(wl)
@@ -289,7 +289,7 @@ deny contains msga if {
 	msga := pod_level_message(wl, "limit", sprintf("%v.resources.limits.memory", [path]))
 }
 
-# Fails if the pod-level memory request exceeds min/max and a container has no request of its own
+# Fails if the pod-level memory request is outside min/max and a container has no request of its own
 deny contains msga if {
 	wl := input[_]
 	[path, pod_spec] := pod_spec_of(wl)
@@ -301,7 +301,7 @@ deny contains msga if {
 }
 
 pod_level_message(wl, field, path) := {
-	"alertMessage": sprintf("%v: %v exceeds pod-level memory %v", [wl.kind, wl.metadata.name, field]),
+	"alertMessage": sprintf("%v: %v has a pod-level memory %v outside the configured range", [wl.kind, wl.metadata.name, field]),
 	"packagename": "armo_builtins",
 	"alertScore": 7,
 	"reviewPaths": [path],

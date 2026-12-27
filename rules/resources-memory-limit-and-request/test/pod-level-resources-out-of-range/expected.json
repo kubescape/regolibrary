@@ -1,6 +1,6 @@
 [
   {
-    "alertMessage": "CronJob: cronjob-below-min exceeds pod-level memory limit",
+    "alertMessage": "CronJob: cronjob-below-min has a pod-level memory limit outside the configured range",
     "alertObject": {
       "k8sApiObjects": [
         {
@@ -24,7 +24,7 @@
     "ruleStatus": ""
   },
   {
-    "alertMessage": "CronJob: cronjob-below-min exceeds pod-level memory request",
+    "alertMessage": "CronJob: cronjob-below-min has a pod-level memory request outside the configured range",
     "alertObject": {
       "k8sApiObjects": [
         {
@@ -48,7 +48,7 @@
     "ruleStatus": ""
   },
   {
-    "alertMessage": "Deployment: deployment-request exceeds pod-level memory request",
+    "alertMessage": "Deployment: deployment-request has a pod-level memory request outside the configured range",
     "alertObject": {
       "k8sApiObjects": [
         {
@@ -72,7 +72,7 @@
     "ruleStatus": ""
   },
   {
-    "alertMessage": "Pod: pod-limit-only exceeds pod-level memory limit",
+    "alertMessage": "Pod: pod-limit-only has a pod-level memory limit outside the configured range",
     "alertObject": {
       "k8sApiObjects": [
         {
@@ -96,7 +96,7 @@
     "ruleStatus": ""
   },
   {
-    "alertMessage": "Pod: pod-limit-only exceeds pod-level memory request",
+    "alertMessage": "Pod: pod-limit-only has a pod-level memory request outside the configured range",
     "alertObject": {
       "k8sApiObjects": [
         {
@@ -120,7 +120,7 @@
     "ruleStatus": ""
   },
   {
-    "alertMessage": "Pod: pod-one-container-without exceeds pod-level memory limit",
+    "alertMessage": "Pod: pod-one-container-without has a pod-level memory limit outside the configured range",
     "alertObject": {
       "k8sApiObjects": [
         {
