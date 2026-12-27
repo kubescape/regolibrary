@@ -4,7 +4,7 @@ package armo_builtins
 import rego.v1
 
 # Ephemeral containers are excluded because Kubernetes forbids their resources field.
-# Requests can also be set for the whole pod in spec.resources. If only its limits are set, Kubernetes adds the requests.
+# Requests can also be set for the whole pod in spec.resources.
 #  ================================== no memory requests ==================================
 # Fails if pod does not have container with memory requests
 deny contains msga if {
@@ -13,8 +13,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := pod.spec[container_type][i]
 	not container.resources.requests.memory
-	not pod.spec.resources.requests.memory
-	not pod.spec.resources.limits.memory
+	not pod_level_request(pod.spec)
 	fixPaths := [{"path": sprintf("spec.%v[%v].resources.requests.memory", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
 	msga := {
@@ -35,8 +34,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := wl.spec.template.spec[container_type][i]
 	not container.resources.requests.memory
-	not wl.spec.template.spec.resources.requests.memory
-	not wl.spec.template.spec.resources.limits.memory
+	not pod_level_request(wl.spec.template.spec)
 	fixPaths := [{"path": sprintf("spec.template.spec.%v[%v].resources.requests.memory", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
 	msga := {
@@ -56,8 +54,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container = wl.spec.jobTemplate.spec.template.spec[container_type][i]
 	not container.resources.requests.memory
-	not wl.spec.jobTemplate.spec.template.spec.resources.requests.memory
-	not wl.spec.jobTemplate.spec.template.spec.resources.limits.memory
+	not pod_level_request(wl.spec.jobTemplate.spec.template.spec)
 	fixPaths := [{"path": sprintf("spec.jobTemplate.spec.template.spec.%v[%v].resources.requests.memory", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
 	msga := {
@@ -68,4 +65,20 @@ deny contains msga if {
 		"failedPaths": [],
 		"alertObject": {"k8sApiObjects": [wl]},
 	}
+}
+
+# The memory request set for the whole pod. If only the pod limit is set, the API server uses it as the pod request,
+# but only if no container sets a request or a limit for memory.
+pod_level_request(pod_spec) := {"value": pod_spec.resources.requests.memory, "path": "resources.requests.memory"}
+
+pod_level_request(pod_spec) := {"value": pod_spec.resources.limits.memory, "path": "resources.limits.memory"} if {
+	not pod_spec.resources.requests.memory
+	not any_container_sets_memory(pod_spec)
+}
+
+any_container_sets_memory(pod_spec) if {
+	some container_type in {"containers", "initContainers"}
+	some container in pod_spec[container_type]
+	some field in {"requests", "limits"}
+	container.resources[field].memory
 }

@@ -1,0 +1,16 @@
+{
+    "postureControlInputs": {
+        "memory_limit_max": [
+            "4Gi"
+        ],
+        "memory_limit_min": [
+            "64Mi"
+        ],
+        "memory_request_max": [
+            "3Gi"
+        ],
+        "memory_request_min": [
+            "64Mi"
+        ]
+    }
+}

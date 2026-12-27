@@ -1,0 +1,146 @@
+[
+  {
+    "alertMessage": "CronJob: cronjob-below-min exceeds pod-level memory limit",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "batch/v1",
+          "kind": "CronJob",
+          "metadata": {
+            "name": "cronjob-below-min"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [
+      "spec.jobTemplate.spec.template.spec.resources.limits.memory"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.jobTemplate.spec.template.spec.resources.limits.memory"
+    ],
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "CronJob: cronjob-below-min exceeds pod-level memory request",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "batch/v1",
+          "kind": "CronJob",
+          "metadata": {
+            "name": "cronjob-below-min"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [
+      "spec.jobTemplate.spec.template.spec.resources.limits.memory"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.jobTemplate.spec.template.spec.resources.limits.memory"
+    ],
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "Deployment: deployment-request exceeds pod-level memory request",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "metadata": {
+            "name": "deployment-request"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [
+      "spec.template.spec.resources.requests.memory"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.template.spec.resources.requests.memory"
+    ],
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "Pod: pod-limit-only exceeds pod-level memory limit",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "pod-limit-only"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [
+      "spec.resources.limits.memory"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.resources.limits.memory"
+    ],
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "Pod: pod-limit-only exceeds pod-level memory request",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "pod-limit-only"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [
+      "spec.resources.limits.memory"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.resources.limits.memory"
+    ],
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "Pod: pod-one-container-without exceeds pod-level memory limit",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "pod-one-container-without"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [
+      "spec.resources.limits.memory"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.resources.limits.memory"
+    ],
+    "ruleStatus": ""
+  }
+]
