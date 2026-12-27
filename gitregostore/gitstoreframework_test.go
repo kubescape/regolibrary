@@ -219,12 +219,6 @@ func TestPublicationWithRepeatedFrameworkListLookups(t *testing.T) {
 		}
 	}()
 
-	select {
-	case <-done:
-	case <-time.After(30 * time.Second):
-		t.Fatal("applyRelease did not finish: deadlock with concurrent framework list lookups")
-	}
-	close(stop)
-	wg.Wait()
+	require.NoError(t, awaitPublicationAndReaders(30*time.Second, done, stop, &wg))
 	assert.Positive(t, rounds.Load(), "the readers never ran")
 }
