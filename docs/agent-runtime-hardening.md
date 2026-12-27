@@ -18,7 +18,7 @@ Kagent `Harness`, `SandboxTemplate`, `RemoteMCPServer`, `ModelProviderConfig`,
 | C-0317 | WorkerPool `spec.template.resources.limits` ceilings |
 | C-0323 | Kagent model credentials: no `tokenPassthrough` on `ModelConfig` or `ModelProviderConfig`, and `spec.apiKeySecret`, `spec.actorJwt` or `spec.tokenExchange` on a `ModelConfig` for an API-key provider |
 | C-0326 | Kagent plaintext HTTP upstream URLs across `RemoteMCPServer`, `ModelProviderConfig`, `ModelConfig` (excluding `foundry.endpointFrom`), and `EgressPolicy` origins |
-| C-0327 | Kagent RemoteMCPServer authentication: a credential header in `spec.headersFrom`, `spec.tokenPassthrough: true`, or `spec.actorJwt` |
+| C-0327 | Kagent RemoteMCPServer authentication: a credential header in `spec.headersFrom`, `spec.tokenPassthrough: true`, `spec.actorJwt`, or `spec.tokenExchange` |
 
 Runtime isolation reuses C-0297 and its `hardenedSandboxRuntimeClasses` input
 (default: `gvisor`); there is no second runtime-class control or allowlist.
@@ -147,8 +147,10 @@ Notes on the choices:
   mapping covers that case alone: the caller's token is disclosed to the model
   provider.
 - **C-0327** checks only what a Kagent `RemoteMCPServer` declares:
-  `spec.tokenPassthrough: true`, `spec.actorJwt`, or a credential header in
-  `spec.headersFrom`. A header counts when its name, ignoring case, is
+  `spec.tokenPassthrough: true`, `spec.actorJwt`, `spec.tokenExchange`, or a
+  credential header in `spec.headersFrom`. `spec.tokenExchange` (Kagent v1.1.1
+  and later) counts when it has a `tokenUrl` and at least one `subjectActorJwt`
+  audience; the token endpoint itself is not checked. A header counts when its name, ignoring case, is
   `Authorization`, contains `api-key` or `apikey`, or ends in `token`, and it
   has a non-empty literal `value` or any `valueFrom` reference. The match is on
   the name only, so a header such as `X-Apikey-Debug` also counts, and a
