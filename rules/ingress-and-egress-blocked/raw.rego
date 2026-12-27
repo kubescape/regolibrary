@@ -19,17 +19,31 @@ is_network_policy(obj) if {
 # Returns the list of CiliumNetworkPolicySpec entries, unifying the
 # `spec:` (single) and `specs:` (list) forms documented for CNP/CCNP CRDs.
 # Either field may be present; both is also legal in Cilium.
-# An entry without ingress and egress does not restrict the pods it selects, so
-# it is left out. Another entry of the policy may select other pods.
+# An entry that does not isolate the pods it selects is left out. Another entry
+# of the policy may select other pods.
 cilium_policy_specs(policy) := specs if {
 	from_spec := [s | s := policy.spec]
 	from_specs := object.get(policy, "specs", [])
-	specs := [s | some s in array.concat(from_spec, from_specs); cilium_has_direction(s)]
+	specs := [s | some s in array.concat(from_spec, from_specs); cilium_isolates_pods(s)]
 }
 
-cilium_has_direction(spec) if spec.ingress
+# Cilium rejects an entry without any rules.
+cilium_isolates_pods(spec) if {
+	some field in ["ingress", "ingressDeny", "egress", "egressDeny"]
+	count(spec[field]) > 0
+	some direction in ["ingress", "egress"]
+	cilium_default_deny(spec, direction)
+}
 
-cilium_has_direction(spec) if spec.egress
+# Pods are in default deny for each direction that has allow or deny rules,
+# unless enableDefaultDeny sets it for that direction.
+cilium_default_deny(spec, direction) := enabled if {
+	enabled := spec.enableDefaultDeny[direction]
+	is_boolean(enabled)
+} else if {
+	some field in [direction, concat("", [direction, "Deny"])]
+	count(spec[field]) > 0
+}
 
 # For pods
 deny contains msga if {
@@ -429,30 +443,11 @@ is_ingerss_egress_policy(networkpolicie) if {
 	networkpolicie.spec.policyTypes == null
 }
 
-# CiliumNetworkPolicy / CCNP: presence of `ingress`/`egress` on any spec entry
-# determines direction (CNP/CCNP have no `policyTypes`).
+# CiliumNetworkPolicy / CCNP have no `policyTypes`. See cilium_policy_specs for
+# the entries that count.
 is_ingerss_egress_policy(networkpolicie) if {
-	networkpolicie.kind == "CiliumNetworkPolicy"
-	spec := cilium_policy_specs(networkpolicie)[_]
-	spec.ingress
-}
-
-is_ingerss_egress_policy(networkpolicie) if {
-	networkpolicie.kind == "CiliumNetworkPolicy"
-	spec := cilium_policy_specs(networkpolicie)[_]
-	spec.egress
-}
-
-is_ingerss_egress_policy(networkpolicie) if {
-	networkpolicie.kind == "CiliumClusterwideNetworkPolicy"
-	spec := cilium_policy_specs(networkpolicie)[_]
-	spec.ingress
-}
-
-is_ingerss_egress_policy(networkpolicie) if {
-	networkpolicie.kind == "CiliumClusterwideNetworkPolicy"
-	spec := cilium_policy_specs(networkpolicie)[_]
-	spec.egress
+	networkpolicie.kind in {"CiliumNetworkPolicy", "CiliumClusterwideNetworkPolicy"}
+	count(cilium_policy_specs(networkpolicie)) > 0
 }
 
 list_contains(list, element) if {
