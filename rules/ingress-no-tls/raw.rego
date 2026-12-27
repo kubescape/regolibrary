@@ -32,12 +32,14 @@ has_tls(ingress) if {
 # The controllers of the cloud providers can take the certificate from an annotation instead.
 # Other controllers ignore these annotations, so the class of the Ingress has to match too.
 has_tls(ingress) if {
-	is_gke_ingress(ingress)
-	certificate_annotations := {
-		"networking.gke.io/managed-certificates",
-		"ingress.gcp.kubernetes.io/pre-shared-cert",
-	}
-	annotation_is_set(ingress, certificate_annotations[_])
+	gke_class(ingress) in {"gce", "gce-internal", "gce-regional-external", "gce-multi-cluster"}
+	annotation_is_set(ingress, "ingress.gcp.kubernetes.io/pre-shared-cert")
+}
+
+# The controller of the managed certificates skips all other GKE classes
+has_tls(ingress) if {
+	gke_class(ingress) == "gce"
+	annotation_is_set(ingress, "networking.gke.io/managed-certificates")
 }
 
 has_tls(ingress) if {
@@ -66,11 +68,9 @@ annotation_is_set(ingress, name) if {
 
 # All three controllers read the class annotation before ingressClassName. An Ingress without any class can belong to
 # each of them, because they can be the default controller. GKE doesn't support ingressClassName.
-is_gke_ingress(ingress) if {
-	class_annotation(ingress) in {"gce", "gce-internal", "gce-regional-external", "gce-multi-cluster"}
-}
+gke_class(ingress) := class_annotation(ingress) if class_annotation(ingress) != ""
 
-is_gke_ingress(ingress) if {
+gke_class(ingress) := "gce" if {
 	class_annotation(ingress) == ""
 	class_name(ingress) == ""
 }

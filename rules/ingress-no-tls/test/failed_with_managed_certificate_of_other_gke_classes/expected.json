@@ -1,0 +1,50 @@
+[
+    {
+        "alertMessage": "Ingress 'gke-internal-managed-certificate' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "gke-internal-managed-certificate"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'gke-regional-managed-certificate' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "gke-regional-managed-certificate"
+                    }
+                }
+            ]
+        }
+    }
+]
