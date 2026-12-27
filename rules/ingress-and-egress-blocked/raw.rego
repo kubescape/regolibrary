@@ -19,11 +19,17 @@ is_network_policy(obj) if {
 # Returns the list of CiliumNetworkPolicySpec entries, unifying the
 # `spec:` (single) and `specs:` (list) forms documented for CNP/CCNP CRDs.
 # Either field may be present; both is also legal in Cilium.
+# An entry without ingress and egress does not restrict the pods it selects, so
+# it is left out. Another entry of the policy may select other pods.
 cilium_policy_specs(policy) := specs if {
 	from_spec := [s | s := policy.spec]
 	from_specs := object.get(policy, "specs", [])
-	specs := array.concat(from_spec, from_specs)
+	specs := [s | some s in array.concat(from_spec, from_specs); cilium_has_direction(s)]
 }
+
+cilium_has_direction(spec) if spec.ingress
+
+cilium_has_direction(spec) if spec.egress
 
 # For pods
 deny contains msga if {
@@ -172,23 +178,33 @@ is_same_namespace(metadata1, metadata2) if {
 # Cilium matches an endpointSelector against endpoint identity labels. They
 # include the reserved key io.kubernetes.pod.namespace (derived from the pod's
 # namespace, never present in pod.metadata.labels), and by default leave out the
-# labels below, which are different for every pod or revision.
+# labels below.
 cilium_identity_labels(namespaced_metadata, pod_labels) := object.union(
 	{k: v | some k, v in pod_labels; not cilium_ignored_label(k)},
 	{"io.kubernetes.pod.namespace": object.get(namespaced_metadata, "namespace", "default")},
 )
 
+# The start of the keys that Cilium ignores, see defaultLabelPrefixCfg in its
+# pkg/labelsfilter. Keys such as app.kubernetes.io/name are not ignored.
 cilium_ignored_label(key) if {
-	key in {
-		"apps.kubernetes.io/pod-index",
-		"batch.kubernetes.io/controller-uid",
-		"batch.kubernetes.io/job-completion-index",
-		"controller-revision-hash",
-		"controller-uid",
-		"pod-template-generation",
-		"pod-template-hash",
-		"statefulset.kubernetes.io/pod-name",
-	}
+	some prefix in [
+		`annotation`,
+		`apps\.kubernetes\.io/pod-index`,
+		`batch\.kubernetes\.io/controller-uid`,
+		`batch\.kubernetes\.io/job-completion-index`,
+		`.*beta\.kubernetes\.io`,
+		`controller-revision-hash`,
+		`controller-uid`,
+		`etcd_node`,
+		`io\.kubernetes`,
+		`k8s\.io`,
+		`kubernetes\.io`,
+		`pod-template-generation`,
+		`pod-template-hash`,
+		`statefulset\.kubernetes\.io/pod-name`,
+		`topology\.kubernetes\.io`,
+	]
+	regex.match(concat("", ["^", prefix]), key)
 }
 
 # A selector key can name the source of the label. Pod labels have the source
@@ -203,6 +219,11 @@ cilium_endpoint_selector_matches(spec, labels) if {
 	is_object(selector)
 	match_labels := [{"key": key, "operator": "In", "values": [value]} | some key, value in selector.matchLabels]
 	match_expressions := [expression | some expression in selector.matchExpressions]
+
+	# An expression without a valid key is not the same as no expression.
+	every expression in match_expressions {
+		is_string(expression.key)
+	}
 	expressions := [object.union(expression, {"key": cilium_label_key(expression.key)}) |
 		some expression in array.concat(match_labels, match_expressions)
 	]
