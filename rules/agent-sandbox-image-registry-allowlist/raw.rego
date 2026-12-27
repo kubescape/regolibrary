@@ -53,8 +53,7 @@ deny contains msga if {
 
 _image_in_allowed_list(image) if {
 	normalized_image := _normalized_image_candidates(image)[_]
-	allowedlist := data.postureControlInputs.imageRepositoryAllowList
-	registry := _lowercase_host_segment(allowedlist[_])
+	registry := _lowercase_host_segment(data.postureControlInputs.imageRepositoryAllowList[_])
 	_image_matches_registry(normalized_image, registry)
 }
 
