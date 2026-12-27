@@ -1,0 +1,14 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-db
+  namespace: prod
+spec:
+  podSelector:
+    matchExpressions:
+      - key: apps.kubernetes.io/pod-index
+        operator: NotIn
+        values:
+          - "0"
+  policyTypes:
+    - Ingress
