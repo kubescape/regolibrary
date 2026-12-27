@@ -1,0 +1,15 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: my-policy
+  namespace: my-ns
+specs:
+- endpointSelector:
+    matchLabels:
+      app: my-app
+- endpointSelector:
+    matchLabels:
+      app: other
+  ingress:
+  - fromEndpoints:
+    - {}
