@@ -1,0 +1,266 @@
+[
+    {
+        "alertMessage": "Container: plain exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[0].resources.limits.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[0].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: milli exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[1].resources.limits.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[1].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: nano exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[2].resources.limits.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[2].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: micro exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[3].resources.limits.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[3].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: kilo exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[4].resources.limits.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[4].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: mega exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[5].resources.limits.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[5].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: giga exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[6].resources.limits.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[6].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: tera exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[7].resources.limits.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[7].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: peta exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[8].resources.limits.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[8].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: exa exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[9].resources.limits.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[9].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: request-kilo exceeds CPU-limit or request",
+        "reviewPaths": [
+            "spec.containers[10].resources.requests.cpu"
+        ],
+        "failedPaths": [
+            "spec.containers[10].resources.requests.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "suffixes"
+                    }
+                }
+            ]
+        }
+    }
+]

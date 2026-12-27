@@ -1,0 +1,50 @@
+[
+    {
+        "alertMessage": "Container: above-M exceeds CPU-limit or request",
+        "failedPaths": [
+            "spec.containers[10].resources.limits.cpu"
+        ],
+        "reviewPaths": [
+            "spec.containers[10].resources.limits.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "decimal-equality-max"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Container: request-above-k exceeds CPU-limit or request",
+        "failedPaths": [
+            "spec.containers[12].resources.requests.cpu"
+        ],
+        "reviewPaths": [
+            "spec.containers[12].resources.requests.cpu"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "decimal-equality-max"
+                    }
+                }
+            ]
+        }
+    }
+]
