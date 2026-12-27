@@ -1,0 +1,114 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: decimal-equality-reversed
+spec:
+  containers:
+  - name: eq-k
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: 0.004k
+        memory: 64Mi
+  - name: eq-M
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: 0.000004M
+        memory: 64Mi
+  - name: eq-G
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: 0.000000004G
+        memory: 64Mi
+  - name: eq-T
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: 0.000000000004T
+        memory: 64Mi
+  - name: eq-P
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: 0.000000000000004P
+        memory: 64Mi
+  - name: eq-E
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: 0.000000000000000004E
+        memory: 64Mi
+  - name: eq-u
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: 4000000u
+        memory: 64Mi
+  - name: eq-n
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: 4000000000n
+        memory: 64Mi
+  - name: eq-m
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: 4000m
+        memory: 64Mi
+  - name: eq-plain
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: '4'
+        memory: 64Mi
+  - name: above-plain
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: '5'
+        memory: 64Mi
+  - name: below-plain
+    image: nginx
+    resources:
+      requests:
+        cpu: '4'
+        memory: 64Mi
+      limits:
+        cpu: '3'
+        memory: 64Mi

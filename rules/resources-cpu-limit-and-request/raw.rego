@@ -343,43 +343,138 @@ compare_min(threshold, given) if {
 # Parse a Kubernetes CPU quantity string into millicores.
 # Accepts every decimal suffix Kubernetes accepts: n, u, m, none, k, M, G, T, P, E.
 # "500m" -> 500, "1" -> 1000, "0.5" -> 500, "2k" -> 2000000.
-# Same suffix handling as the sandbox and worker CPU ceiling rules.
+# Scaling moves the decimal point instead of multiplying or dividing, so a value
+# such as "0.004k" converts to exactly 4000 millicores. OPA's multiplication can
+# drift (0.004 * 1000000 == 3999.9999999999999998), which would break equality
+# with a threshold of "4".
 cpu_to_millicores(q) := n if {
 	s := sprintf("%v", [q])
 	endswith(s, "n")
-	n := to_number(trim_suffix(s, "n")) / 1000000
+	n := cpu_scale_decimal(trim_suffix(s, "n"), -6)
 } else := n if {
 	s := sprintf("%v", [q])
 	endswith(s, "u")
-	n := to_number(trim_suffix(s, "u")) / 1000
+	n := cpu_scale_decimal(trim_suffix(s, "u"), -3)
 } else := n if {
 	s := sprintf("%v", [q])
 	endswith(s, "m")
-	n := to_number(trim_suffix(s, "m"))
+	n := cpu_scale_decimal(trim_suffix(s, "m"), 0)
 } else := n if {
 	s := sprintf("%v", [q])
 	endswith(s, "k")
-	n := to_number(trim_suffix(s, "k")) * 1000000
+	n := cpu_scale_decimal(trim_suffix(s, "k"), 6)
 } else := n if {
 	s := sprintf("%v", [q])
 	endswith(s, "M")
-	n := to_number(trim_suffix(s, "M")) * 1000000000
+	n := cpu_scale_decimal(trim_suffix(s, "M"), 9)
 } else := n if {
 	s := sprintf("%v", [q])
 	endswith(s, "G")
-	n := to_number(trim_suffix(s, "G")) * 1000000000000
+	n := cpu_scale_decimal(trim_suffix(s, "G"), 12)
 } else := n if {
 	s := sprintf("%v", [q])
 	endswith(s, "T")
-	n := to_number(trim_suffix(s, "T")) * 1000000000000000
+	n := cpu_scale_decimal(trim_suffix(s, "T"), 15)
 } else := n if {
 	s := sprintf("%v", [q])
 	endswith(s, "P")
-	n := to_number(trim_suffix(s, "P")) * 1000000000000000000
+	n := cpu_scale_decimal(trim_suffix(s, "P"), 18)
 } else := n if {
 	s := sprintf("%v", [q])
 	endswith(s, "E")
-	n := to_number(trim_suffix(s, "E")) * 1000000000000000000000
+	n := cpu_scale_decimal(trim_suffix(s, "E"), 21)
 } else := n if {
-	n := to_number(q) * 1000
+	n := cpu_scale_decimal(sprintf("%v", [q]), 3)
+}
+
+# cpu_scale_decimal(raw, shift) returns raw * 10^shift, computed on the decimal
+# digits so the result is exact. raw may be a plain decimal or use an exponent
+# ("1e-07"), which is how small YAML numbers are rendered.
+cpu_scale_decimal(raw, shift) := n if {
+	parts := regex.split("[eE]", raw)
+	count(parts) <= 2
+	signed := cpu_split_sign(parts[0])
+	regex.match(`^[0-9]*\.?[0-9]*$`, signed[1])
+	regex.match("[0-9]", signed[1])
+	exp := cpu_decimal_exponent(parts)
+	dp := split(signed[1], ".")
+	frac := cpu_fraction_digits(dp)
+	digits := cpu_strip_leading_zeros(concat("", [dp[0], frac]))
+	net := (shift + exp) - count(frac)
+	n := to_number(concat("", [signed[0], cpu_place_decimal(digits, net)]))
+}
+
+cpu_decimal_exponent(parts) := 0 if {
+	count(parts) == 1
+}
+
+cpu_decimal_exponent(parts) := e if {
+	count(parts) == 2
+	e := cpu_parse_signed_int(parts[1])
+}
+
+cpu_parse_signed_int(s) := n if {
+	signed := cpu_split_sign(s)
+	regex.match("^[0-9]+$", signed[1])
+	n := to_number(concat("", [signed[0], cpu_strip_leading_zeros(signed[1])]))
+}
+
+cpu_split_sign(s) := ["-", trim_prefix(s, "-")] if {
+	startswith(s, "-")
+}
+
+cpu_split_sign(s) := ["", trim_prefix(s, "+")] if {
+	startswith(s, "+")
+}
+
+cpu_split_sign(s) := ["", s] if {
+	not startswith(s, "-")
+	not startswith(s, "+")
+}
+
+cpu_fraction_digits(dp) := "" if {
+	count(dp) == 1
+}
+
+cpu_fraction_digits(dp) := dp[1] if {
+	count(dp) == 2
+}
+
+cpu_strip_leading_zeros(s) := t if {
+	t := trim_left(s, "0")
+	t != ""
+}
+
+cpu_strip_leading_zeros(s) := "0" if {
+	trim_left(s, "0") == ""
+}
+
+cpu_zeros(k) := "" if {
+	k <= 0
+}
+
+cpu_zeros(k) := concat("", ["0" | some i in numbers.range(1, k)]) if {
+	k > 0
+}
+
+# Render digits * 10^net as a decimal string that to_number accepts.
+cpu_place_decimal(digits, _) := "0" if {
+	digits == "0"
+}
+
+cpu_place_decimal(digits, net) := concat("", [digits, cpu_zeros(net)]) if {
+	digits != "0"
+	net >= 0
+}
+
+cpu_place_decimal(digits, net) := concat("", [substring(digits, 0, count(digits) + net), ".", substring(digits, count(digits) + net, -1)]) if {
+	digits != "0"
+	net < 0
+	count(digits) + net > 0
+}
+
+cpu_place_decimal(digits, net) := concat("", ["0.", cpu_zeros((0 - net) - count(digits)), digits]) if {
+	digits != "0"
+	net < 0
+	count(digits) + net <= 0
 }
