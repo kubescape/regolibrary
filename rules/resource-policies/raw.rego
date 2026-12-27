@@ -13,7 +13,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := pod.spec[container_type][i]
 
-	fixPath := is_no_cpu_and_memory_limits_defined(container, start_of_path, container_type, i)
+	fixPath := is_no_cpu_and_memory_limits_defined(pod.spec, container, start_of_path, container_type, i)
 
 	msga := {
 		"alertMessage": sprintf("there are no cpu and memory  limits defined for container : %v", [container.name]),
@@ -36,7 +36,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := wl.spec.template.spec[container_type][i]
 
-	fixPath := is_no_cpu_and_memory_limits_defined(container, start_of_path, container_type, i)
+	fixPath := is_no_cpu_and_memory_limits_defined(wl.spec.template.spec, container, start_of_path, container_type, i)
 
 	msga := {
 		"alertMessage": sprintf("there are no cpu and memory limits defined for container : %v", [container.name]),
@@ -58,7 +58,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := wl.spec.jobTemplate.spec.template.spec[container_type][i]
 
-	fixPath := is_no_cpu_and_memory_limits_defined(container, start_of_path, container_type, i)
+	fixPath := is_no_cpu_and_memory_limits_defined(wl.spec.jobTemplate.spec.template.spec, container, start_of_path, container_type, i)
 
 	msga := {
 		"alertMessage": sprintf("there are no cpu and memory limits defined for container : %v", [container.name]),
@@ -70,33 +70,12 @@ deny contains msga if {
 	}
 }
 
-# no limits at all
-is_no_cpu_and_memory_limits_defined(container, start_of_path, container_type, i) := fixPath if {
-	not container.resources.limits
-	fixPath = [{"path": sprintf("%v%v[%v].resources.limits.cpu", [start_of_path, container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}, {"path": sprintf("%v%v[%v].resources.limits.memory", [start_of_path, container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
-}
-
-# only memory limit
-is_no_cpu_and_memory_limits_defined(container, start_of_path, container_type, i) := fixPath if {
-	container.resources.limits
-	not container.resources.limits.cpu
-	container.resources.limits.memory
-	fixPath = [{"path": sprintf("%v%v[%v].resources.limits.cpu", [start_of_path, container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
-}
-
-# only cpu limit
-is_no_cpu_and_memory_limits_defined(container, start_of_path, container_type, i) := fixPath if {
-	container.resources.limits
-	not container.resources.limits.memory
-	container.resources.limits.cpu
-	fixPath = [{"path": sprintf("%v%v[%v].resources.limits.memory", [start_of_path, container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
-	failed_path = ""
-}
-
-# limits but without capu and memory
-is_no_cpu_and_memory_limits_defined(container, start_of_path, container_type, i) := fixPath if {
-	container.resources.limits
-	not container.resources.limits.memory
-	not container.resources.limits.cpu
-	fixPath = [{"path": sprintf("%v%v[%v].resources.limits.cpu", [start_of_path, container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}, {"path": sprintf("%v%v[%v].resources.limits.memory", [start_of_path, container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
+# Limits can also be set for the whole pod in spec.resources. They apply to all of its containers.
+is_no_cpu_and_memory_limits_defined(pod_spec, container, start_of_path, container_type, i) := fixPath if {
+	fixPath := [{"path": sprintf("%v%v[%v].resources.limits.%v", [start_of_path, container_type, format_int(i, 10), resource]), "value": "YOUR_VALUE"} |
+		some resource in ["cpu", "memory"]
+		not container.resources.limits[resource]
+		not pod_spec.resources.limits[resource]
+	]
+	count(fixPath) > 0
 }
