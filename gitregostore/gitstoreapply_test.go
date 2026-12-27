@@ -491,6 +491,32 @@ func TestAwaitPublicationAndReaders(t *testing.T) {
 		require.ErrorContains(t, err, "readers did not stop")
 		require.Less(t, time.Since(start), 10*timeout)
 	})
+
+	t.Run("publication and reader shutdown share one deadline", func(t *testing.T) {
+		const (
+			timeout     = 400 * time.Millisecond
+			publication = 300 * time.Millisecond
+		)
+		done, stop := make(chan struct{}), make(chan struct{})
+		blocked := make(chan struct{})
+		defer close(blocked)
+		var wg sync.WaitGroup
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-blocked
+		}()
+		go func() {
+			time.Sleep(publication)
+			close(done)
+		}()
+		start := time.Now()
+		err := awaitPublicationAndReaders(timeout, done, stop, &wg)
+		require.ErrorContains(t, err, "readers did not stop")
+		// A deadline restarted after publication would return near
+		// publication+timeout (700ms) instead of near timeout.
+		require.Less(t, time.Since(start), publication+timeout*3/4)
+	})
 }
 
 // assertFoundOrNotFound accepts a successful lookup or a "not found" error.
