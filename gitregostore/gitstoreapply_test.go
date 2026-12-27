@@ -2,6 +2,7 @@ package gitregostore
 
 import (
 	"context"
+	"fmt"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -330,13 +331,7 @@ func TestApplyReleaseConcurrentReadersSeeConsistentState(t *testing.T) {
 		}
 	}()
 
-	select {
-	case <-done:
-	case <-time.After(30 * time.Second):
-		t.Fatal("applyRelease did not finish: possible deadlock with concurrent readers")
-	}
-	close(stop)
-	wg.Wait()
+	require.NoError(t, awaitPublicationAndReaders(30*time.Second, done, stop, &wg))
 
 	mixed.Range(func(k, _ any) bool {
 		t.Errorf("a reader observed a partially applied state: %v", k)
@@ -420,13 +415,82 @@ func TestApplyReleaseConcurrentAllGettersNoDeadlockOrRace(t *testing.T) {
 		}
 	}()
 
+	require.NoError(t, awaitPublicationAndReaders(15*time.Second, done, stop, &wg))
+}
+
+// awaitPublicationAndReaders waits for the publisher to close done, then
+// closes stop and waits for the readers in wg to return. One deadline covers
+// both steps: a reader blocked inside a getter never sees stop, so waiting for
+// it without a deadline would hang until the package-level test timeout.
+// stop is closed on every path, so readers that are not blocked can exit.
+func awaitPublicationAndReaders(timeout time.Duration, done <-chan struct{}, stop chan<- struct{}, wg *sync.WaitGroup) error {
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+
 	select {
 	case <-done:
-	case <-time.After(15 * time.Second):
-		t.Fatal("applyRelease did not finish: possible deadlock with concurrent readers")
+	case <-timer.C:
+		close(stop)
+		return fmt.Errorf("applyRelease did not finish within %v: possible deadlock with concurrent readers", timeout)
 	}
 	close(stop)
-	wg.Wait()
+
+	readersDone := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(readersDone)
+	}()
+	select {
+	case <-readersDone:
+		return nil
+	case <-timer.C:
+		return fmt.Errorf("readers did not stop within %v: a reader is blocked inside a getter", timeout)
+	}
+}
+
+func TestAwaitPublicationAndReaders(t *testing.T) {
+	const timeout = 100 * time.Millisecond
+
+	t.Run("publisher and readers finish", func(t *testing.T) {
+		done, stop := make(chan struct{}), make(chan struct{})
+		var wg sync.WaitGroup
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-stop
+		}()
+		close(done)
+		require.NoError(t, awaitPublicationAndReaders(timeout, done, stop, &wg))
+	})
+
+	t.Run("publisher does not finish", func(t *testing.T) {
+		done, stop := make(chan struct{}), make(chan struct{})
+		var wg sync.WaitGroup
+		err := awaitPublicationAndReaders(timeout, done, stop, &wg)
+		require.ErrorContains(t, err, "applyRelease did not finish")
+		select {
+		case <-stop:
+		default:
+			t.Fatal("stop was not closed")
+		}
+	})
+
+	t.Run("a reader is blocked after publication", func(t *testing.T) {
+		done, stop := make(chan struct{}), make(chan struct{})
+		blocked := make(chan struct{})
+		defer close(blocked)
+		var wg sync.WaitGroup
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-blocked // ignores stop, like a reader stuck inside a getter
+		}()
+		close(done)
+		start := time.Now()
+		err := awaitPublicationAndReaders(timeout, done, stop, &wg)
+		require.ErrorContains(t, err, "readers did not stop")
+		require.Less(t, time.Since(start), 10*timeout)
+	})
 }
 
 // assertFoundOrNotFound accepts a successful lookup or a "not found" error.
