@@ -162,18 +162,12 @@ volume_mounts(name, volume_mounts, str) := [path |
 	path := sprintf("%s.volumeMounts[%v]", [str, j])
 ]
 
+# /var/run is a link to /run on current Linux distributions, so both paths lead to the same socket
 is_runtime_socket_mounting(host_path) if {
-	host_path.path == "/var/run/docker.sock"
-}
-
-is_runtime_socket_mounting(host_path) if {
-	host_path.path == "/var/run/docker"
-}
-
-is_runtime_socket_mounting(host_path) if {
-	host_path.path == "/run/containerd/containerd.sock"
-}
-
-is_runtime_socket_mounting(host_path) if {
-	host_path.path == "/var/run/crio/crio.sock"
+	trim_prefix(host_path.path, "/var") in {
+		"/run/docker.sock",
+		"/run/docker",
+		"/run/containerd/containerd.sock",
+		"/run/crio/crio.sock",
+	}
 }
