@@ -72,7 +72,11 @@ is_appgw_ingress(ingress) if ingress_class_controllers(ingress) == {"azure/appli
 
 is_alb_ingress(ingress) if class_annotation(ingress) == "alb"
 
-is_alb_ingress(ingress) if ingress_class_controllers(ingress) == {"ingress.k8s.aws/alb"}
+# The AWS controller doesn't look at ingressClassName if the class annotation exists, not even if it is empty
+is_alb_ingress(ingress) if {
+	ingress_class_controllers(ingress) == {"ingress.k8s.aws/alb"}
+	not ingress.metadata.annotations["kubernetes.io/ingress.class"] == ""
+}
 
 class_annotation(ingress) := object.get(ingress.metadata, ["annotations", "kubernetes.io/ingress.class"], "")
 

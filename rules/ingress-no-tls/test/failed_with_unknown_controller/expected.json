@@ -72,6 +72,30 @@
         }
     },
     {
+        "alertMessage": "Ingress 'empty-class-annotation' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "empty-class-annotation"
+                    }
+                }
+            ]
+        }
+    },
+    {
         "alertMessage": "Ingress 'no-class-alb-certificate' has not TLS definition",
         "failedPaths": [],
         "fixPaths": [
