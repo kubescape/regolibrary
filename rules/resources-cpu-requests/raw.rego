@@ -4,6 +4,7 @@ package armo_builtins
 import rego.v1
 
 # Ephemeral containers are excluded because Kubernetes forbids their resources field.
+# Requests can also be set for the whole pod in spec.resources.
 # ==================================== no CPU requests =============================================
 # Fails if pod does not have container with CPU request
 deny contains msga if {
@@ -12,6 +13,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := pod.spec[container_type][i]
 	not container.resources.requests.cpu
+	not pod_level_request(pod.spec)
 
 	fixPaths := [{"path": sprintf("spec.%v[%v].resources.requests.cpu", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
@@ -34,6 +36,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := wl.spec.template.spec[container_type][i]
 	not container.resources.requests.cpu
+	not pod_level_request(wl.spec.template.spec)
 
 	fixPaths := [{"path": sprintf("spec.template.spec.%v[%v].resources.requests.cpu", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
@@ -55,6 +58,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container = wl.spec.jobTemplate.spec.template.spec[container_type][i]
 	not container.resources.requests.cpu
+	not pod_level_request(wl.spec.jobTemplate.spec.template.spec)
 
 	fixPaths := [{"path": sprintf("spec.jobTemplate.spec.template.spec.%v[%v].resources.requests.cpu", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
@@ -67,4 +71,20 @@ deny contains msga if {
 		"fixPaths": fixPaths,
 		"alertObject": {"k8sApiObjects": [wl]},
 	}
+}
+
+# The CPU request set for the whole pod. If only the pod limit is set, the API server uses it as the pod request,
+# but only if no container sets a request or a limit for CPU.
+pod_level_request(pod_spec) := {"value": pod_spec.resources.requests.cpu, "path": "resources.requests.cpu"}
+
+pod_level_request(pod_spec) := {"value": pod_spec.resources.limits.cpu, "path": "resources.limits.cpu"} if {
+	not pod_spec.resources.requests.cpu
+	not any_container_sets_cpu(pod_spec)
+}
+
+any_container_sets_cpu(pod_spec) if {
+	some container_type in {"containers", "initContainers"}
+	some container in pod_spec[container_type]
+	some field in {"requests", "limits"}
+	container.resources[field].cpu
 }

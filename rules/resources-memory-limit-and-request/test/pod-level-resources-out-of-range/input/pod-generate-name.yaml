@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  generateName: pod-generate-name-
+spec:
+  resources:
+    limits:
+      memory: 10Gi
+  containers:
+    - name: app
+      image: busybox:1.36

@@ -1,9 +1,10 @@
-# regal ignore:directory-package-mismatch 
+# regal ignore:directory-package-mismatch,file-length
 package armo_builtins
 
 import rego.v1
 
 # Ephemeral containers are excluded because Kubernetes forbids their resources field.
+# Limits and requests can also be set for the whole pod in spec.resources.
 # ==================================== no CPU requests =============================================
 # Fails if pod does not have container with CPU request
 deny contains msga if {
@@ -12,6 +13,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := pod.spec[container_type][i]
 	not container.resources.requests.cpu
+	not pod_level_request(pod.spec)
 
 	fixPaths := [{"path": sprintf("spec.%v[%v].resources.requests.cpu", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
@@ -34,6 +36,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := wl.spec.template.spec[container_type][i]
 	not container.resources.requests.cpu
+	not pod_level_request(wl.spec.template.spec)
 
 	fixPaths := [{"path": sprintf("spec.template.spec.%v[%v].resources.requests.cpu", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
@@ -55,6 +58,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container = wl.spec.jobTemplate.spec.template.spec[container_type][i]
 	not container.resources.requests.cpu
+	not pod_level_request(wl.spec.jobTemplate.spec.template.spec)
 
 	fixPaths := [{"path": sprintf("spec.jobTemplate.spec.template.spec.%v[%v].resources.requests.cpu", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
@@ -77,6 +81,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := pod.spec[container_type][i]
 	not container.resources.limits.cpu
+	not pod.spec.resources.limits.cpu
 
 	fixPaths := [{"path": sprintf("spec.%v[%v].resources.limits.cpu", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
@@ -99,6 +104,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := wl.spec.template.spec[container_type][i]
 	not container.resources.limits.cpu
+	not wl.spec.template.spec.resources.limits.cpu
 
 	fixPaths := [{"path": sprintf("spec.template.spec.%v[%v].resources.limits.cpu", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
@@ -120,6 +126,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container = wl.spec.jobTemplate.spec.template.spec[container_type][i]
 	not container.resources.limits.cpu
+	not wl.spec.jobTemplate.spec.template.spec.resources.limits.cpu
 
 	fixPaths := [{"path": sprintf("spec.jobTemplate.spec.template.spec.%v[%v].resources.limits.cpu", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
@@ -280,6 +287,62 @@ deny contains msga if {
 		"fixPaths": [],
 		"alertObject": {"k8sApiObjects": [wl]},
 	}
+}
+
+# ============================================= pod-level values outside min/max =============================================
+
+# Fails if the pod-level CPU limit is outside min/max and a container has no limit of its own
+deny contains msga if {
+	wl := input[_]
+	[path, pod_spec] := pod_spec_of(wl)
+	has_container_without(pod_spec, "limits")
+	is_limit_exceeded_cpu(pod_spec.resources.limits.cpu)
+
+	msga := pod_level_message(wl, "limit", sprintf("%v.resources.limits.cpu", [path]))
+}
+
+# Fails if the pod-level CPU request is outside min/max and a container has no request of its own
+deny contains msga if {
+	wl := input[_]
+	[path, pod_spec] := pod_spec_of(wl)
+	has_container_without(pod_spec, "requests")
+	request := pod_level_request(pod_spec)
+	is_req_exceeded_cpu(request.value)
+
+	msga := pod_level_message(wl, "request", sprintf("%v.%v", [path, request.path]))
+}
+
+pod_level_message(wl, field, path) := {
+	"alertMessage": sprintf("%v: %v has a pod-level CPU %v outside the configured range", [wl.kind, workload_name(wl), field]),
+	"packagename": "armo_builtins",
+	"alertScore": 7,
+	"reviewPaths": [path],
+	"failedPaths": [path],
+	"fixPaths": [],
+	"alertObject": {"k8sApiObjects": [wl]},
+}
+
+# objects created with metadata.generateName have no name yet
+workload_name(wl) := wl.metadata.name if {
+	wl.metadata.name != ""
+} else := object.get(wl, ["metadata", "generateName"], "")
+
+pod_spec_of(wl) := ["spec", wl.spec] if {
+	wl.kind == "Pod"
+}
+
+pod_spec_of(wl) := ["spec.template.spec", wl.spec.template.spec] if {
+	wl.kind in {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+}
+
+pod_spec_of(wl) := ["spec.jobTemplate.spec.template.spec", wl.spec.jobTemplate.spec.template.spec] if {
+	wl.kind == "CronJob"
+}
+
+has_container_without(pod_spec, field) if {
+	some container_type in {"containers", "initContainers"}
+	some container in pod_spec[container_type]
+	not container.resources[field].cpu
 }
 
 #################################################################################################################
@@ -475,4 +538,20 @@ cpu_place_decimal(digits, scale) := concat("", ["0.", cpu_zeros((0 - scale) - co
 	digits != "0"
 	scale < 0
 	count(digits) + scale <= 0
+}
+
+# The CPU request set for the whole pod. If only the pod limit is set, the API server uses it as the pod request,
+# but only if no container sets a request or a limit for CPU.
+pod_level_request(pod_spec) := {"value": pod_spec.resources.requests.cpu, "path": "resources.requests.cpu"}
+
+pod_level_request(pod_spec) := {"value": pod_spec.resources.limits.cpu, "path": "resources.limits.cpu"} if {
+	not pod_spec.resources.requests.cpu
+	not any_container_sets_cpu(pod_spec)
+}
+
+any_container_sets_cpu(pod_spec) if {
+	some container_type in {"containers", "initContainers"}
+	some container in pod_spec[container_type]
+	some field in {"requests", "limits"}
+	container.resources[field].cpu
 }

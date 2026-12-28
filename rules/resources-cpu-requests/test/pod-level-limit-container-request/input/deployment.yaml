@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-request-from-init
+spec:
+  selector:
+    matchLabels:
+      app: deployment-request-from-init
+  template:
+    metadata:
+      labels:
+        app: deployment-request-from-init
+    spec:
+      resources:
+        limits:
+          cpu: '2'
+      containers:
+        - name: app
+          image: busybox:1.36
+      initContainers:
+        - name: setup
+          image: busybox:1.36
+          resources:
+            limits:
+              cpu: '1'
+            requests:
+              cpu: '1'

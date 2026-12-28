@@ -4,6 +4,7 @@ package armo_builtins
 import rego.v1
 
 # Ephemeral containers are excluded because Kubernetes forbids their resources field.
+# Limits and requests can also be set for the whole pod in spec.resources.
 #  ================================== no memory limits ==================================
 # Fails if pod does not have container with memory-limits
 deny contains msga if {
@@ -12,6 +13,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := pod.spec[container_type][i]
 	not container.resources.limits.memory
+	not pod.spec.resources.limits.memory
 	fixPaths := [{"path": sprintf("spec.%v[%v].resources.limits.memory", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
 	msga := {
@@ -32,6 +34,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := wl.spec.template.spec[container_type][i]
 	not container.resources.limits.memory
+	not wl.spec.template.spec.resources.limits.memory
 	fixPaths := [{"path": sprintf("spec.template.spec.%v[%v].resources.limits.memory", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
 	msga := {
@@ -51,6 +54,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container = wl.spec.jobTemplate.spec.template.spec[container_type][i]
 	not container.resources.limits.memory
+	not wl.spec.jobTemplate.spec.template.spec.resources.limits.memory
 	fixPaths := [{"path": sprintf("spec.jobTemplate.spec.template.spec.%v[%v].resources.limits.memory", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
 	msga := {
@@ -71,6 +75,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := pod.spec[container_type][i]
 	not container.resources.requests.memory
+	not pod_level_request(pod.spec)
 	fixPaths := [{"path": sprintf("spec.%v[%v].resources.requests.memory", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
 	msga := {
@@ -91,6 +96,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container := wl.spec.template.spec[container_type][i]
 	not container.resources.requests.memory
+	not pod_level_request(wl.spec.template.spec)
 	fixPaths := [{"path": sprintf("spec.template.spec.%v[%v].resources.requests.memory", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
 	msga := {
@@ -110,6 +116,7 @@ deny contains msga if {
 	some container_type in {"containers", "initContainers"}
 	container = wl.spec.jobTemplate.spec.template.spec[container_type][i]
 	not container.resources.requests.memory
+	not pod_level_request(wl.spec.jobTemplate.spec.template.spec)
 	fixPaths := [{"path": sprintf("spec.jobTemplate.spec.template.spec.%v[%v].resources.requests.memory", [container_type, format_int(i, 10)]), "value": "YOUR_VALUE"}]
 
 	msga := {
@@ -270,6 +277,62 @@ deny contains msga if {
 	}
 }
 
+# ============================================= pod-level values outside min/max =============================================
+
+# Fails if the pod-level memory limit is outside min/max and a container has no limit of its own
+deny contains msga if {
+	wl := input[_]
+	[path, pod_spec] := pod_spec_of(wl)
+	has_container_without(pod_spec, "limits")
+	is_limit_exceeded_memory(pod_spec.resources.limits.memory)
+
+	msga := pod_level_message(wl, "limit", sprintf("%v.resources.limits.memory", [path]))
+}
+
+# Fails if the pod-level memory request is outside min/max and a container has no request of its own
+deny contains msga if {
+	wl := input[_]
+	[path, pod_spec] := pod_spec_of(wl)
+	has_container_without(pod_spec, "requests")
+	request := pod_level_request(pod_spec)
+	is_req_exceeded_memory(request.value)
+
+	msga := pod_level_message(wl, "request", sprintf("%v.%v", [path, request.path]))
+}
+
+pod_level_message(wl, field, path) := {
+	"alertMessage": sprintf("%v: %v has a pod-level memory %v outside the configured range", [wl.kind, workload_name(wl), field]),
+	"packagename": "armo_builtins",
+	"alertScore": 7,
+	"reviewPaths": [path],
+	"failedPaths": [path],
+	"fixPaths": [],
+	"alertObject": {"k8sApiObjects": [wl]},
+}
+
+# objects created with metadata.generateName have no name yet
+workload_name(wl) := wl.metadata.name if {
+	wl.metadata.name != ""
+} else := object.get(wl, ["metadata", "generateName"], "")
+
+pod_spec_of(wl) := ["spec", wl.spec] if {
+	wl.kind == "Pod"
+}
+
+pod_spec_of(wl) := ["spec.template.spec", wl.spec.template.spec] if {
+	wl.kind in {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+}
+
+pod_spec_of(wl) := ["spec.jobTemplate.spec.template.spec", wl.spec.jobTemplate.spec.template.spec] if {
+	wl.kind == "CronJob"
+}
+
+has_container_without(pod_spec, field) if {
+	some container_type in {"containers", "initContainers"}
+	some container in pod_spec[container_type]
+	not container.resources[field].memory
+}
+
 ######################################################################################################
 
 is_limit_exceeded_memory(memory_limit) if {
@@ -384,4 +447,20 @@ mem_to_bytes(q) := n if {
 	n := to_number(trim_suffix(s, "E")) * 1000000000000000000
 } else := n if {
 	n := to_number(q)
+}
+
+# The memory request set for the whole pod. If only the pod limit is set, the API server uses it as the pod request,
+# but only if no container sets a request or a limit for memory.
+pod_level_request(pod_spec) := {"value": pod_spec.resources.requests.memory, "path": "resources.requests.memory"}
+
+pod_level_request(pod_spec) := {"value": pod_spec.resources.limits.memory, "path": "resources.limits.memory"} if {
+	not pod_spec.resources.requests.memory
+	not any_container_sets_memory(pod_spec)
+}
+
+any_container_sets_memory(pod_spec) if {
+	some container_type in {"containers", "initContainers"}
+	some container in pod_spec[container_type]
+	some field in {"requests", "limits"}
+	container.resources[field].memory
 }
