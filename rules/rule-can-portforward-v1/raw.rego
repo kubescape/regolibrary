@@ -4,8 +4,9 @@ package armo_builtins
 import rego.v1
 
 deny contains msga if {
-	# "get" is enough before Kubernetes 1.35: a WebSocket connection starts with a GET request
-	# (feature gate AuthorizePodWebsocketUpgradeCreatePermission). The rule can't see the version.
+	# "get" is enough if the feature gate AuthorizePodWebsocketUpgradeCreatePermission is missing
+	# (before Kubernetes 1.35) or disabled: a WebSocket connection starts with a GET request.
+	# The rule can't see the configuration of the API server.
 	verbs := ["create", "get", "*"]
 	api_groups := ["", "*"]
 	# RBAC has no "pods/*" form: besides an exact match only "*" and
@@ -41,7 +42,7 @@ deny contains msga if {
 	])
 
 	msga := {
-		"alertMessage": sprintf("Subject: %s-%s can do port forwarding%s", [subjectVector.kind, subjectVector.name, version_note(rule)]),
+		"alertMessage": sprintf("Subject: %s-%s can do port forwarding%s", [subjectVector.kind, subjectVector.name, get_only_note(rule)]),
 		"alertScore": 3,
 		"reviewPaths": finalpath,
 		"failedPaths": finalpath,
@@ -54,10 +55,10 @@ deny contains msga if {
 	}
 }
 
-version_note(rule) := "" if {
+get_only_note(rule) := "" if {
 	some verb in rule.verbs
 	verb in ["create", "*"]
-} else := " on Kubernetes versions before 1.35"
+} else := ", unless the API server also requires the create verb (default since Kubernetes 1.35)"
 
 # for service accounts
 is_same_subjects(subjectVector, subject, rolebinding) if {

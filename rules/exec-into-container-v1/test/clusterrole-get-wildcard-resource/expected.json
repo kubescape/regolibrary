@@ -1,6 +1,6 @@
 [
     {
-        "alertMessage": "Subject: User-dave can exec into containers on Kubernetes versions before 1.35",
+        "alertMessage": "Subject: User-dave can exec into containers, unless the API server also requires the create verb (default since Kubernetes 1.35)",
         "reviewPaths": [
             "relatedObjects[1].rules[0].resources[0]",
             "relatedObjects[1].rules[0].verbs[0]",
