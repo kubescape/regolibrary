@@ -1,0 +1,68 @@
+[
+  {
+    "alertMessage": "RemoteMCPServer 'token-exchange-empty-audiences' declares no authentication for its MCP server",
+    "failedPaths": [],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.url"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 8,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "RemoteMCPServer",
+          "metadata": {
+            "name": "token-exchange-empty-audiences"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "RemoteMCPServer 'token-exchange-no-subject' declares no authentication for its MCP server",
+    "failedPaths": [],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.url"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 8,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "RemoteMCPServer",
+          "metadata": {
+            "name": "token-exchange-no-subject"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "RemoteMCPServer 'token-exchange-no-token-url' declares no authentication for its MCP server",
+    "failedPaths": [],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.url"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 8,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "RemoteMCPServer",
+          "metadata": {
+            "name": "token-exchange-no-token-url"
+          }
+        }
+      ]
+    }
+  }
+]

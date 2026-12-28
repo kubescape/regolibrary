@@ -1,0 +1,18 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: my-policy
+  namespace: my-ns
+spec:
+  endpointSelector:
+    matchLabels:
+      app: my-app
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  ingress:
+  - fromEndpoints:
+    - {}
+  egressDeny:
+  - toEntities:
+    - world

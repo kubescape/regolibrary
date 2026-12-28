@@ -1,0 +1,23 @@
+[
+  {
+    "alertMessage": "my-app: no networkpolicy configured in labels",
+    "packagename": "armo_builtins",
+    "failedPaths": [],
+    "fixPaths": [],
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "my-app",
+            "labels": {
+              "app.kubernetes.io/name": "my-app",
+              "kubernetes.io/hostname": "node-a"
+            }
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,12 @@
+{
+    "postureControlInputs": {
+        "cpu_limit_max": [
+            "4"
+        ],
+        "cpu_limit_min": [],
+        "cpu_request_max": [
+            "4"
+        ],
+        "cpu_request_min": []
+    }
+}

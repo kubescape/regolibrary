@@ -1,0 +1,23 @@
+[
+  {
+    "alertMessage": "Pod: my-app does not have ingress/egress defined",
+    "packagename": "armo_builtins",
+    "failedPaths": [],
+    "fixPaths": [],
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "my-app",
+            "labels": {
+              "app": "my-app"
+            }
+          }
+        }
+      ]
+    },
+    "alertScore": 7
+  }
+]
