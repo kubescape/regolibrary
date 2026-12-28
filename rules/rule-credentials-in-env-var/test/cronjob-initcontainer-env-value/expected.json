@@ -1,0 +1,54 @@
+[
+    {
+        "alertMessage": "Cronjob: init-value has sensitive information in initContainer environment variables",
+        "deletePaths": [
+            "spec.jobTemplate.spec.template.spec.initContainers[0].env[0].name",
+            "spec.jobTemplate.spec.template.spec.initContainers[0].env[0].value"
+        ],
+        "failedPaths": [
+            "spec.jobTemplate.spec.template.spec.initContainers[0].env[0].name",
+            "spec.jobTemplate.spec.template.spec.initContainers[0].env[0].value"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 9,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "batch/v1",
+                    "kind": "CronJob",
+                    "metadata": {
+                        "name": "init-value"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Cronjob: init-value has sensitive information in initContainer environment variables",
+        "deletePaths": [
+            "spec.jobTemplate.spec.template.spec.initContainers[0].env[1].name",
+            "spec.jobTemplate.spec.template.spec.initContainers[0].env[1].value"
+        ],
+        "failedPaths": [
+            "spec.jobTemplate.spec.template.spec.initContainers[0].env[1].name",
+            "spec.jobTemplate.spec.template.spec.initContainers[0].env[1].value"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 9,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "batch/v1",
+                    "kind": "CronJob",
+                    "metadata": {
+                        "name": "init-value"
+                    }
+                }
+            ]
+        }
+    }
+]

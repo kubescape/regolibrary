@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/sigstore/sigstore-go/pkg/testing/ca"
 	"github.com/sigstore/sigstore-go/pkg/tlog"
 	"github.com/sigstore/sigstore-go/pkg/tuf"
+	"github.com/stretchr/testify/require"
 )
 
 func Test_isControlID(t *testing.T) {
@@ -153,16 +155,34 @@ func TestNewGitRegoStore(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-
 			gs := NewGitRegoStore(tt.fields.BaseUrl, tt.fields.Owner, tt.fields.Repository, tt.fields.Path, tt.fields.Tag, tt.fields.Branch, 5)
 			if gs.URL != tt.wantedURL {
 				t.Errorf("setURL() = %v, want %v", gs.URL, tt.wantedURL)
 			}
-			gs.SetRegoObjects()
-			gs_tests(t, gs)
 
+			srv := newFixtureReleaseServer(t)
+			gs.URL = srv.URL
+			gs.httpClient = srv.Client()
+
+			require.NoError(t, gs.SetRegoObjects())
+			gs_tests(t, gs)
 		})
 	}
+
+	t.Run("preset constructors build expected URLs", func(t *testing.T) {
+		require.Equal(t,
+			"https://raw.githubusercontent.com/kubescape/regolibrary-dev/main/releaseDev/",
+			NewDevGitRegoStore(-1).URL,
+		)
+		require.Equal(t,
+			"https://github.com/kubescape/regolibrary/releases/download/v2",
+			NewGitRegoStoreV2(-1).URL,
+		)
+		require.Equal(t,
+			"https://github.com/kubescape/regolibrary/releases/latest/download",
+			NewDefaultGitRegoStore(-1).URL,
+		)
+	})
 }
 
 func TestSetFramework(t *testing.T) {
@@ -791,9 +811,9 @@ func TestFetchTrustedRootWithReadOnlyHome(t *testing.T) {
 		trustedRootCache.mu.Unlock()
 	}()
 
-	home, err := os.MkdirTemp("", "sigstore-readonly-home-*")
-	if err != nil {
-		t.Fatalf("failed to create temporary HOME: %v", err)
+	home, mkdirErr := os.MkdirTemp("", "sigstore-readonly-home-*")
+	if mkdirErr != nil {
+		t.Fatalf("failed to create temporary HOME: %v", mkdirErr)
 	}
 
 	defer func() {
@@ -826,7 +846,7 @@ func TestFetchTrustedRootWithReadOnlyHome(t *testing.T) {
 		return &root.LiveTrustedRoot{TrustedRoot: &root.TrustedRoot{}}, nil
 	}
 
-	_, err = fetchTrustedRoot(context.Background(), DefaultRequestTimeout)
+	_, err := fetchTrustedRoot(context.Background(), DefaultRequestTimeout)
 	if err != nil {
 		t.Fatalf("expected trusted-root fetch to succeed with read-only HOME: %v", err)
 	}
@@ -895,25 +915,25 @@ func TestVerifyChecksumManifestSignatureJSONBundle(t *testing.T) {
 	for _, entry := range tlogEntries {
 		protoEntry := entry.TransparencyLogEntry()
 
-		inclusionProof, err := virtualSigstore.GetInclusionProof(
+		inclusionProof, entryErr := virtualSigstore.GetInclusionProof(
 			protoEntry.CanonicalizedBody,
 		)
-		if err != nil {
-			t.Fatalf("failed to generate inclusion proof: %v", err)
+		if entryErr != nil {
+			t.Fatalf("failed to generate inclusion proof: %v", entryErr)
 		}
 
 		hashes := make([][]byte, 0, len(inclusionProof.Hashes))
 		for _, hash := range inclusionProof.Hashes {
-			decodedHash, err := hex.DecodeString(hash)
-			if err != nil {
-				t.Fatalf("failed to decode inclusion proof hash: %v", err)
+			decodedHash, decodeErr := hex.DecodeString(hash)
+			if decodeErr != nil {
+				t.Fatalf("failed to decode inclusion proof hash: %v", decodeErr)
 			}
 			hashes = append(hashes, decodedHash)
 		}
 
-		rootHash, err := hex.DecodeString(*inclusionProof.RootHash)
-		if err != nil {
-			t.Fatalf("failed to decode inclusion proof root hash: %v", err)
+		rootHash, entryErr := hex.DecodeString(*inclusionProof.RootHash)
+		if entryErr != nil {
+			t.Fatalf("failed to decode inclusion proof root hash: %v", entryErr)
 		}
 
 		protoEntry.KindVersion = &rekorpb.KindVersion{
@@ -921,7 +941,7 @@ func TestVerifyChecksumManifestSignatureJSONBundle(t *testing.T) {
 			Version: "0.0.1",
 		}
 
-		signedEntryTimestamp, err := virtualSigstore.RekorSignPayload(
+		signedEntryTimestamp, entryErr := virtualSigstore.RekorSignPayload(
 			tlog.RekorPayload{
 				Body:           protoEntry.CanonicalizedBody,
 				IntegratedTime: protoEntry.IntegratedTime,
@@ -929,8 +949,8 @@ func TestVerifyChecksumManifestSignatureJSONBundle(t *testing.T) {
 				LogID:          rekorLogID,
 			},
 		)
-		if err != nil {
-			t.Fatalf("failed to generate Rekor signed entry timestamp: %v", err)
+		if entryErr != nil {
+			t.Fatalf("failed to generate Rekor signed entry timestamp: %v", entryErr)
 		}
 
 		protoEntry.InclusionPromise = &rekorpb.InclusionPromise{
@@ -1078,4 +1098,89 @@ func TestVerifyChecksumManifestSignatureWithTrustedMaterialRejectsWrongIdentity(
 	if err == nil {
 		t.Fatal("expected wrong signer identity to fail verification")
 	}
+}
+
+func setHTTPRetryConfigForTest(t *testing.T, maxAttempts int, baseDelay time.Duration) {
+	t.Helper()
+	prevAttempts := httpMaxAttempts
+	prevDelay := httpRetryBaseDelay
+	httpMaxAttempts = maxAttempts
+	httpRetryBaseDelay = baseDelay
+	t.Cleanup(func() {
+		httpMaxAttempts = prevAttempts
+		httpRetryBaseDelay = prevDelay
+	})
+}
+
+func TestHttpGetterRetriesTransientStatus(t *testing.T) {
+	setHTTPRetryConfigForTest(t, 3, time.Millisecond)
+
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) < 3 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte("Backend.max_conn reached"))
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	t.Cleanup(srv.Close)
+
+	body, err := httpGetter(t.Context(), srv.Client(), srv.URL, 5*time.Second)
+	require.NoError(t, err)
+	require.Equal(t, "ok", body)
+	require.Equal(t, int32(3), calls.Load())
+}
+
+func TestHttpGetterStopsAfterMaxRetries(t *testing.T) {
+	setHTTPRetryConfigForTest(t, 3, time.Millisecond)
+
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte("Backend.max_conn reached"))
+	}))
+	t.Cleanup(srv.Close)
+
+	_, err := httpGetter(t.Context(), srv.Client(), srv.URL, 5*time.Second)
+	require.Error(t, err)
+	require.Equal(t, int32(3), calls.Load())
+}
+
+func TestHttpGetterDoesNotRetry404(t *testing.T) {
+	setHTTPRetryConfigForTest(t, 3, time.Millisecond)
+
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(srv.Close)
+
+	_, err := httpGetter(t.Context(), srv.Client(), srv.URL, 5*time.Second)
+	require.ErrorIs(t, err, errHTTPNotFound)
+	require.Equal(t, int32(1), calls.Load())
+}
+
+func TestHttpGetterRetryHonorsContextCancel(t *testing.T) {
+	setHTTPRetryConfigForTest(t, 3, 5*time.Second)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte("transient"))
+		cancel()
+	}))
+	t.Cleanup(srv.Close)
+
+	start := time.Now()
+	_, err := httpGetter(ctx, srv.Client(), srv.URL, 10*time.Second)
+	require.ErrorIs(t, err, context.Canceled)
+	require.Equal(t, int32(1), calls.Load())
+	require.Less(t, time.Since(start), 2*time.Second)
 }

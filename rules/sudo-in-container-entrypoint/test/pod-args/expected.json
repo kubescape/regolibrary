@@ -1,0 +1,74 @@
+[
+    {
+        "alertMessage": "container: shell-sudo in pod: args-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[0].args[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].args[1]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "args-demo"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "container: direct-sudo-arg in pod: args-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.containers[1].args[0]"
+        ],
+        "failedPaths": [
+            "spec.containers[1].args[0]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "args-demo"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "container: init-sudo-path in pod: args-demo  have sudo in entrypoint",
+        "fixPaths": [],
+        "reviewPaths": [
+            "spec.initContainers[0].args[0]"
+        ],
+        "failedPaths": [
+            "spec.initContainers[0].args[0]"
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "args-demo"
+                    }
+                }
+            ]
+        }
+    }
+]

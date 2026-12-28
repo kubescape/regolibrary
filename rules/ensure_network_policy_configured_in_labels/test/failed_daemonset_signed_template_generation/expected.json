@@ -1,0 +1,40 @@
+[
+    {
+        "alertMessage": "agent-minus: no networkpolicy configured in labels",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "DaemonSet",
+                    "metadata": {
+                        "name": "agent-minus"
+                    }
+                }
+            ]
+        },
+        "failedPaths": [],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "ruleStatus": ""
+    },
+    {
+        "alertMessage": "agent-plus: no networkpolicy configured in labels",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "DaemonSet",
+                    "metadata": {
+                        "name": "agent-plus"
+                    }
+                }
+            ]
+        },
+        "failedPaths": [],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "ruleStatus": ""
+    }
+]

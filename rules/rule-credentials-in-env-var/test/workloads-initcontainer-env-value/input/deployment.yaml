@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: init-value
+spec:
+  selector:
+    matchLabels:
+      app: init-value
+  template:
+    metadata:
+      labels:
+        app: init-value
+    spec:
+      initContainers:
+      - name: init
+        image: busybox:1.36.1
+        env:
+        - name: SIGNING_BLOB
+          value: "-----BEGIN RSA PRIVATE KEY-----"
+      containers:
+      - name: main
+        image: nginx:1.25

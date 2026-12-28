@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: public-entry
+  namespace: istio-system
+  labels:
+    team: edge
+spec:
+  type: LoadBalancer
+  selector:
+    app: gateway-proxy
+  ports:
+  - name: http2
+    port: 80
+    targetPort: 8080

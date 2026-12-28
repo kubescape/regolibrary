@@ -19,7 +19,7 @@ deny contains msga if {
 	obj_namespace(service) == podns
 	selector_matches(service.spec.selector, labels)
 
-	hasSSHPorts(service)
+	hasSSHPorts(service, object.get(pod, "spec", {}))
 
 	wlvector = {
 		"name": pod.metadata.name,
@@ -52,7 +52,7 @@ deny contains msga if {
 	obj_namespace(service) == obj_namespace(wl)
 	selector_matches(service.spec.selector, labels)
 
-	hasSSHPorts(service)
+	hasSSHPorts(service, object.get(wl, ["spec", "template", "spec"], {}))
 
 	wlvector = {
 		"name": wl.metadata.name,
@@ -84,7 +84,7 @@ deny contains msga if {
 	obj_namespace(service) == obj_namespace(wl)
 	selector_matches(service.spec.selector, labels)
 
-	hasSSHPorts(service)
+	hasSSHPorts(service, object.get(wl, ["spec", "jobTemplate", "spec", "template", "spec"], {}))
 
 	wlvector = {
 		"name": wl.metadata.name,
@@ -120,22 +120,45 @@ selector_matches(selector, labels) if {
 	}
 }
 
-hasSSHPorts(service) if {
+hasSSHPorts(service, _) if {
 	port := service.spec.ports[_]
-	port.port == 22
+	is_ssh_port(port.port)
 }
 
-hasSSHPorts(service) if {
+hasSSHPorts(service, _) if {
 	port := service.spec.ports[_]
-	port.port == 2222
+	is_ssh_port(port.targetPort)
 }
 
-hasSSHPorts(service) if {
+# A targetPort can name a container port instead of giving its number. The
+# Service then sends traffic to the first port with that name and protocol in
+# the pod's containers, then its sidecars, as Kubernetes resolves it (FindPort
+# in k8s.io/endpointslice). Containers may repeat a port name.
+hasSSHPorts(service, pod_spec) if {
 	port := service.spec.ports[_]
-	port.targetPort == 22
+	is_string(port.targetPort)
+	matching_ports := [container_port |
+		some container in serving_containers(pod_spec)
+		some container_port in object.get(container, "ports", [])
+		container_port.name == port.targetPort
+		protocol(container_port) == protocol(port)
+	]
+	is_ssh_port(matching_ports[0].containerPort)
 }
 
-hasSSHPorts(service) if {
-	port := service.spec.ports[_]
-	port.targetPort == 2222
-}
+# Kubernetes defaults a port's protocol to TCP.
+protocol(port) := object.get(port, "protocol", "TCP")
+
+is_ssh_port(22) := true
+
+is_ssh_port(2222) := true
+
+# Init containers stop before the pod is ready, so a named port reaches one
+# only when it is a sidecar (restartPolicy Always) that keeps running.
+serving_containers(pod_spec) := array.concat(
+	object.get(pod_spec, "containers", []),
+	[container |
+		some container in object.get(pod_spec, "initContainers", [])
+		container.restartPolicy == "Always"
+	],
+)

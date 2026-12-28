@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app
+  namespace: team-b
+spec:
+  serviceAccountName: app
+  containers:
+  - name: app
+    image: nginx:1.25

@@ -1,0 +1,51 @@
+[
+    {
+        "alertMessage": "service: mlflow is exposed",
+        "reviewPaths": [
+            "spec.selector.matchLabels",
+            "spec.selector"
+        ],
+        "failedPaths": [
+            "spec.selector.matchLabels",
+            "spec.selector"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "externalObjects": {
+                "kind": "Deployment",
+                "name": "mlflow",
+                "namespace": "mlops",
+                "relatedObjects": [
+                    {
+                        "apiVersion": "v1",
+                        "kind": "Service",
+                        "metadata": {
+                            "name": "mlflow",
+                            "namespace": "mlops"
+                        },
+                        "spec": {
+                            "type": "NodePort",
+                            "ports": [
+                                {
+                                    "port": 80,
+                                    "targetPort": "mlflow",
+                                    "protocol": "TCP",
+                                    "name": "http",
+                                    "nodePort": 30500
+                                }
+                            ],
+                            "selector": {
+                                "app": "mlflow",
+                                "app.kubernetes.io/name": "mlflow",
+                                "app.kubernetes.io/instance": "mlflow"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+]

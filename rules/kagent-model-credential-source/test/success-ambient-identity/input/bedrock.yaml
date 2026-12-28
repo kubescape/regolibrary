@@ -1,0 +1,9 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: bedrock
+spec:
+  provider: Bedrock
+  model: anthropic.claude-sonnet-4-5
+  bedrock:
+    region: us-east-1

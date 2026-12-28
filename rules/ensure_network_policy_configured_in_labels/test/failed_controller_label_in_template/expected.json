@@ -1,0 +1,40 @@
+[
+    {
+        "alertMessage": "db: no networkpolicy configured in labels",
+        "failedPaths": [],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "StatefulSet",
+                    "metadata": {
+                        "name": "db"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "shard: no networkpolicy configured in labels",
+        "failedPaths": [],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "batch/v1",
+                    "kind": "Job",
+                    "metadata": {
+                        "name": "shard"
+                    }
+                }
+            ]
+        }
+    }
+]

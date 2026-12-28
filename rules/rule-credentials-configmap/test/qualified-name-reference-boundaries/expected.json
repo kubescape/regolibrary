@@ -1,0 +1,194 @@
+[
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-reference-boundaries",
+    "deletePaths": [
+      "data[api-key-nonlabelkey]"
+    ],
+    "failedPaths": [
+      "data[api-key-nonlabelkey]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-reference-boundaries"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-reference-boundaries",
+    "deletePaths": [
+      "data[api-key-nonannotationkey]"
+    ],
+    "failedPaths": [
+      "data[api-key-nonannotationkey]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-reference-boundaries"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-reference-boundaries",
+    "deletePaths": [
+      "data[api-key-nontaintkey]"
+    ],
+    "failedPaths": [
+      "data[api-key-nontaintkey]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-reference-boundaries"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-reference-boundaries",
+    "deletePaths": [
+      "data[api-key-NonlabelKey]"
+    ],
+    "failedPaths": [
+      "data[api-key-NonlabelKey]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-reference-boundaries"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-reference-boundaries",
+    "deletePaths": [
+      "data[api-key-NONANNOTATIONKEY]"
+    ],
+    "failedPaths": [
+      "data[api-key-NONANNOTATIONKEY]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-reference-boundaries"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-reference-boundaries",
+    "deletePaths": [
+      "data[api-key-nontaint-key]"
+    ],
+    "failedPaths": [
+      "data[api-key-nontaint-key]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-reference-boundaries"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-reference-boundaries",
+    "deletePaths": [
+      "data[api-key-nonlabel_key]"
+    ],
+    "failedPaths": [
+      "data[api-key-nonlabel_key]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-reference-boundaries"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "this configmap has sensitive information: c0012-reference-boundaries",
+    "deletePaths": [
+      "data[api-key-nonannotation.key]"
+    ],
+    "failedPaths": [
+      "data[api-key-nonannotation.key]"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "c0012-reference-boundaries"
+          }
+        }
+      ]
+    }
+  }
+]

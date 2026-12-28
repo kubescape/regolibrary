@@ -1,0 +1,7 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: mistral-no-key
+spec:
+  provider: Mistral
+  model: mistral-large-latest

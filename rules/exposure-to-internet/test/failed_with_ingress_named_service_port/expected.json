@@ -1,0 +1,91 @@
+[
+    {
+        "alertMessage": "workload 'my-app' is exposed through ingress 'my-ingress'",
+        "failedPaths": [],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "Deployment",
+                    "metadata": {
+                        "name": "my-app"
+                    }
+                }
+            ]
+        },
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "my-ingress",
+                        "namespace": "default"
+                    },
+                    "spec": {
+                        "ingressClassName": "nginx",
+                        "rules": [
+                            {
+                                "http": {
+                                    "paths": [
+                                        {
+                                            "backend": {
+                                                "service": {
+                                                    "name": "my-service",
+                                                    "port": {
+                                                        "name": "http"
+                                                    }
+                                                }
+                                            },
+                                            "path": "/",
+                                            "pathType": "Prefix"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                "reviewPaths": [
+                    "spec.rules[0].http.paths[0].backend.service.name"
+                ],
+                "failedPaths": [
+                    "spec.rules[0].http.paths[0].backend.service.name"
+                ],
+                "fixPaths": null
+            },
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "Service",
+                    "metadata": {
+                        "name": "my-service",
+                        "namespace": "default"
+                    },
+                    "spec": {
+                        "ports": [
+                            {
+                                "name": "http",
+                                "port": 80,
+                                "targetPort": "http"
+                            },
+                            {
+                                "name": "admin",
+                                "port": 9000,
+                                "targetPort": "admin"
+                            }
+                        ],
+                        "selector": {
+                            "app": "my-app"
+                        },
+                        "type": "ClusterIP"
+                    }
+                }
+            }
+        ]
+    }
+]

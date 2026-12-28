@@ -1,0 +1,10 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: token-exchange-no-subject
+  namespace: kagent
+spec:
+  description: d
+  url: https://mcp.example.com/mcp
+  tokenExchange:
+    tokenUrl: https://sts.example.com/token

@@ -1,0 +1,9 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: failed-uppercase-scheme
+spec:
+  description: uppercase http scheme
+  url: HTTP://mcp.example.com/mcp
+  tls:
+    disableVerify: false

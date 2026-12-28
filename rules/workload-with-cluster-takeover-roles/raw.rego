@@ -14,7 +14,7 @@ deny contains msga if {
 	is_same_sa(wl_spec, sa.metadata, wl.metadata)
 
 	# check service account token is mounted
-	is_sa_auto_mounted(wl_spec, sa)
+	sa_token_available(wl_spec, sa)
 
 	# check if sa has cluster takeover roles
 	role := input[_]
@@ -25,6 +25,7 @@ deny contains msga if {
 	rolebinding.kind in ["RoleBinding", "ClusterRoleBinding"]
 	rolebinding.roleRef.name == role.metadata.name
 	rolebinding.roleRef.kind == role.kind
+	role_in_binding_scope(role, rolebinding)
 	rolebinding.subjects[j].kind == "ServiceAccount"
 	rolebinding.subjects[j].name == sa.metadata.name
 	subject_namespace(rolebinding.subjects[j], rolebinding) == obj_namespace(sa)
@@ -63,6 +64,61 @@ get_start_of_path(workload) := start_of_path if {
 	start_of_path := ["spec", "jobTemplate", "spec", "template", "spec"]
 }
 
+# sa_token_available - the workload holds its ServiceAccount's API token:
+# mounted automatically, or mounted by hand through a projected volume
+sa_token_available(wl_spec, sa) if {
+	is_sa_auto_mounted(wl_spec, sa)
+}
+
+sa_token_available(wl_spec, _) if {
+	mounts_projected_api_token(wl_spec)
+}
+
+# mounts_projected_api_token - a container mounts the token file of a projected
+# serviceAccountToken source without a custom audience. A token for another
+# audience (e.g. a service mesh or Vault) is not accepted by the API server.
+mounts_projected_api_token(wl_spec) if {
+	containers := [container |
+		some key in ["containers", "initContainers", "ephemeralContainers"]
+		container := object.get(wl_spec, key, [])[_]
+	]
+	volume := wl_spec.volumes[_]
+	source := volume.projected.sources[_]
+	object.get(source.serviceAccountToken, "audience", "") == ""
+	mount := containers[_].volumeMounts[_]
+	mount.name == volume.name
+	mount_exposes_file(mount, source.serviceAccountToken.path)
+}
+
+# mount_exposes_file - the mount exposes the file at file_path of its volume:
+# the whole volume, or a subPath that is the file or a directory holding it.
+# A subPathExpr with variables cannot be resolved from the spec.
+mount_exposes_file(mount, file_path) if {
+	sub_path := mount_sub_path(mount)
+	path_in_dir(normalize_path(file_path), normalize_path(sub_path))
+}
+
+# subPath is a literal path; only subPathExpr expands $(VAR) references
+mount_sub_path(mount) := sub_path if {
+	sub_path := mount.subPath
+	sub_path != ""
+} else := sub_path if {
+	sub_path := object.get(mount, "subPathExpr", "")
+	not contains(sub_path, "$(")
+}
+
+# normalize_path - drop empty and "." segments, so "./dir/." and "dir//" become "dir"
+normalize_path(p) := concat("/", [segment |
+	some segment in split(p, "/")
+	not segment in {"", "."}
+])
+
+path_in_dir(_, "") := true
+
+path_in_dir(file, dir) if file == dir
+
+path_in_dir(file, dir) if startswith(file, concat("", [dir, "/"]))
+
 is_sa_auto_mounted(wl_spec, sa) if {
 	# automountServiceAccountToken not in pod spec
 	not wl_spec.automountServiceAccountToken == false
@@ -90,38 +146,38 @@ service_account_name(wl_spec) := wl_spec.serviceAccountName if {
 } else := "default"
 
 # A manifest without metadata.namespace (yaml scans) is created in the
-# namespace it is applied to, "default" unless another one is chosen
-obj_namespace(obj) := object.get(obj.metadata, "namespace", "default")
+# namespace it is applied to, "default" unless another one is chosen.
+# An empty namespace is the same as none.
+obj_namespace(obj) := metadata_namespace(obj.metadata)
+
+metadata_namespace(metadata) := namespace if {
+	namespace := metadata.namespace
+	not namespace in {"", null}
+} else := "default"
+
+# roleRef can name a Role only in the RoleBinding's own namespace
+role_in_binding_scope(role, _) if role.kind == "ClusterRole"
+
+role_in_binding_scope(role, rolebinding) if {
+	role.kind == "Role"
+	rolebinding.kind == "RoleBinding"
+	obj_namespace(role) == obj_namespace(rolebinding)
+}
 
 # A RoleBinding can leave out the namespace of a ServiceAccount subject,
 # which Kubernetes then resolves to the RoleBinding's own namespace
 # ("default" for a RoleBinding manifest without one, as in yaml scans)
-subject_namespace(subject, _) := subject.namespace
-
-subject_namespace(subject, rolebinding) := obj_namespace(rolebinding) if {
-	not subject.namespace
+subject_namespace(subject, rolebinding) := namespace if {
+	namespace := subject.namespace
+	not namespace in {"", null}
+} else := obj_namespace(rolebinding) if {
 	rolebinding.kind == "RoleBinding"
 }
 
 # is_same_namespace supports cases where ns is not configured in the metadata
 # for yaml scans
 is_same_namespace(metadata1, metadata2) if {
-	metadata1.namespace == metadata2.namespace
-}
-
-is_same_namespace(metadata1, metadata2) if {
-	not metadata1.namespace
-	not metadata2.namespace
-}
-
-is_same_namespace(metadata1, metadata2) if {
-	not metadata2.namespace
-	metadata1.namespace == "default"
-}
-
-is_same_namespace(metadata1, metadata2) if {
-	not metadata1.namespace
-	metadata2.namespace == "default"
+	metadata_namespace(metadata1) == metadata_namespace(metadata2)
 }
 
 # look for rule allowing create/update workloads

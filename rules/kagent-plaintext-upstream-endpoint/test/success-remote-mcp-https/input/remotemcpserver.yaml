@@ -1,0 +1,7 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: success-remote-mcp
+spec:
+  description: tls mcp
+  url: https://mcp.example.com/mcp

@@ -1,0 +1,30 @@
+{
+  "name": "kagent-plaintext-upstream-endpoint",
+  "attributes": {
+    "hostSensorRule": "false",
+    "imageScanRelated": false
+  },
+  "ruleLanguage": "Rego",
+  "match": [
+    {
+      "apiGroups": [
+        "api.kagent.dev"
+      ],
+      "apiVersions": [
+        "v1alpha3"
+      ],
+      "resources": [
+        "RemoteMCPServer",
+        "ModelProviderConfig",
+        "ModelConfig",
+        "EgressPolicy"
+      ]
+    }
+  ],
+  "ruleDependencies": [],
+  "configInputs": [],
+  "controlConfigInputs": [],
+  "description": "Fails when a Kagent RemoteMCPServer, ModelProviderConfig, ModelConfig, or EgressPolicy configures an upstream URL or egress origin with the unencrypted http:// scheme (compared case-insensitively).",
+  "remediation": "Replace http:// URLs with https:// across RemoteMCPServer.spec.url, ModelProviderConfig.spec.endpoint, ModelConfig provider URL fields, and EgressPolicy.spec.destinations[].origin.",
+  "ruleQuery": "armo_builtins"
+}

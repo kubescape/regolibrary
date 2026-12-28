@@ -19,10 +19,30 @@ is_network_policy(obj) if {
 # Returns the list of CiliumNetworkPolicySpec entries, unifying the
 # `spec:` (single) and `specs:` (list) forms documented for CNP/CCNP CRDs.
 # Either field may be present; both is also legal in Cilium.
+# An entry that does not isolate the pods it selects is left out. Another entry
+# of the policy may select other pods.
 cilium_policy_specs(policy) := specs if {
 	from_spec := [s | s := policy.spec]
 	from_specs := object.get(policy, "specs", [])
-	specs := array.concat(from_spec, from_specs)
+	specs := [s | some s in array.concat(from_spec, from_specs); cilium_isolates_pods(s)]
+}
+
+# Cilium rejects an entry without any rules.
+cilium_isolates_pods(spec) if {
+	some field in ["ingress", "ingressDeny", "egress", "egressDeny"]
+	count(spec[field]) > 0
+	some direction in ["ingress", "egress"]
+	cilium_default_deny(spec, direction)
+}
+
+# Pods are in default deny for each direction that has allow or deny rules,
+# unless enableDefaultDeny sets it for that direction.
+cilium_default_deny(spec, direction) := enabled if {
+	enabled := spec.enableDefaultDeny[direction]
+	is_boolean(enabled)
+} else if {
+	some field in [direction, concat("", [direction, "Deny"])]
+	count(spec[field]) > 0
 }
 
 # For pods
@@ -169,32 +189,65 @@ is_same_namespace(metadata1, metadata2) if {
 
 # --- Cilium endpointSelector match (shared across pod/workload/cronjob) ---
 
-# Cilium matches an endpointSelector against endpoint identity labels, which
+# Cilium matches an endpointSelector against endpoint identity labels. They
 # include the reserved key io.kubernetes.pod.namespace (derived from the pod's
-# namespace, never present in pod.metadata.labels). Add both its key forms.
-cilium_identity_labels(namespaced_metadata, template_metadata) := labels if {
-	namespace := object.get(namespaced_metadata, "namespace", "default")
-	labels := object.union(object.get(template_metadata, "labels", {}), {
-		"io.kubernetes.pod.namespace": namespace,
-		"k8s:io.kubernetes.pod.namespace": namespace,
-	})
+# namespace, never present in pod.metadata.labels), and by default leave out the
+# labels below.
+cilium_identity_labels(namespaced_metadata, pod_labels) := object.union(
+	{k: v | some k, v in pod_labels; not cilium_ignored_label(k)},
+	{"io.kubernetes.pod.namespace": object.get(namespaced_metadata, "namespace", "default")},
+)
+
+# The start of the keys that Cilium ignores, see defaultLabelPrefixCfg in its
+# pkg/labelsfilter. Keys such as app.kubernetes.io/name are not ignored.
+cilium_ignored_label(key) if {
+	some prefix in [
+		`annotation`,
+		`apps\.kubernetes\.io/pod-index`,
+		`batch\.kubernetes\.io/controller-uid`,
+		`batch\.kubernetes\.io/job-completion-index`,
+		`.*beta\.kubernetes\.io`,
+		`controller-revision-hash`,
+		`controller-uid`,
+		`etcd_node`,
+		`io\.kubernetes`,
+		`k8s\.io`,
+		`kubernetes\.io`,
+		`pod-template-generation`,
+		`pod-template-hash`,
+		`statefulset\.kubernetes\.io/pod-name`,
+		`topology\.kubernetes\.io`,
+	]
+	regex.match(concat("", ["^", prefix]), key)
 }
 
-# matchLabels with keys: every key on the selector must equal the corresponding label.
+# A selector key can name the source of the label. Pod labels have the source
+# "k8s", and "any", the default, matches every source.
+cilium_label_key(key) := regex.replace(key, `^(k8s|any):`, "")
+
+# Every matchLabels entry AND every matchExpressions requirement must match, so
+# an empty selector matches all endpoints. The entries stay separate because
+# two keys, such as app and k8s:app, can stand for the same label.
 cilium_endpoint_selector_matches(spec, labels) if {
-	count(spec.endpointSelector.matchLabels) > 0
-	count({x | spec.endpointSelector.matchLabels[x] == labels[x]}) == count(spec.endpointSelector.matchLabels)
-}
+	selector := spec.endpointSelector
+	is_object(selector)
+	match_labels := [{"key": key, "operator": "In", "values": [value]} | some key, value in selector.matchLabels]
+	match_expressions := [expression | some expression in selector.matchExpressions]
 
-# Selects-all: covers `endpointSelector: {}` and `endpointSelector: { matchLabels: {} }`.
-# A non-empty matchExpressions makes the selector selective, NOT match-all
-# (per Kubernetes LabelSelector: matchLabels AND matchExpressions must both match).
-cilium_endpoint_selector_matches(spec, _) if {
-	count(object.get(spec.endpointSelector, "matchLabels", {})) == 0
-	count(object.get(spec.endpointSelector, "matchExpressions", [])) == 0
+	# An expression without a valid key is not the same as no expression.
+	every expression in match_expressions {
+		is_string(expression.key)
+	}
+	expressions := [object.union(expression, {"key": cilium_label_key(expression.key)}) |
+		some expression in array.concat(match_labels, match_expressions)
+	]
+	not match_expressions_mismatch(expressions, labels)
 }
 
 # --- NetworkPolicy podSelector match (shared across pod/workload/cronjob) ---
+
+# An omitted or blank podSelector defaults to an empty one.
+selects_all_pods(spec) if object.get(spec, "podSelector", {}) in {null, {}}
 
 template_labels(spec) := {k: v | some k, v in spec.template.metadata.labels}
 
@@ -283,7 +336,7 @@ pod_connected_to_network_policy(pod, networkpolicie) if {
 pod_connected_to_network_policy(pod, networkpolicie) if {
 	networkpolicie.kind == "NetworkPolicy"
 	is_same_namespace(networkpolicie.metadata, pod.metadata)
-	count(networkpolicie.spec.podSelector) == 0
+	selects_all_pods(networkpolicie.spec)
 }
 
 # CiliumNetworkPolicy: any spec (singular `spec:` or any entry of `specs:`) matches the pod
@@ -291,14 +344,14 @@ pod_connected_to_network_policy(pod, networkpolicie) if {
 	networkpolicie.kind == "CiliumNetworkPolicy"
 	is_same_namespace(networkpolicie.metadata, pod.metadata)
 	spec := cilium_policy_specs(networkpolicie)[_]
-	cilium_endpoint_selector_matches(spec, cilium_identity_labels(pod.metadata, pod.metadata))
+	cilium_endpoint_selector_matches(spec, cilium_identity_labels(pod.metadata, object.get(pod.metadata, "labels", {})))
 }
 
 # CiliumClusterwideNetworkPolicy: same, no namespace check
 pod_connected_to_network_policy(pod, networkpolicie) if {
 	networkpolicie.kind == "CiliumClusterwideNetworkPolicy"
 	spec := cilium_policy_specs(networkpolicie)[_]
-	cilium_endpoint_selector_matches(spec, cilium_identity_labels(pod.metadata, pod.metadata))
+	cilium_endpoint_selector_matches(spec, cilium_identity_labels(pod.metadata, object.get(pod.metadata, "labels", {})))
 }
 
 # --- Workload connection checks ---
@@ -307,7 +360,7 @@ pod_connected_to_network_policy(pod, networkpolicie) if {
 wlConnectedToNetworkPolicy(wl, networkpolicie) if {
 	networkpolicie.kind == "NetworkPolicy"
 	is_same_namespace(wl.metadata, networkpolicie.metadata)
-	count(networkpolicie.spec.podSelector) == 0
+	selects_all_pods(networkpolicie.spec)
 }
 
 # Standard NetworkPolicy with a non-empty podSelector
@@ -323,14 +376,14 @@ wlConnectedToNetworkPolicy(wl, networkpolicie) if {
 	networkpolicie.kind == "CiliumNetworkPolicy"
 	is_same_namespace(wl.metadata, networkpolicie.metadata)
 	spec := cilium_policy_specs(networkpolicie)[_]
-	cilium_endpoint_selector_matches(spec, cilium_identity_labels(wl.metadata, wl.spec.template.metadata))
+	cilium_endpoint_selector_matches(spec, cilium_identity_labels(wl.metadata, workload_pod_labels(wl)))
 }
 
 # CiliumClusterwideNetworkPolicy
 wlConnectedToNetworkPolicy(wl, networkpolicie) if {
 	networkpolicie.kind == "CiliumClusterwideNetworkPolicy"
 	spec := cilium_policy_specs(networkpolicie)[_]
-	cilium_endpoint_selector_matches(spec, cilium_identity_labels(wl.metadata, wl.spec.template.metadata))
+	cilium_endpoint_selector_matches(spec, cilium_identity_labels(wl.metadata, workload_pod_labels(wl)))
 }
 
 # --- CronJob connection checks ---
@@ -339,7 +392,7 @@ wlConnectedToNetworkPolicy(wl, networkpolicie) if {
 cronjob_connected_to_network_policy(cj, networkpolicie) if {
 	networkpolicie.kind == "NetworkPolicy"
 	is_same_namespace(cj.metadata, networkpolicie.metadata)
-	count(networkpolicie.spec.podSelector) == 0
+	selects_all_pods(networkpolicie.spec)
 }
 
 # Standard NetworkPolicy with a non-empty podSelector
@@ -356,14 +409,14 @@ cronjob_connected_to_network_policy(cj, networkpolicie) if {
 	networkpolicie.kind == "CiliumNetworkPolicy"
 	is_same_namespace(cj.metadata, networkpolicie.metadata)
 	spec := cilium_policy_specs(networkpolicie)[_]
-	cilium_endpoint_selector_matches(spec, cilium_identity_labels(cj.metadata, cj.spec.jobTemplate.spec.template.metadata))
+	cilium_endpoint_selector_matches(spec, cilium_identity_labels(cj.metadata, job_pod_labels(cj.spec.jobTemplate.spec, {})))
 }
 
 # CiliumClusterwideNetworkPolicy
 cronjob_connected_to_network_policy(cj, networkpolicie) if {
 	networkpolicie.kind == "CiliumClusterwideNetworkPolicy"
 	spec := cilium_policy_specs(networkpolicie)[_]
-	cilium_endpoint_selector_matches(spec, cilium_identity_labels(cj.metadata, cj.spec.jobTemplate.spec.template.metadata))
+	cilium_endpoint_selector_matches(spec, cilium_identity_labels(cj.metadata, job_pod_labels(cj.spec.jobTemplate.spec, {})))
 }
 
 # --- Ingress/Egress policy checks ---
@@ -393,30 +446,11 @@ is_ingerss_egress_policy(networkpolicie) if {
 	networkpolicie.spec.policyTypes == null
 }
 
-# CiliumNetworkPolicy / CCNP: presence of `ingress`/`egress` on any spec entry
-# determines direction (CNP/CCNP have no `policyTypes`).
+# CiliumNetworkPolicy / CCNP have no `policyTypes`. See cilium_policy_specs for
+# the entries that count.
 is_ingerss_egress_policy(networkpolicie) if {
-	networkpolicie.kind == "CiliumNetworkPolicy"
-	spec := cilium_policy_specs(networkpolicie)[_]
-	spec.ingress
-}
-
-is_ingerss_egress_policy(networkpolicie) if {
-	networkpolicie.kind == "CiliumNetworkPolicy"
-	spec := cilium_policy_specs(networkpolicie)[_]
-	spec.egress
-}
-
-is_ingerss_egress_policy(networkpolicie) if {
-	networkpolicie.kind == "CiliumClusterwideNetworkPolicy"
-	spec := cilium_policy_specs(networkpolicie)[_]
-	spec.ingress
-}
-
-is_ingerss_egress_policy(networkpolicie) if {
-	networkpolicie.kind == "CiliumClusterwideNetworkPolicy"
-	spec := cilium_policy_specs(networkpolicie)[_]
-	spec.egress
+	networkpolicie.kind in {"CiliumNetworkPolicy", "CiliumClusterwideNetworkPolicy"}
+	count(cilium_policy_specs(networkpolicie)) > 0
 }
 
 list_contains(list, element) if {

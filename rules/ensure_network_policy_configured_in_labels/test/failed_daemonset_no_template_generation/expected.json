@@ -1,0 +1,59 @@
+[
+    {
+        "alertMessage": "agent-does-not-exist: no networkpolicy configured in labels",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "DaemonSet",
+                    "metadata": {
+                        "name": "agent-does-not-exist"
+                    }
+                }
+            ]
+        },
+        "failedPaths": [],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "ruleStatus": ""
+    },
+    {
+        "alertMessage": "agent-exists: no networkpolicy configured in labels",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "DaemonSet",
+                    "metadata": {
+                        "name": "agent-exists"
+                    }
+                }
+            ]
+        },
+        "failedPaths": [],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "ruleStatus": ""
+    },
+    {
+        "alertMessage": "agent-not-in: no networkpolicy configured in labels",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "DaemonSet",
+                    "metadata": {
+                        "name": "agent-not-in"
+                    }
+                }
+            ]
+        },
+        "failedPaths": [],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "ruleStatus": ""
+    }
+]

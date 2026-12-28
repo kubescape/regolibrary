@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: suffixes
+spec:
+  containers:
+  - name: plain
+    image: nginx
+    resources:
+      requests: {cpu: 1, memory: 64Mi}
+      limits: {cpu: 5, memory: 64Mi}
+  - name: milli
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 5000m, memory: 64Mi}
+  - name: nano
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 5000000000n, memory: 64Mi}
+  - name: micro
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 5000000u, memory: 64Mi}
+  - name: kilo
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 2k, memory: 64Mi}
+  - name: mega
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 1M, memory: 64Mi}
+  - name: giga
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 0.005G, memory: 64Mi}
+  - name: tera
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 0.000005T, memory: 64Mi}
+  - name: peta
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 0.000000005P, memory: 64Mi}
+  - name: exa
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 0.000000000005E, memory: 64Mi}
+  - name: request-kilo
+    image: nginx
+    resources:
+      requests: {cpu: 2k, memory: 64Mi}
+      limits: {cpu: 3, memory: 64Mi}
+  - name: fine-micro
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 500000u, memory: 64Mi}
+  - name: fine-nano
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 4000000000n, memory: 64Mi}
+  - name: fine-kilo
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 0.004k, memory: 64Mi}
+  - name: fine-plain
+    image: nginx
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 4, memory: 64Mi}

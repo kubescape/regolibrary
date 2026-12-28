@@ -1,0 +1,10 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: policy
+  namespace: template-label
+spec:
+  podSelector:
+    matchExpressions:
+    - key: pod-template-generation
+      operator: Exists
