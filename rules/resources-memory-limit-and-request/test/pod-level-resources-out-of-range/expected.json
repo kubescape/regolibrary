@@ -72,6 +72,50 @@
     "ruleStatus": ""
   },
   {
+    "alertMessage": "Pod: pod-generate-name- has a pod-level memory limit outside the configured range",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {}
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [
+      "spec.resources.limits.memory"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.resources.limits.memory"
+    ],
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "Pod: pod-generate-name- has a pod-level memory request outside the configured range",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {}
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [
+      "spec.resources.limits.memory"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.resources.limits.memory"
+    ],
+    "ruleStatus": ""
+  },
+  {
     "alertMessage": "Pod: pod-limit-only has a pod-level memory limit outside the configured range",
     "alertObject": {
       "k8sApiObjects": [

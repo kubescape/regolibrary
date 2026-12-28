@@ -72,6 +72,50 @@
     "ruleStatus": ""
   },
   {
+    "alertMessage": "Pod: pod-generate-name- has a pod-level CPU limit outside the configured range",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {}
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [
+      "spec.resources.limits.cpu"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.resources.limits.cpu"
+    ],
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "Pod: pod-generate-name- has a pod-level CPU request outside the configured range",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {}
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [
+      "spec.resources.limits.cpu"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "reviewPaths": [
+      "spec.resources.limits.cpu"
+    ],
+    "ruleStatus": ""
+  },
+  {
     "alertMessage": "Pod: pod-limit-only has a pod-level CPU limit outside the configured range",
     "alertObject": {
       "k8sApiObjects": [

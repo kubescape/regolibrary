@@ -301,7 +301,7 @@ deny contains msga if {
 }
 
 pod_level_message(wl, field, path) := {
-	"alertMessage": sprintf("%v: %v has a pod-level memory %v outside the configured range", [wl.kind, wl.metadata.name, field]),
+	"alertMessage": sprintf("%v: %v has a pod-level memory %v outside the configured range", [wl.kind, workload_name(wl), field]),
 	"packagename": "armo_builtins",
 	"alertScore": 7,
 	"reviewPaths": [path],
@@ -309,6 +309,11 @@ pod_level_message(wl, field, path) := {
 	"fixPaths": [],
 	"alertObject": {"k8sApiObjects": [wl]},
 }
+
+# objects created with metadata.generateName have no name yet
+workload_name(wl) := wl.metadata.name if {
+	wl.metadata.name != ""
+} else := object.get(wl, ["metadata", "generateName"], "")
 
 pod_spec_of(wl) := ["spec", wl.spec] if {
 	wl.kind == "Pod"
