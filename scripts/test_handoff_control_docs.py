@@ -739,6 +739,70 @@ class SyncWorkflowTests(unittest.TestCase):
             self.assertIn("C-0327:container:Kagent MCP server unauthenticated", pushed_index)
             self.assertIn(f"--head {expected_branch}", gh_log.read_text(encoding="utf-8"))
 
+    def test_submit_pr_prepares_and_submits_from_clean_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, website = init_bare_and_clone(base)
+
+            fake_bin = base / "bin"
+            fake_bin.mkdir()
+            gh_log = base / "gh_args.txt"
+            fake_gh = fake_bin / "gh"
+            fake_gh.write_text(
+                f"#!/usr/bin/env python3\n"
+                f"import sys\n"
+                f"open({str(gh_log)!r}, 'w').write(' '.join(sys.argv[1:]))\n"
+                f"print('https://github.com/kubescape/kubescape.io/pull/100')\n",
+                encoding="utf-8",
+            )
+            fake_gh.chmod(0o755)
+
+            env = os.environ.copy()
+            env["PATH"] = str(fake_bin) + os.pathsep + env["PATH"]
+            env["SOURCE_SHA"] = "1234567890abcdef1234567890abcdef12345678"
+            env["SOURCE_REF"] = "master"
+            env["RUN_ID"] = "901"
+            env["RUN_ATTEMPT"] = "1"
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(REPO_ROOT / "scripts" / "handoff-control-docs.py"),
+                    "--control-id",
+                    "C-0327",
+                    "--website-dir",
+                    str(website),
+                    "--submit-pr",
+                ],
+                cwd=str(REPO_ROOT),
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertNotIn("No new control pages to hand off", proc.stdout)
+
+            expected_branch = "control-docs/c-0327-1234567-901-1"
+            self.assertIn(expected_branch, handoff.list_remote_branches(website, "control-docs/"))
+            pushed_page = subprocess.check_output(
+                ["git", "-C", str(remote), "show", f"{expected_branch}:docs/docs/controls/c-0327.md"],
+                text=True,
+            )
+            self.assertIn(handoff.BACK_LINK, pushed_page)
+            pushed_meta = json.loads(
+                subprocess.check_output(
+                    ["git", "-C", str(remote), "show", f"{expected_branch}:scripts/control_metadata.json"],
+                    text=True,
+                )
+            )
+            self.assertIn("C-0327", pushed_meta)
+            pushed_index = subprocess.check_output(
+                ["git", "-C", str(remote), "show", f"{expected_branch}:docs/docs/controls/index.md"],
+                text=True,
+            )
+            self.assertIn("C-0327:container:Kagent MCP server unauthenticated", pushed_index)
+            self.assertIn(f"--head {expected_branch}", gh_log.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

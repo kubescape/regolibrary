@@ -490,7 +490,7 @@ def main():
     website_dir = args.website_dir.resolve() if args.website_dir else None
     output_dir = args.output_dir.resolve() if args.output_dir else None
 
-    if args.submit_pr or args.submit_pr_only:
+    if args.submit_pr_only:
         submit_website_pr(
             website_dir=website_dir,
             control_id=args.control_id or None,
@@ -545,6 +545,16 @@ def main():
 
     if website_dir:
         apply_website_handoff(website_dir, plan, dry_run=args.dry_run)
+
+    if args.submit_pr:
+        submit_website_pr(
+            website_dir=website_dir,
+            control_id=args.control_id or None,
+            source_sha=os.environ.get('SOURCE_SHA') or None,
+            source_ref=os.environ.get('SOURCE_REF') or None,
+            run_id=os.environ.get('RUN_ID') or None,
+            run_attempt=os.environ.get('RUN_ATTEMPT') or None,
+        )
 
 
 if __name__ == '__main__':
