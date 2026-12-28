@@ -1,0 +1,78 @@
+[
+    {
+        "alertMessage": "Ingress 'alb-certificate'",
+        "failedPaths": [],
+        "fixPaths": null,
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "alb-certificate"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'alb-class-annotation'",
+        "failedPaths": [],
+        "fixPaths": null,
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "alb-class-annotation"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'alb-custom-class-name'",
+        "failedPaths": [],
+        "fixPaths": null,
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "alb-custom-class-name"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'alb-https-listener'",
+        "failedPaths": [],
+        "fixPaths": null,
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "alb-https-listener"
+                    }
+                }
+            ]
+        }
+    }
+]

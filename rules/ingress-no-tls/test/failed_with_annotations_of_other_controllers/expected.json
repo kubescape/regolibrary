@@ -1,0 +1,122 @@
+[
+    {
+        "alertMessage": "Ingress 'nginx-alb-certificate' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "nginx-alb-certificate"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'nginx-alb-https-listener' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "nginx-alb-https-listener"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'nginx-appgw-certificate' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "nginx-appgw-certificate"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'nginx-gke-managed-certificate' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "nginx-gke-managed-certificate"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'nginx-gke-pre-shared-certificate' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "nginx-gke-pre-shared-certificate"
+                    }
+                }
+            ]
+        }
+    }
+]
