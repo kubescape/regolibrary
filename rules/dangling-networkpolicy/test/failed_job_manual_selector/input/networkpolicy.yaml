@@ -1,0 +1,11 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-backup
+  namespace: prod
+spec:
+  podSelector:
+    matchLabels:
+      batch.kubernetes.io/job-name: backup
+  policyTypes:
+    - Ingress
