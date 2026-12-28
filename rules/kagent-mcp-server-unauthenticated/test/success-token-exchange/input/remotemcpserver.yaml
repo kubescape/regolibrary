@@ -1,0 +1,13 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: success-token-exchange
+  namespace: kagent
+spec:
+  description: d
+  url: https://mcp.example.com/mcp
+  tokenExchange:
+    tokenUrl: https://sts.example.com/token
+    subjectActorJwt:
+      audiences:
+      - sts.example.com

@@ -1,0 +1,26 @@
+[
+  {
+    "alertMessage": "ModelConfig 'caller-token' forwards the caller's token to the model provider",
+    "failedPaths": [
+      "spec.tokenPassthrough"
+    ],
+    "reviewPaths": [
+      "spec.tokenPassthrough"
+    ],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "ModelConfig",
+          "metadata": {
+            "name": "caller-token"
+          }
+        }
+      ]
+    }
+  }
+]

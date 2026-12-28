@@ -1,57 +1,43 @@
-linters-settings:
-  govet:
-    enable:
-      - shadow
-  dupl:
-    threshold: 200
-  goconst:
-    min-len: 3
-    min-occurrences: 2
-  gocognit:
-    min-complexity: 65
+version: "2"
 
 linters:
+  default: none
   enable:
-    - gosec
-    - staticcheck
-    - nolintlint
-    - gofmt
-    - unused
-    - govet
     - bodyclose
-    - typecheck
-    - goimports
+    - gosec
+    - govet
     - ineffassign
-    - gosimple
-  disable:
-    # temporarily disabled
-    - errcheck
-    - varcheck
-    - dupl
-    - gocritic
-    - gocognit
-    - nakedret
-    - revive
-    - stylecheck
-    - unconvert
-    - unparam
-    #- forbidigo # <- see later
-    # should remain disabled
-    - deadcode   # deprecated linter
-    - maligned
-    - lll
-    - gochecknoinits
-    - gochecknoglobals
-issues:
-  exclude-dirs:
-    - git2go
-  exclude-rules:
-    - linters:
-      - revive
-      text: "var-naming"
-    - linters:
-      - revive
-      text: "type name will be used as (.+?) by other packages, and that stutters"
-    - linters:
-      - stylecheck
-      text: "ST1003"
+    - nolintlint
+    - staticcheck
+    - unused
+  settings:
+    govet:
+      enable:
+        - shadow
+    staticcheck:
+      # Keep the former staticcheck and gosimple checks.
+      checks: ["SA*", "S*"]
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    paths:
+      - git2go
+      - third_party$
+      - builtin$
+      - examples$
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  exclusions:
+    generated: lax
+    paths:
+      - git2go
+      - third_party$
+      - builtin$
+      - examples$

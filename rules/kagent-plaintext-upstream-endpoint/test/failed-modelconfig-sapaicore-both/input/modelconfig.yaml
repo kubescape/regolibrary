@@ -1,0 +1,11 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: failed-sap
+spec:
+  provider: SAPAICore
+  model: gpt-4o
+  apiKeySecret: sap-key
+  sapAICore:
+    baseUrl: http://sap.internal/api
+    authUrl: http://sap-auth.internal/oauth/token

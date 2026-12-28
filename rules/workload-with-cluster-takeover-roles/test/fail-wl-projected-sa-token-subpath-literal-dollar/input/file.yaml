@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-pd
+  namespace: default
+spec:
+  automountServiceAccountToken: false
+  containers:
+  - image: k8s.gcr.io/test-webserver
+    name: test-container
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount/token
+      name: api-token
+      subPath: $(token)
+      readOnly: true
+  volumes:
+  - name: api-token
+    projected:
+      sources:
+      - serviceAccountToken:
+          path: $(token)
+          expirationSeconds: 3600

@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: init-reads-aws-twice
+spec:
+  schedule: "0 0 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          initContainers:
+          - name: init
+            image: example.com/init:1.0
+            volumeMounts:
+            - name: aws
+              mountPath: /root/.aws/config
+              subPath: config
+            - name: aws
+              mountPath: /root/.aws/credentials
+              subPath: credentials
+          containers:
+          - name: app
+            image: example.com/app:1.0
+          volumes:
+          - name: aws
+            hostPath:
+              path: /.aws

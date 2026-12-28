@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: agent-minus
+  namespace: default
+  annotations:
+    deprecated.daemonset.template.generation: "-1"
+spec:
+  selector:
+    matchLabels:
+      app: agent-minus
+  template:
+    metadata:
+      labels:
+        app: agent-minus
+        pod-template-generation: custom
+    spec:
+      containers:
+      - name: agent
+        image: fluent-bit:3.1

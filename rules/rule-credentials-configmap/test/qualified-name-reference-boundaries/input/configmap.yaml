@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: c0012-reference-boundaries
+data:
+  # A reference-like suffix embedded in another word does not identify a reference.
+  api-key-nonlabelkey: abc/def
+  api-key-nonannotationkey: abc/def
+  api-key-nontaintkey: abc/def
+  api-key-NonlabelKey: abc/def
+  api-key-NONANNOTATIONKEY: abc/def
+  api-key-nontaint-key: abc/def
+  api-key-nonlabel_key: abc/def
+  api-key-nonannotation.key: abc/def

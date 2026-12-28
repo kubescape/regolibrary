@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-pd
+  namespace: default
+spec:
+  automountServiceAccountToken: false
+  containers:
+  - image: k8s.gcr.io/test-webserver
+    name: test-container
+    volumeMounts:
+    - mountPath: /etc/ssl/kube-ca.crt
+      name: api-access
+      subPath: ca.crt
+      readOnly: true
+  volumes:
+  - name: api-access
+    projected:
+      sources:
+      - serviceAccountToken:
+          path: token
+          expirationSeconds: 3600
+      - configMap:
+          name: kube-root-ca.crt
+          items:
+          - key: ca.crt
+            path: ca.crt

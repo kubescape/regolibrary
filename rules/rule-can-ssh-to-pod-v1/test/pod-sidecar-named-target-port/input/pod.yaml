@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app-with-ssh-sidecar
+  namespace: default
+  labels:
+    app: app-with-ssh-sidecar
+spec:
+  initContainers:
+  - name: sshd
+    image: linuxserver/openssh-server:latest
+    restartPolicy: Always
+    ports:
+    - name: sshd
+      containerPort: 2222
+  containers:
+  - name: app
+    image: nginx:1.27
+    ports:
+    - name: http
+      containerPort: 80

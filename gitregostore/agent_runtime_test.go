@@ -65,6 +65,16 @@ func TestAgentRuntimeFrameworkContract(t *testing.T) {
 		"C-0315": {"agent-sandbox-strict-egress", templates},
 		"C-0316": {"agent-sandbox-claim-overrides", templates},
 		"C-0317": {"worker-pod-resource-ceilings", workers},
+		"C-0323": {"kagent-model-credential-source", []string{
+			"api.kagent.dev/v1alpha3/ModelConfig",
+			"api.kagent.dev/v1alpha3/ModelProviderConfig",
+		}},
+		"C-0326": {"kagent-plaintext-upstream-endpoint", []string{
+			"api.kagent.dev/v1alpha3/RemoteMCPServer",
+			"api.kagent.dev/v1alpha3/ModelProviderConfig",
+			"api.kagent.dev/v1alpha3/ModelConfig",
+			"api.kagent.dev/v1alpha3/EgressPolicy",
+		}},
 		"C-0327": {"kagent-mcp-server-unauthenticated", []string{"api.kagent.dev/v1alpha3/RemoteMCPServer"}},
 	}
 
@@ -169,8 +179,8 @@ func TestAgentRuntimeConfiguredInputs(t *testing.T) {
 					require.NoError(t, err)
 					var input []interface{}
 					for _, file := range files {
-						contents, err := os.ReadFile(file)
-						require.NoError(t, err)
+						contents, readErr := os.ReadFile(file)
+						require.NoError(t, readErr)
 						var object map[string]interface{}
 						require.NoError(t, yaml.Unmarshal(contents, &object))
 						input = append(input, object)

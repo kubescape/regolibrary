@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mypod
+spec:
+  containers:
+  - name: c0
+    image: nginx:1.25
+    volumeMounts:
+    - name: kube-api-access-custom
+      mountPath: /etc/app
+  volumes:
+  - name: kube-api-access-custom
+    projected:
+      sources:
+      - configMap:
+          name: app-config

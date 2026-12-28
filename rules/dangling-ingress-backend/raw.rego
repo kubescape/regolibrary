@@ -7,10 +7,12 @@ deny contains msga if {
 	ingress := input[_]
 	ingress.kind == "Ingress"
 	path := ingress.spec.rules[i].http.paths[j]
-	service_name := object.get(path.backend, "service", {}).name
+	service := object.get(path.backend, "service", {})
+	service_name := service.name
 	namespace := object.get(ingress.metadata, "namespace", "default")
 
 	not service_exists(service_name, namespace, input)
+	not is_alb_action(ingress, service)
 
 	msga := {
 		"alertMessage": sprintf("Ingress '%v' backend Service '%v' does not exist in namespace '%v'", [ingress.metadata.name, service_name, namespace]),
@@ -26,10 +28,12 @@ deny contains msga if {
 deny contains msga if {
 	ingress := input[_]
 	ingress.kind == "Ingress"
-	service_name := object.get(ingress.spec, "defaultBackend", {}).service.name
+	service := object.get(ingress.spec, "defaultBackend", {}).service
+	service_name := service.name
 	namespace := object.get(ingress.metadata, "namespace", "default")
 
 	not service_exists(service_name, namespace, input)
+	not is_alb_action(ingress, service)
 
 	msga := {
 		"alertMessage": sprintf("Ingress '%v' defaultBackend Service '%v' does not exist in namespace '%v'", [ingress.metadata.name, service_name, namespace]),
@@ -48,4 +52,12 @@ service_exists(name, namespace, resources) if {
 	svc_namespace := object.get(svc.metadata, "namespace", "default")
 	svc_namespace == namespace
 	svc.metadata.name == name
+}
+
+# The AWS Load Balancer Controller reads a backend with the port name "use-annotation" as an action
+# (redirect, fixed response, forward) from the annotation of the same name, not as a Service.
+is_alb_action(ingress, service) if {
+	service.port.name == "use-annotation"
+	action := sprintf("alb.ingress.kubernetes.io/actions.%s", [service.name])
+	object.get(ingress.metadata.annotations, action, "") != ""
 }

@@ -22,5 +22,5 @@ deny contains msg if {
 
 is_cloud_provider_info(obj) if {
 	obj.apiVersion == "hostdata.kubescape.cloud/v1beta0"
-	obj.kind == "cloudProviderInfo"
+	obj.kind in {"CloudProviderInfo", "cloudProviderInfo"}
 }

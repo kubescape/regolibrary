@@ -26,7 +26,7 @@ deny contains msga if {
 	# print("Found the gateway that the virtualservice is connected to", gateway)
 
 	# Either the gateway is exposed via LoadBalancer service OR has "public" suffix
-	gateway_service := is_gateway_public(gateway, input)
+	gateway_service := public_gateway_services(gateway, input)[_]
 
 	# print("Gateway is public", gateway)
 
@@ -74,22 +74,68 @@ deny contains msga if {
 
 # ====================================================================================
 
-is_gateway_public(gateway, inputs) := svc if {
-	endswith(gateway.metadata.name, "public")
-	inputs[i].kind == "Service"
-	inputs[i].metadata.namespace == "istio-system"
-	gateway.spec.selector[_] == inputs[i].metadata.labels[_]
-	svc := inputs[i]
+# more than one Service can match, such as an external and an internal load balancer
+public_gateway_services(gateway, inputs) := {svc |
+	some svc in inputs
+	is_gateway_service(gateway, svc, inputs)
+	is_public_gateway(gateway, svc)
 }
 
-is_gateway_public(gateway, inputs) := svc if {
-	inputs[i].kind == "Service"
-	inputs[i].metadata.namespace == "istio-system"
-	gateway.spec.selector[_] == inputs[i].metadata.labels[_]
-	is_exposed_service(inputs[i])
-	svc := inputs[i]
+is_gateway_service(gateway, svc, inputs) if {
+	svc.kind == "Service"
+	svc.metadata.namespace == "istio-system"
+	leads_to_gateway_pods(gateway, svc, inputs)
 }
- 
+
+# A Gateway selects pods, and so does a Service. They belong together if they select the same pod.
+leads_to_gateway_pods(gateway, svc, inputs) if {
+	service_pods := selected_pod_labels(service_selector(svc), svc, inputs)
+	gateway_pods := selected_pod_labels(gateway.spec.selector, svc, inputs)
+	count(service_pods & gateway_pods) > 0
+}
+
+# The input can be a part of the manifests, so pods that are not found are no proof. Only different
+# values for the same key are: no pod has both. Otherwise a value of the Gateway selector on the
+# Service is enough, also under another key: the pods can have the labels of both selectors.
+leads_to_gateway_pods(gateway, svc, _) if {
+	svc_selector := service_selector(svc)
+	every key, value in gateway.spec.selector {
+		object.get(svc_selector, key, value) == value
+	}
+	shares_label_value(gateway.spec.selector, svc, svc_selector)
+}
+
+shares_label_value(gateway_selector, svc, _) if gateway_selector[_] == svc.metadata.labels[_]
+
+shares_label_value(gateway_selector, _, svc_selector) if {
+	some key, value in gateway_selector
+	svc_selector[key] == value
+}
+
+# a selector can be missing or null
+service_selector(svc) := svc.spec.selector if {
+	is_object(svc.spec.selector)
+} else := {}
+
+# labels of the pods in the namespace of the Service that the selector selects
+selected_pod_labels(selector, svc, inputs) := {labels |
+	some wl in inputs
+	labels := get_pod_spec(wl).spec.metadata.labels
+	is_same_namespace(svc, wl)
+	selects(selector, labels)
+}
+
+selects(selector, labels) if {
+	count(selector) > 0
+	every key, value in selector {
+		labels[key] == value
+	}
+}
+
+is_public_gateway(gateway, _) if endswith(gateway.metadata.name, "public")
+
+is_public_gateway(_, svc) if is_exposed_service(svc)
+
 get_namespace(obj) := namespace if {
 	obj.metadata
 	# regal ignore:redundant-existence-check

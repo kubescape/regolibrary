@@ -1,0 +1,23 @@
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxTemplate
+metadata:
+  name: good-memory-init-sandbox
+  namespace: default
+spec:
+  podTemplate:
+    spec:
+      runtimeClassName: gvisor
+      initContainers:
+      - name: setup
+        image: busybox:1.36
+        resources:
+          limits:
+            cpu: "250m"
+            memory: "128Mi"
+      containers:
+      - name: python-runtime
+        image: python:3.11-slim
+        resources:
+          limits:
+            cpu: "500m"
+            memory: "256Mi"

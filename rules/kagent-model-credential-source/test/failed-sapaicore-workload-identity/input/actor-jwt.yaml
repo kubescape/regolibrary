@@ -1,0 +1,10 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: sapaicore-actor-jwt
+spec:
+  provider: SAPAICore
+  model: gpt-4o
+  actorJwt:
+    audiences:
+      - llm-gateway

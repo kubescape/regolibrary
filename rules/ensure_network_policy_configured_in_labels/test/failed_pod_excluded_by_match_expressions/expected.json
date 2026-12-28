@@ -1,0 +1,25 @@
+[
+    {
+        "alertMessage": "web-canary: no networkpolicy configured in labels",
+        "failedPaths": [],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 0,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "web-canary",
+                        "labels": {
+                            "app": "web",
+                            "track": "canary"
+                        }
+                    }
+                }
+            ]
+        }
+    }
+]

@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: raycluster-kuberay-head-x7k2p
+  namespace: ray
+  labels:
+    ray.io/node-type: head
+    ray.io/cluster: raycluster-kuberay
+    ray.io/group: headgroup
+    ray.io/identifier: raycluster-kuberay-head
+    ray.io/is-ray-node: "yes"
+    app.kubernetes.io/name: kuberay
+    app.kubernetes.io/created-by: kuberay-operator
+spec:
+  containers:
+  - name: ray-head
+    image: rayproject/ray:2.52.0
+    ports:
+    - containerPort: 6379
+      name: gcs-server
+    - containerPort: 8265
+      name: dashboard
+    - containerPort: 10001
+      name: client

@@ -67,5 +67,51 @@
     "reviewPaths": [
       "data"
     ]
+  },
+  {
+    "alertMessage": "kube-proxy metrics service is bound to [::2]:10249 instead of localhost",
+    "alertScore": 7,
+    "failedPaths": [
+      "data"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "kube-proxy"
+          }
+        }
+      ]
+    },
+    "reviewPaths": [
+      "data"
+    ]
+  },
+  {
+    "alertMessage": "kube-proxy metrics service is bound to [0:0:0:0:0:0:0:2]:10249 instead of localhost",
+    "alertScore": 7,
+    "failedPaths": [
+      "data"
+    ],
+    "fixPaths": [],
+    "packagename": "armo_builtins",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "metadata": {
+            "name": "kube-proxy"
+          }
+        }
+      ]
+    },
+    "reviewPaths": [
+      "data"
+    ]
   }
 ]

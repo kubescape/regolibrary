@@ -1,0 +1,9 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jobs
+spec:
+  podSelector:
+    matchExpressions:
+    - key: job-name
+      operator: Exists

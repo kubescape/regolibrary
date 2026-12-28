@@ -134,8 +134,15 @@ is_qualified_name(value) if {
 }
 
 # Keys whose value is another Kubernetes key, not a credential: label, annotation and taint keys.
+# Require the reference word to start the key or follow a separator, not just end another word.
 is_reference_key(key) if {
-	regex.match(`(?i)(label|annotation|taint)[-_.]?key$`, key)
+	regex.match(`(?i)(^|[-_.])(label|annotation|taint)[-_.]?key$`, key)
+}
+
+# Also accept a camelCase boundary, as in application.instanceLabelKey. Keep this boundary
+# case-sensitive so names such as nonlabelkey and NonlabelKey do not become references.
+is_reference_key(key) if {
+	regex.match(`[a-z0-9](Label|Annotation|Taint)(?i:[-_.]?key)$`, key)
 }
 
 is_generic_sensitive_key_name(key_name) if lower(key_name) == "key"

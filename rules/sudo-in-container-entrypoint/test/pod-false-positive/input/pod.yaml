@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-sudo-demo
+spec:
+  containers:
+  - name: substring-command
+    image: debian
+    command: ["/opt/nosudo/run"]
+    args: ["--no-sudo", "/etc/sudoers"]
+  - name: path-and-hyphen
+    image: debian
+    command: ["/opt/sudo/run"]
+    args: ["sudo-wrapper", "/etc/sudo.conf"]

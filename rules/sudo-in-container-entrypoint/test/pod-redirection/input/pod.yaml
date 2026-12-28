@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: redirection-demo
+spec:
+  containers:
+  - name: cmd-redirect-out
+    image: debian
+    command: ["/bin/sh", "-c", "sudo>/dev/null id"]
+  - name: arg-redirect-in
+    image: debian
+    command: ["/bin/sh"]
+    args: ["-c", "sudo</dev/null id"]

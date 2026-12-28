@@ -1,0 +1,12 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelProviderConfig
+metadata:
+  name: provider-key
+spec:
+  type: OpenAI
+  endpoint: https://llm.example.com/v1
+  modelConfigTemplate:
+    auth:
+      secretRef:
+        name: llm-key
+        key: token
