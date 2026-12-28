@@ -135,6 +135,24 @@ has_service_account_binding(service_account) if {
 	role_binding.subjects[_].name == "system:serviceaccounts"
 }
 
+# checks if RoleBinding/ClusterRoleBinding has a bind with the group of all
+# service accounts in the namespace of the given ServiceAccount
+has_service_account_binding(service_account) if {
+	role_bindings := [role_binding | role_binding = input[_]; endswith(role_binding.kind, "Binding")]
+	subject := role_bindings[_].subjects[_]
+	subject.kind == "Group"
+	subject.name == sprintf("system:serviceaccounts:%v", [metadata_namespace(service_account.metadata)])
+}
+
+# checks if RoleBinding/ClusterRoleBinding has a bind with the user name of the ServiceAccount
+has_service_account_binding(service_account) if {
+	role_bindings := [role_binding | role_binding = input[_]; endswith(role_binding.kind, "Binding")]
+	subject := role_bindings[_].subjects[_]
+	subject.kind == "User"
+	namespace := metadata_namespace(service_account.metadata)
+	subject.name == sprintf("system:serviceaccount:%v:%v", [namespace, service_account.metadata.name])
+}
+
 # A RoleBinding can leave out the namespace of a ServiceAccount subject,
 # which Kubernetes then resolves to the RoleBinding's own namespace
 # ("default" for a RoleBinding manifest without one, as in yaml scans)

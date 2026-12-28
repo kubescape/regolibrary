@@ -1,0 +1,30 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: full-access
+subjects:
+- kind: Group
+  name: system:serviceaccounts:team-b
+  apiGroup: rbac.authorization.k8s.io
+- kind: Group
+  name: system:serviceaccounts:team
+  apiGroup: rbac.authorization.k8s.io
+- kind: Group
+  name: system:serviceaccount:team-a:app
+  apiGroup: rbac.authorization.k8s.io
+- kind: Group
+  name: system:masters
+  apiGroup: rbac.authorization.k8s.io
+- kind: User
+  name: system:serviceaccount:team-b:app
+  apiGroup: rbac.authorization.k8s.io
+- kind: User
+  name: system:serviceaccount:team-a:other
+  apiGroup: rbac.authorization.k8s.io
+- kind: User
+  name: app
+  apiGroup: rbac.authorization.k8s.io
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: full-access

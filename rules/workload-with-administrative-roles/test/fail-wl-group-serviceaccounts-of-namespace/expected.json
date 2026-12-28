@@ -1,0 +1,95 @@
+[
+    {
+        "alertMessage": "Pod: web in the following namespace: team-a has administrative roles",
+        "failedPaths": null,
+        "reviewPaths": null,
+        "deletePaths": null,
+        "fixPaths": null,
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 9,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "web"
+                    }
+                }
+            ]
+        },
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "ServiceAccount",
+                    "metadata": {
+                        "name": "app",
+                        "namespace": "team-a"
+                    }
+                },
+                "failedPaths": null,
+                "reviewPaths": null,
+                "deletePaths": null,
+                "fixPaths": null
+            },
+            {
+                "object": {
+                    "apiVersion": "rbac.authorization.k8s.io/v1",
+                    "kind": "RoleBinding",
+                    "metadata": {
+                        "name": "full-access",
+                        "namespace": "team-a"
+                    },
+                    "subjects": [
+                        {
+                            "kind": "Group",
+                            "name": "system:serviceaccounts:team-a",
+                            "apiGroup": "rbac.authorization.k8s.io"
+                        }
+                    ],
+                    "roleRef": {
+                        "apiGroup": "rbac.authorization.k8s.io",
+                        "kind": "ClusterRole",
+                        "name": "full-access"
+                    }
+                },
+                "failedPaths": null,
+                "reviewPaths": [
+                    "roleRef"
+                ],
+                "deletePaths": [
+                    "subjects[0]"
+                ],
+                "fixPaths": null
+            },
+            {
+                "object": {
+                    "apiVersion": "rbac.authorization.k8s.io/v1",
+                    "kind": "ClusterRole",
+                    "metadata": {
+                        "name": "full-access"
+                    },
+                    "rules": [
+                        {
+                            "apiGroups": [
+                                "*"
+                            ],
+                            "resources": [
+                                "*"
+                            ],
+                            "verbs": [
+                                "*"
+                            ]
+                        }
+                    ]
+                },
+                "failedPaths": null,
+                "reviewPaths": null,
+                "deletePaths": null,
+                "fixPaths": null
+            }
+        ]
+    }
+]
