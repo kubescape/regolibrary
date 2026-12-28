@@ -1,6 +1,9 @@
 package gitregostore
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
@@ -244,10 +247,142 @@ func gs_tests(t *testing.T, gs *GitRegoStore) {
 	})
 }
 
+var offlineReleaseFixtures = map[string]string{
+	"frameworks": `[
+		{
+			"name": "NSA",
+			"typeTags": ["compliance"],
+			"controlsIDs": ["C-0016"]
+		},
+		{
+			"name": "cis-eks-t1.7.0",
+			"typeTags": ["compliance"],
+			"controlsIDs": ["C-0067"],
+			"subSections": {
+				"2": {
+					"name": "Control Plane Configuration",
+					"id": "2",
+					"subSections": {
+						"1": {
+							"name": "Logging",
+							"id": "2.1",
+							"controlsIDs": ["C-0067"]
+						}
+					}
+				}
+			}
+		},
+		{
+			"name": "cis-aks-t1.2.0",
+			"typeTags": ["compliance"],
+			"controlsIDs": ["C-0167"],
+			"subSections": {
+				"3": {
+					"name": "Worker Nodes",
+					"id": "3",
+					"subSections": {
+						"1": {
+							"name": "Worker Node Configuration Files",
+							"id": "3.1",
+							"controlsIDs": ["C-0167"]
+						}
+					}
+				}
+			}
+		},
+		{
+			"name": "cis-v1.10.0",
+			"typeTags": ["compliance"],
+			"controlsIDs": ["C-0016"]
+		}
+	]`,
+	"security_frameworks": `[]`,
+	"controls": `[
+		{
+			"name": "Allow privilege escalation",
+			"controlID": "C-0016",
+			"rulesNames": ["rule-allow-privilege-escalation"],
+			"attributes": {
+				"attackTracks": [
+					{
+						"attackTrack": "workload-external-track",
+						"categories": ["Privilege Escalation"]
+					}
+				]
+			}
+		},
+		{
+			"name": "Audit logs enabled",
+			"controlID": "C-0067",
+			"rulesNames": ["rule-allow-privilege-escalation"]
+		},
+		{
+			"name": "Ensure kubeconfig ownership",
+			"controlID": "C-0167",
+			"rulesNames": ["rule-allow-privilege-escalation"]
+		}
+	]`,
+	"rules": `[{"name": "rule-allow-privilege-escalation"}]`,
+	"attack_tracks": `[
+		{
+			"apiVersion": "regolibrary.kubescape/v1alpha1",
+			"kind": "AttackTrack",
+			"metadata": {
+				"name": "workload-external-track"
+			}
+		}
+	]`,
+	"FWName_CID_CName": strings.Join([]string{
+		"frameworkName,ControlID,ControlName",
+		"NSA,C-0016,Allow privilege escalation",
+		"cis-eks-t1.7.0,C-0067,Audit logs enabled",
+		"cis-aks-t1.2.0,C-0167,Ensure kubeconfig ownership",
+		"cis-v1.10.0,C-0016,Allow privilege escalation",
+	}, "\n") + "\n",
+	"ControlID_RuleName": strings.Join([]string{
+		"ControlID,RuleName",
+		"C-0016,rule-allow-privilege-escalation",
+		"C-0067,rule-allow-privilege-escalation",
+		"C-0167,rule-allow-privilege-escalation",
+	}, "\n") + "\n",
+	"default_config_inputs": `{"name": "default", "settings": {"postureControlInputs": {"clusterDomain": ["cluster.local"]}}}`,
+	"exceptions":            `[{"name": "exclude-kube-system", "policyType": "postureExceptionPolicy", "actions": ["alertOnly"]}]`,
+}
+
+func newFixtureReleaseServer(t *testing.T) *httptest.Server {
+	t.Helper()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(r.URL.Path, "/")
+		name = strings.TrimSuffix(name, ".json")
+		name = strings.TrimSuffix(name, ".csv")
+
+		body, ok := offlineReleaseFixtures[name]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func newFixtureGitRegoStore(t *testing.T, stripExt bool) *GitRegoStore {
+	t.Helper()
+
+	srv := newFixtureReleaseServer(t)
+	return &GitRegoStore{
+		URL:                 srv.URL,
+		httpClient:          srv.Client(),
+		StripFilesExtension: stripExt,
+	}
+}
+
 func TestGetPoliciesMethodsNewV2(t *testing.T) {
 	t.Parallel()
 
-	gs := NewGitRegoStoreV2(-1)
+	gs := newFixtureGitRegoStore(t, false)
 	t.Run("shoud set objects in rego store", func(t *testing.T) {
 		require.NoError(t, gs.SetRegoObjects())
 	})
@@ -258,7 +393,7 @@ func TestGetPoliciesMethodsNewV2(t *testing.T) {
 func TestGetOPAFrameworkByName(t *testing.T) {
 	t.Parallel()
 
-	gs := NewDevGitRegoStore(-1)
+	gs := newFixtureGitRegoStore(t, true)
 
 	t.Run("shoud set objects in rego store", func(t *testing.T) {
 		require.NoError(t, gs.SetRegoObjects())
@@ -275,13 +410,31 @@ func TestGetOPAFrameworkByName(t *testing.T) {
 func TestGetPoliciesMethodsDevNew(t *testing.T) {
 	t.Parallel()
 
-	gs := NewDevGitRegoStore(-1)
+	gs := newFixtureGitRegoStore(t, true)
 
 	t.Run("should set the rego store", func(t *testing.T) {
 		require.NoError(t, gs.SetRegoObjects())
 	})
 
 	gs_tests(t, gs)
+}
+
+func TestLiveGitRegoStore(t *testing.T) {
+	if os.Getenv("REGOLIBRARY_LIVE_TESTS") != "1" {
+		t.Skip("set REGOLIBRARY_LIVE_TESTS=1 to run live GitHub release tests")
+	}
+
+	t.Run("v2 release", func(t *testing.T) {
+		gs := NewGitRegoStoreV2(-1)
+		require.NoError(t, gs.SetRegoObjects())
+		gs_tests(t, gs)
+	})
+
+	t.Run("dev release", func(t *testing.T) {
+		gs := NewDevGitRegoStore(-1)
+		require.NoError(t, gs.SetRegoObjects())
+		gs_tests(t, gs)
+	})
 }
 
 // Create a mock GitRegoStore instance
