@@ -16,3 +16,6 @@ spec:
   - name : test-volume2
     hostPath :
       path : /opt/run/docker.sock # not in /run or /var/run
+  - name : test-volume3
+    hostPath :
+      path : /var/lib/cri-dockerd # data of cri-dockerd, not its socket

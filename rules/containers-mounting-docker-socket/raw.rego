@@ -168,6 +168,8 @@ is_runtime_socket_mounting(host_path) if {
 		"/run/docker.sock",
 		"/run/docker",
 		"/run/containerd/containerd.sock",
+		"/run/k3s/containerd/containerd.sock",
+		"/run/cri-dockerd.sock",
 		"/run/crio/crio.sock",
 	}
 }
