@@ -29,16 +29,16 @@ has_tls(ingress) if {
 	count(ingress.spec.tls) > 0
 }
 
-# The controllers of the cloud providers can take the certificate from an annotation instead.
-# Other controllers ignore these annotations, so the class of the Ingress has to match too.
+# The controllers of the cloud providers can take the certificate from an annotation instead. Other controllers ignore
+# these annotations, so they only count if it is certain which controller handles the Ingress.
 has_tls(ingress) if {
-	gke_class(ingress) in {"gce", "gce-internal", "gce-regional-external", "gce-multi-cluster"}
+	class_annotation(ingress) in {"gce", "gce-internal", "gce-regional-external", "gce-multi-cluster"}
 	annotation_is_set(ingress, "ingress.gcp.kubernetes.io/pre-shared-cert")
 }
 
 # The controller of the managed certificates skips all other GKE classes
 has_tls(ingress) if {
-	gke_class(ingress) == "gce"
+	class_annotation(ingress) == "gce"
 	annotation_is_set(ingress, "networking.gke.io/managed-certificates")
 }
 
@@ -66,29 +66,22 @@ annotation_is_set(ingress, name) if {
 	trim_space(ingress.metadata.annotations[name]) != ""
 }
 
-# All three controllers read the class annotation before ingressClassName. An Ingress without any class can belong to
-# each of them, because they can be the default controller. GKE doesn't support ingressClassName.
-gke_class(ingress) := class_annotation(ingress) if class_annotation(ingress) != ""
-
-gke_class(ingress) := "gce" if {
-	class_annotation(ingress) == ""
-	class_name(ingress) == ""
-}
-
 is_appgw_ingress(ingress) if class_annotation(ingress) == "azure/application-gateway"
 
-is_appgw_ingress(ingress) if {
-	class_annotation(ingress) == ""
-	class_name(ingress) in {"azure-application-gateway", ""}
-}
+is_appgw_ingress(ingress) if ingress_class_controllers(ingress) == {"azure/application-gateway"}
 
 is_alb_ingress(ingress) if class_annotation(ingress) == "alb"
 
-is_alb_ingress(ingress) if {
-	class_annotation(ingress) == ""
-	class_name(ingress) in {"alb", ""}
-}
+is_alb_ingress(ingress) if ingress_class_controllers(ingress) == {"ingress.k8s.aws/alb"}
 
 class_annotation(ingress) := object.get(ingress.metadata, ["annotations", "kubernetes.io/ingress.class"], "")
 
-class_name(ingress) := object.get(ingress.spec, "ingressClassName", "")
+# An IngressClass can have any name, only its spec.controller tells which controller it belongs to. The set is empty if
+# the IngressClass is not part of the input, and the class annotation wins over ingressClassName. GKE doesn't support
+# ingressClassName. An Ingress without a class goes to the default controller of the cluster, which is not known here.
+ingress_class_controllers(ingress) := {ingress_class.spec.controller |
+	class_annotation(ingress) == ""
+	ingress_class := input[_]
+	ingress_class.kind == "IngressClass"
+	ingress_class.metadata.name == ingress.spec.ingressClassName
+}
