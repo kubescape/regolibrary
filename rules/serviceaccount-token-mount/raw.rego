@@ -146,11 +146,12 @@ has_service_account_binding(service_account) if {
 
 # checks if RoleBinding/ClusterRoleBinding has a bind with the user name of the ServiceAccount
 has_service_account_binding(service_account) if {
+	namespace := metadata_namespace(service_account.metadata)
+	user_name := sprintf("system:serviceaccount:%v:%v", [namespace, service_account.metadata.name])
 	role_bindings := [role_binding | role_binding = input[_]; endswith(role_binding.kind, "Binding")]
 	subject := role_bindings[_].subjects[_]
 	subject.kind == "User"
-	namespace := metadata_namespace(service_account.metadata)
-	subject.name == sprintf("system:serviceaccount:%v:%v", [namespace, service_account.metadata.name])
+	subject.name == user_name
 }
 
 # A RoleBinding can leave out the namespace of a ServiceAccount subject,
