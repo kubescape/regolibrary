@@ -1,0 +1,154 @@
+[
+  {
+    "alertMessage": "there are no cpu and memory  limits defined for container : app",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "pod-level-pod"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [],
+    "fixPaths": [
+      {
+        "path": "spec.containers[0].resources.limits.memory",
+        "value": "YOUR_VALUE"
+      }
+    ],
+    "packagename": "armo_builtins",
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "there are no cpu and memory  limits defined for container : setup",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "pod-level-pod"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [],
+    "fixPaths": [
+      {
+        "path": "spec.initContainers[0].resources.limits.memory",
+        "value": "YOUR_VALUE"
+      }
+    ],
+    "packagename": "armo_builtins",
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "there are no cpu and memory limits defined for container : app",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "metadata": {
+            "name": "pod-level-deployment"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [],
+    "fixPaths": [
+      {
+        "path": "spec.template.spec.containers[0].resources.limits.cpu",
+        "value": "YOUR_VALUE"
+      }
+    ],
+    "packagename": "armo_builtins",
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "there are no cpu and memory limits defined for container : app",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "batch/v1",
+          "kind": "CronJob",
+          "metadata": {
+            "name": "pod-level-cronjob"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [],
+    "fixPaths": [
+      {
+        "path": "spec.jobTemplate.spec.template.spec.containers[0].resources.limits.cpu",
+        "value": "YOUR_VALUE"
+      },
+      {
+        "path": "spec.jobTemplate.spec.template.spec.containers[0].resources.limits.memory",
+        "value": "YOUR_VALUE"
+      }
+    ],
+    "packagename": "armo_builtins",
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "there are no cpu and memory limits defined for container : setup",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "metadata": {
+            "name": "pod-level-deployment"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [],
+    "fixPaths": [
+      {
+        "path": "spec.template.spec.initContainers[0].resources.limits.cpu",
+        "value": "YOUR_VALUE"
+      }
+    ],
+    "packagename": "armo_builtins",
+    "ruleStatus": ""
+  },
+  {
+    "alertMessage": "there are no cpu and memory limits defined for container : setup",
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "batch/v1",
+          "kind": "CronJob",
+          "metadata": {
+            "name": "pod-level-cronjob"
+          }
+        }
+      ]
+    },
+    "alertScore": 7,
+    "failedPaths": [],
+    "fixPaths": [
+      {
+        "path": "spec.jobTemplate.spec.template.spec.initContainers[0].resources.limits.cpu",
+        "value": "YOUR_VALUE"
+      },
+      {
+        "path": "spec.jobTemplate.spec.template.spec.initContainers[0].resources.limits.memory",
+        "value": "YOUR_VALUE"
+      }
+    ],
+    "packagename": "armo_builtins",
+    "ruleStatus": ""
+  }
+]

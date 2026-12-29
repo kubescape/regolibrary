@@ -1,0 +1,11 @@
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: my-policy
+spec:
+  endpointSelector:
+    matchLabels:
+      app: my-app
+  egressDeny:
+  - toEntities:
+    - world

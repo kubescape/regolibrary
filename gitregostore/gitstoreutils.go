@@ -793,24 +793,55 @@ func HttpGetterWithContext(ctx context.Context, httpClient *http.Client, fullURL
 	return httpGetter(ctx, httpClient, fullURL, DefaultRequestTimeout)
 }
 
+var (
+	httpMaxAttempts    = 3
+	httpRetryBaseDelay = 200 * time.Millisecond
+)
+
+func isRetryableHTTPStatus(statusCode int) bool {
+	switch statusCode {
+	case http.StatusTooManyRequests,
+		http.StatusInternalServerError,
+		http.StatusBadGateway,
+		http.StatusServiceUnavailable,
+		http.StatusGatewayTimeout:
+		return true
+	default:
+		return false
+	}
+}
+
 func httpGetter(ctx context.Context, httpClient *http.Client, fullURL string, timeout time.Duration) (string, error) {
-	// The timeout covers reading the whole body, so cancel only after HTTPRespToString returns.
+	// The timeout covers retries and reading the whole body, so cancel only after HTTPRespToString returns.
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fullURL, nil)
-	if err != nil {
-		return "", err
+	attempts := max(1, httpMaxAttempts)
+	for attempt := range attempts {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, fullURL, nil)
+		if err != nil {
+			return "", err
+		}
+		resp, err := httpClient.Do(req)
+		if err != nil {
+			return "", err
+		}
+		if isRetryableHTTPStatus(resp.StatusCode) && attempt+1 < attempts {
+			_, _ = io.Copy(io.Discard, resp.Body)
+			_ = resp.Body.Close()
+
+			timer := time.NewTimer(httpRetryBaseDelay << attempt)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return "", ctx.Err()
+			case <-timer.C:
+			}
+			continue
+		}
+		return HTTPRespToString(resp)
 	}
-	resp, err := httpClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	respStr, err := HTTPRespToString(resp)
-	if err != nil {
-		return "", err
-	}
-	return respStr, nil
+	return "", ctx.Err()
 }
 
 // HTTPRespToString parses the body as string and checks the HTTP status code, it closes the body reader at the end

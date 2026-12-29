@@ -1,0 +1,13 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backup
+  namespace: prod
+spec:
+  template:
+    spec:
+      containers:
+        - name: backup
+          image: busybox:1.36
+          command: ["sh", "-c", "echo backup"]
+      restartPolicy: Never

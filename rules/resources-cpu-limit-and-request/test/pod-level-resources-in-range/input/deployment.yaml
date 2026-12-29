@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-in-range
+spec:
+  selector:
+    matchLabels:
+      app: deployment-in-range
+  template:
+    metadata:
+      labels:
+        app: deployment-in-range
+    spec:
+      resources:
+        limits:
+          cpu: '2'
+        requests:
+          cpu: '1'
+      containers:
+        - name: app
+          image: busybox:1.36

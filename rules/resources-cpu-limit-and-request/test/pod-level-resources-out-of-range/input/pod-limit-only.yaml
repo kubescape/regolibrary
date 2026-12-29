@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-limit-only
+spec:
+  resources:
+    limits:
+      cpu: '10'
+  containers:
+    - name: app
+      image: busybox:1.36

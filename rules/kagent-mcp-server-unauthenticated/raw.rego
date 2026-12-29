@@ -4,12 +4,21 @@ package armo_builtins
 import rego.v1
 
 # A RemoteMCPServer is authenticated when any one of these holds:
-#   spec.tokenPassthrough is true, spec.actorJwt is set, or spec.headersFrom
-#   carries a credential header with a value.
+#   spec.tokenPassthrough is true, spec.actorJwt is set, spec.tokenExchange is
+#   complete, or spec.headersFrom carries a credential header with a value.
 
 _authenticated(server) if server.spec.tokenPassthrough == true
 
 _authenticated(server) if is_object(server.spec.actorJwt)
+
+# Kagent v1.1.1 and later: the gateway exchanges the agent's own token for one the
+# MCP server accepts. tokenUrl and subjectActorJwt.audiences are both required.
+_authenticated(server) if {
+	is_string(server.spec.tokenExchange.tokenUrl)
+	server.spec.tokenExchange.tokenUrl != ""
+	is_array(server.spec.tokenExchange.subjectActorJwt.audiences)
+	count(server.spec.tokenExchange.subjectActorJwt.audiences) > 0
+}
 
 _authenticated(server) if {
 	some header in server.spec.headersFrom

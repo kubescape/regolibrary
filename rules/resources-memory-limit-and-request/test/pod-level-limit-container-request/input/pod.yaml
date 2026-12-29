@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-request-from-container
+spec:
+  resources:
+    limits:
+      memory: 2Gi
+  containers:
+    - name: app
+      image: busybox:1.36
+    - name: sidecar
+      image: busybox:1.36
+      resources:
+        limits:
+          memory: 1Gi
+        requests:
+          memory: 1Gi

@@ -1,0 +1,23 @@
+{
+  "C-0297": {
+    "category": "container"
+  },
+  "C-0309": {
+    "category": "rbac"
+  },
+  "C-0311": {
+    "category": "container"
+  },
+  "C-0312": {
+    "category": "container"
+  },
+  "C-0313": {
+    "category": "container"
+  },
+  "C-0314": {
+    "category": "network"
+  },
+  "C-0327": {
+    "category": "container"
+  }
+}

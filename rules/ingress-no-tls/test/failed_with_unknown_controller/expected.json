@@ -1,0 +1,218 @@
+[
+    {
+        "alertMessage": "Ingress 'class-not-in-input' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "class-not-in-input"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'class-of-another-controller' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "class-of-another-controller"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'class-with-two-controllers' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "class-with-two-controllers"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'empty-class-annotation' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "empty-class-annotation"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'no-class-alb-certificate' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "no-class-alb-certificate"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'no-class-alb-https-listener' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "no-class-alb-https-listener"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'no-class-appgw-certificate' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "no-class-appgw-certificate"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'no-class-gke-managed-certificate' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "no-class-gke-managed-certificate"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Ingress 'no-class-gke-pre-shared-certificate' has not TLS definition",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.tls",
+                "value": "<your-tls-definition>"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "networking.k8s.io/v1",
+                    "kind": "Ingress",
+                    "metadata": {
+                        "name": "no-class-gke-pre-shared-certificate"
+                    }
+                }
+            ]
+        }
+    }
+]

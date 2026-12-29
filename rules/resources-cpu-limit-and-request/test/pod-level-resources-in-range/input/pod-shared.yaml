@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-containers-in-range
+spec:
+  resources:
+    limits:
+      cpu: '10'
+    requests:
+      cpu: '10'
+  containers:
+    - name: app
+      image: busybox:1.36
+      resources:
+        limits:
+          cpu: '1'
+        requests:
+          cpu: '1'
+    - name: sidecar
+      image: busybox:1.36
+      resources:
+        limits:
+          cpu: '1'
+        requests:
+          cpu: '1'
