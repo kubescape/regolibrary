@@ -1,0 +1,8 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: nodes-proxy
+rules:
+- apiGroups: [""]
+  resources: ["nodes/proxy"]
+  verbs: ["create"]

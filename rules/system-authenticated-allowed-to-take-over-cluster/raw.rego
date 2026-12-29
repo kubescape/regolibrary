@@ -59,11 +59,26 @@ grants_sensitive_access(rule, rolebinding) if {
 	rolebinding.kind == "ClusterRoleBinding"
 }
 
-# Reading a StatefulSet or DaemonSet does not give control over its pods, changing one does.
+# Reading a workload controller does not give control over its pods, changing one does.
 grants_sensitive_access(rule, _) if {
-	rule.resources[_] in ["statefulsets", "daemonsets"]
+	rule.resources[_] in ["statefulsets", "daemonsets", "replicasets"]
 	rule.apiGroups[_] in ["apps", "*"]
 	rule.verbs[_] in ["create", "update", "patch", "*"]
+}
+
+# These resources are sensitive only with certain verbs.
+grants_sensitive_access(rule, _) if {
+	some group in ["", "rbac.authorization.k8s.io"]
+	rule.apiGroups[_] in [group, "*"]
+	is_sensitive_action(group, rule.resources[_], rule.verbs[_])
+}
+
+# The same for cluster scoped resources, which a RoleBinding does not grant access to.
+grants_sensitive_access(rule, rolebinding) if {
+	rolebinding.kind == "ClusterRoleBinding"
+	some group in ["", "rbac.authorization.k8s.io"]
+	rule.apiGroups[_] in [group, "*"]
+	is_sensitive_cluster_action(group, rule.resources[_], rule.verbs[_])
 }
 
 is_same_role_and_binding(role, rolebinding) if {
@@ -91,3 +106,40 @@ is_sensitive_resource("", resource) if {
 is_sensitive_resource("apps", resource) if resource in ["*", "deployments"]
 
 is_sensitive_resource("batch", resource) if resource in ["*", "jobs", "cronjobs"]
+
+is_sensitive_action("", resource, verb) if {
+	resource in ["serviceaccounts/token", "*/token"]
+	verb in ["create", "*"]
+}
+
+is_sensitive_action("", "serviceaccounts", verb) if verb in ["impersonate", "*"]
+
+is_sensitive_action("", resource, verb) if {
+	resource in ["pods/ephemeralcontainers", "*/ephemeralcontainers"]
+	verb in ["update", "patch", "*"]
+}
+
+is_sensitive_action("", "replicationcontrollers", verb) if verb in ["create", "update", "patch", "*"]
+
+# A RoleBinding can grant "bind" on ClusterRoles: it allows binding them in its namespace.
+is_sensitive_action("rbac.authorization.k8s.io", resource, verb) if {
+	resource in ["clusterroles", "roles", "*"]
+	verb in ["bind", "*"]
+}
+
+is_sensitive_action("rbac.authorization.k8s.io", resource, verb) if {
+	resource in ["roles", "*"]
+	verb in ["escalate", "*"]
+}
+
+is_sensitive_cluster_action("", resource, verb) if {
+	resource in ["users", "groups"]
+	verb in ["impersonate", "*"]
+}
+
+is_sensitive_cluster_action("", resource, verb) if {
+	resource in ["nodes/proxy", "*/proxy"]
+	verb in ["get", "create", "*"]
+}
+
+is_sensitive_cluster_action("rbac.authorization.k8s.io", "clusterroles", "escalate")

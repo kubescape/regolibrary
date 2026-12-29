@@ -1,0 +1,14 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: actions-in-other-api-groups
+rules:
+- apiGroups: ["example.com"]
+  resources: ["users", "serviceaccounts/token", "replicationcontrollers"]
+  verbs: ["*"]
+- apiGroups: ["example.com"]
+  resources: ["clusterroles", "roles"]
+  verbs: ["bind", "escalate"]
+- apiGroups: ["rbac.authorization.k8s.io"]
+  resources: ["serviceaccounts", "nodes/proxy"]
+  verbs: ["impersonate", "create"]
