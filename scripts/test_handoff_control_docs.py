@@ -860,8 +860,8 @@ class SyncWorkflowTests(unittest.TestCase):
             shutil.copy(prepare_ws / "control-docs.patch", artifacts_dir / "control-docs.patch")
 
             # Execute the exact validate + apply workflow commands from publish_ws.
-            subprocess.check_call(["sh", "-c", validate_cmd], cwd=str(publish_ws))
-            subprocess.check_call(["sh", "-c", apply_cmd], cwd=str(publish_ws))
+            subprocess.check_call(["bash", "-c", validate_cmd], cwd=str(publish_ws))
+            subprocess.check_call(["bash", "-c", apply_cmd], cwd=str(publish_ws))
 
             # Fake `gh` binary on PATH to exercise `--submit-pr-only` via CLI.
             fake_bin = base / "bin"
