@@ -1,0 +1,20 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: other-groups-reader
+rules:
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["pods", "nodes"]
+  verbs: ["get"]
+- apiGroups: ["custom.metrics.k8s.io"]
+  resources: ["*"]
+  verbs: ["get"]
+- apiGroups: ["example.com"]
+  resources: ["secrets", "deployments", "jobs", "cronjobs", "*/exec"]
+  verbs: ["get"]
+- apiGroups: [""]
+  resources: ["deployments", "jobs"]
+  verbs: ["get"]
+- apiGroups: ["apps", "batch"]
+  resources: ["pods", "secrets", "nodes"]
+  verbs: ["get"]
