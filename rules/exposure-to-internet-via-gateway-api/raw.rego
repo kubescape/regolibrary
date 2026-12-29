@@ -6,7 +6,7 @@ import rego.v1
 deny contains msga if {
 	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Pod", "Job", "CronJob"}
 	httproute := input[_]
-	httproute.kind in ["HTTPRoute", "TCPRoute", "UDPRoute"]
+	httproute.kind in ["HTTPRoute", "GRPCRoute", "TLSRoute", "TCPRoute", "UDPRoute"]
 
 	svc := input[_]
 	svc.kind == "Service"
@@ -25,7 +25,7 @@ deny contains msga if {
 	count(result) > 0
 
 	msga := {
-		"alertMessage": sprintf("workload '%v' is exposed through httproute '%v'", [wl.metadata.name, httproute.metadata.name]),
+		"alertMessage": sprintf("workload '%v' is exposed through %v '%v'", [wl.metadata.name, lower(httproute.kind), httproute.metadata.name]),
 		"packagename": "armo_builtins",
 		"failedPaths": [],
 		"fixPaths": [],

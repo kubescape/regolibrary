@@ -1,0 +1,15 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: TLSRoute
+metadata:
+  name: broker
+  namespace: shop
+spec:
+  parentRefs:
+  - name: public
+    namespace: gateways
+  hostnames:
+  - broker.example.com
+  rules:
+  - backendRefs:
+    - name: broker
+      port: 8883

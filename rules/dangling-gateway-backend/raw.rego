@@ -5,7 +5,7 @@ import rego.v1
 
 deny contains msga if {
 	route := input[_]
-	route.kind in ["HTTPRoute", "TCPRoute", "UDPRoute"]
+	route.kind in ["HTTPRoute", "GRPCRoute", "TLSRoute", "TCPRoute", "UDPRoute"]
 	ref := route.spec.rules[i].backendRefs[j]
 	backend_is_service(ref)
 	namespace := backend_namespace(ref, route)
