@@ -296,6 +296,277 @@ def create_local_lock_ref(website_dir):
     return local_ref, lock_sha
 
 
+def cleanup_orphaned_locks(website_dir, prefix='control-docs/'):
+    """Delete <branch>-lock refs whose matching proposal branch no longer exists.
+
+    A live proposal branch keeps its -lock ref so a concurrent publisher with
+    an identical commit SHA cannot gain false ownership via a no-op push. Once
+    the proposal branch has been deleted (after PR merge or close), its exact
+    observed -lock SHA is removed with --force-with-lease.
+    """
+    result = subprocess.run(
+        ['git', '-C', str(website_dir), 'ls-remote', '--heads', 'origin', prefix + '*'],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    refs = {}
+    for line in result.stdout.splitlines():
+        parts = line.split('\t', 1)
+        if len(parts) == 2 and parts[1].startswith('refs/heads/'):
+            refs[parts[1][len('refs/heads/'):]] = parts[0]
+
+    removed = []
+    for name, sha in sorted(refs.items()):
+        if not name.endswith('-lock'):
+            continue
+        proposal_branch = name[:-5]
+        if proposal_branch in refs:
+            continue
+        if release_lock_ref(website_dir, 'refs/heads/' + name, sha):
+            removed.append(name)
+    if removed:
+        print('cleaned up orphaned lock ref(s): %s' % ', '.join(removed))
+    else:
+        print('no orphaned lock refs found')
+    return removed
+
+
+def release_lock_ref(website_dir, lock_ref, lock_sha):
+    """Release an owned reservation ref only while it still holds our SHA."""
+    result = subprocess.run(
+        [
+            'git', '-C', str(website_dir), 'push', 'origin',
+            '--force-with-lease=%s:%s' % (lock_ref, lock_sha),
+            ':%s' % lock_ref,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        print(
+            'warning: failed to release lock ref %s (%s)' % (lock_ref, result.stderr.strip()),
+            file=sys.stderr,
+        )
+        return False
+    return True
+
+
+def find_existing_pr(website_dir, target_repo, base_branch, head_branch, expected_sha):
+    """Check whether an open PR for head_branch already matches expected_sha.
+
+    Returns:
+      - PR URL string if an open PR matching expected_sha is found
+      - None if lookup succeeded and no open PR exists for head_branch
+    Raises subprocess.CalledProcessError / ValueError if reconciliation fails
+    or if an open PR for head_branch points to a different commit.
+    """
+    result = subprocess.run(
+        [
+            'gh',
+            'pr',
+            'list',
+            '--repo',
+            target_repo,
+            '--base',
+            base_branch,
+            '--head',
+            head_branch,
+            '--state',
+            'open',
+            '--json',
+            'url,headRefOid',
+            '--limit',
+            '10',
+        ],
+        cwd=str(website_dir),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    data = json.loads(result.stdout or '[]')
+    if not isinstance(data, list):
+        raise ValueError('unexpected gh pr list response')
+    if not data:
+        return None
+    for item in data:
+        if not isinstance(item, dict):
+            raise ValueError('unexpected gh pr list entry')
+        if item.get('headRefOid') == expected_sha and item.get('url'):
+            return str(item['url']).strip()
+    raise ValueError('open PR for %s does not match commit %s' % (head_branch, expected_sha))
+
+
+def _is_safe_posix_relpath(path):
+    if not path or path.startswith('/') or path.endswith('/') or '\\' in path or '//' in path:
+        return False
+    parts = path.split('/')
+    return all(part not in ('', '.', '..') for part in parts)
+
+
+def validate_patch(patch_path):
+    """Validate a prepared kubescape.io patch against the allowed docs scope.
+
+    Raises SystemExit if the patch is empty, malformed, binary, contains
+    deletions/renames/copies/mode changes/symlinks/submodules, or touches any
+    file outside the intended handoff allowlist.
+    """
+    patch_file = Path(patch_path)
+    if not patch_file.is_file():
+        raise SystemExit('patch file not found: %s' % patch_file)
+    try:
+        with patch_file.open('r', encoding='utf-8', newline='') as handle:
+            raw = handle.read()
+    except UnicodeDecodeError as exc:
+        raise SystemExit('patch must be valid UTF-8 text: %s' % exc) from exc
+    if not raw.strip():
+        raise SystemExit('patch file is empty: %s' % patch_file)
+
+    # Split strictly on '\n' so Unicode line separators (e.g. U+2028/U+2029,
+    # form feeds) inside file content cannot forge diff header boundaries.
+    lines = raw.split('\n')
+    if raw.endswith('\n'):
+        lines.pop()
+    sections = []
+    current = None
+    for line in lines:
+        if line.startswith('diff --git '):
+            if current is not None:
+                sections.append(current)
+            current = {'header': line, 'lines': []}
+        elif current is not None:
+            current['lines'].append(line)
+        elif line.strip():
+            raise SystemExit('unexpected content before first diff header: %s' % line)
+    if current is not None:
+        sections.append(current)
+    if not sections:
+        raise SystemExit('patch contains no file diffs')
+
+    control_page_re = re.compile(r'^docs/docs/controls/[A-Za-z0-9][A-Za-z0-9._-]*\.md$')
+    hunk_header_re = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$')
+    seen_paths = set()
+    validated = []
+
+    for section in sections:
+        header = section['header']
+        match = re.fullmatch(r'diff --git a/(\S+) b/(\S+)', header)
+        if not match:
+            raise SystemExit('unsupported or malformed diff header: %s' % header)
+        old_path, new_path = match.group(1), match.group(2)
+        if old_path != new_path:
+            raise SystemExit('renames are not allowed in handoff patch: %s -> %s' % (old_path, new_path))
+        if not _is_safe_posix_relpath(new_path):
+            raise SystemExit('unsafe path in handoff patch: %s' % new_path)
+        if new_path in seen_paths:
+            raise SystemExit('duplicate diff entry in handoff patch: %s' % new_path)
+        seen_paths.add(new_path)
+
+        is_new = False
+        saw_minus = False
+        saw_plus = False
+        saw_hunk = False
+        old_rem = 0
+        new_rem = 0
+        allow_no_newline = False
+        for entry in section['lines']:
+            if old_rem > 0 or new_rem > 0:
+                if allow_no_newline and entry == '\\ No newline at end of file':
+                    allow_no_newline = False
+                    continue
+                if entry.startswith(' '):
+                    old_rem -= 1
+                    new_rem -= 1
+                    allow_no_newline = True
+                elif entry.startswith('-'):
+                    old_rem -= 1
+                    allow_no_newline = True
+                elif entry.startswith('+'):
+                    new_rem -= 1
+                    allow_no_newline = True
+                else:
+                    raise SystemExit('malformed hunk line in %s: %s' % (new_path, entry))
+                if old_rem < 0 or new_rem < 0:
+                    raise SystemExit('hunk line count mismatch in %s' % new_path)
+                continue
+
+            if saw_hunk:
+                if allow_no_newline and entry == '\\ No newline at end of file':
+                    allow_no_newline = False
+                    continue
+                hunk_match = hunk_header_re.match(entry)
+                if hunk_match:
+                    old_rem = int(hunk_match.group(2)) if hunk_match.group(2) is not None else 1
+                    new_rem = int(hunk_match.group(4)) if hunk_match.group(4) is not None else 1
+                    allow_no_newline = False
+                    continue
+                raise SystemExit('unexpected trailing record after hunk in %s: %s' % (new_path, entry))
+
+            hunk_match = hunk_header_re.match(entry)
+            if hunk_match:
+                if not saw_minus or not saw_plus:
+                    raise SystemExit('hunk header before ---/+++ headers in %s' % new_path)
+                saw_hunk = True
+                old_rem = int(hunk_match.group(2)) if hunk_match.group(2) is not None else 1
+                new_rem = int(hunk_match.group(4)) if hunk_match.group(4) is not None else 1
+                allow_no_newline = False
+                continue
+            if entry.startswith('@@ '):
+                raise SystemExit('malformed hunk header in %s: %s' % (new_path, entry))
+            if entry.startswith(('rename from ', 'rename to ', 'copy from ', 'copy to ')):
+                raise SystemExit('rename/copy operations are not allowed in %s' % new_path)
+            if entry.startswith(('old mode ', 'new mode ')):
+                raise SystemExit('mode changes are not allowed in %s' % new_path)
+            if entry.startswith('deleted file mode '):
+                raise SystemExit('deletions are not allowed in handoff patch: %s' % new_path)
+            if entry.startswith('new file mode '):
+                mode = entry.split('new file mode ', 1)[1].strip()
+                if mode != '100644':
+                    raise SystemExit('unsupported file mode %s for new file %s' % (mode, new_path))
+                is_new = True
+                continue
+            if entry.startswith('index '):
+                parts = entry.split()
+                if len(parts) >= 3 and parts[2] != '100644':
+                    raise SystemExit('unsupported file mode %s for %s' % (parts[2], new_path))
+                continue
+            if entry == 'GIT binary patch' or entry.startswith('Binary files '):
+                raise SystemExit('binary diffs are not allowed in handoff patch: %s' % new_path)
+            if entry.startswith('--- '):
+                saw_minus = True
+                expected_minus = '/dev/null' if is_new else 'a/' + new_path
+                if entry[4:] != expected_minus:
+                    raise SystemExit('unexpected --- header for %s: %s' % (new_path, entry))
+                continue
+            if entry.startswith('+++ '):
+                saw_plus = True
+                if entry[4:] != 'b/' + new_path:
+                    raise SystemExit('unexpected +++ header for %s: %s' % (new_path, entry))
+                continue
+            raise SystemExit('unexpected diff metadata line in %s: %s' % (new_path, entry))
+
+        if old_rem != 0 or new_rem != 0:
+            raise SystemExit('truncated hunk in %s' % new_path)
+        if not saw_minus or not saw_plus:
+            raise SystemExit('incomplete diff headers for %s' % new_path)
+
+        if new_path == 'scripts/control_metadata.json':
+            if is_new:
+                raise SystemExit('scripts/control_metadata.json must already exist (cannot be newly created)')
+        elif new_path == 'docs/docs/controls/index.md':
+            pass
+        elif control_page_re.match(new_path):
+            if not is_new:
+                raise SystemExit('existing control page cannot be modified: %s' % new_path)
+        else:
+            raise SystemExit('path outside allowed handoff scope: %s' % new_path)
+
+        validated.append(new_path)
+
+    print('validated handoff patch (%d file(s)): %s' % (len(validated), ', '.join(validated)))
+    return validated
+
+
 def submit_website_pr(
     website_dir,
     control_id=None,
@@ -393,23 +664,42 @@ def submit_website_pr(
             text=True,
             check=True,
         )
-    except subprocess.CalledProcessError:
-        # Avoid leaving an orphaned remote branch or committed state on retry,
-        # and never delete another submission's remote branch on a rejected push.
+    except subprocess.CalledProcessError as create_error:
+        # Reconcile remote PR state before deleting refs so a PR accepted
+        # remotely during a client timeout/error is never orphaned.
         if pushed:
-            # Delete both refs only while they still hold this submission's
-            # values; a concurrent owner's refs cannot be removed.
-            subprocess.run(
-                [
-                    'git', '-C', str(website), 'push', '--atomic', 'origin',
-                    '--force-with-lease=refs/heads/%s:%s' % (branch, commit_sha),
-                    '--force-with-lease=%s:%s' % (lock_ref, lock_sha),
-                    ':refs/heads/%s' % branch,
-                    ':%s' % lock_ref,
-                ],
-                capture_output=True,
-                text=True,
-            )
+            reconciled_url = None
+            reconcile_failed = False
+            try:
+                reconciled_url = find_existing_pr(website, target_repo, base_branch, branch, commit_sha)
+            except (subprocess.CalledProcessError, ValueError) as reconcile_error:
+                reconcile_failed = True
+                print(
+                    'warning: could not reconcile remote PR state for %s; '
+                    'leaving remote refs intact (%s)' % (branch, reconcile_error),
+                    file=sys.stderr,
+                )
+
+            if reconciled_url:
+                # Keep both the PR branch and its -lock ref while the PR branch
+                # exists so an identical-SHA retry cannot steal ownership.
+                print('reconciled existing website PR: %s' % reconciled_url)
+                return {'branch': branch, 'pr_url': reconciled_url}
+
+            if not reconcile_failed:
+                # Delete both refs only while they still hold this submission's
+                # values; a concurrent owner's refs cannot be removed.
+                subprocess.run(
+                    [
+                        'git', '-C', str(website), 'push', '--atomic', 'origin',
+                        '--force-with-lease=refs/heads/%s:%s' % (branch, commit_sha),
+                        '--force-with-lease=%s:%s' % (lock_ref, lock_sha),
+                        ':refs/heads/%s' % branch,
+                        ':%s' % lock_ref,
+                    ],
+                    capture_output=True,
+                    text=True,
+                )
         subprocess.run(
             ['git', '-C', str(website), 'reset', '--mixed', 'HEAD~1'],
             capture_output=True,
@@ -425,7 +715,7 @@ def submit_website_pr(
             capture_output=True,
             text=True,
         )
-        raise
+        raise create_error
     finally:
         if local_lock_ref:
             subprocess.run(
@@ -434,6 +724,10 @@ def submit_website_pr(
                 text=True,
             )
 
+    # Keep <branch>-lock on origin while <branch> exists: git push returns 0
+    # ("Everything up-to-date") when a concurrent publisher pushes an identical
+    # commit SHA, so the unique lock ref remains the ownership guard until the
+    # proposal branch is deleted (cleaned up via --cleanup-locks).
     pr_url = pr_result.stdout.strip()
     if pr_url:
         print('opened website PR: %s' % pr_url)
@@ -478,7 +772,31 @@ def main():
         action='store_true',
         help='submit changes already staged in the website checkout; run no generators',
     )
+    parser.add_argument(
+        '--validate-patch',
+        type=Path,
+        help='validate a prepared patch against the allowed docs paths and file types',
+    )
+    parser.add_argument(
+        '--cleanup-locks',
+        action='store_true',
+        help='remove remote control-docs/*-lock refs whose proposal branch no longer exists',
+    )
     args = parser.parse_args()
+
+    if args.cleanup_locks:
+        if not args.website_dir:
+            parser.error('--cleanup-locks requires --website-dir')
+        if args.dry_run or args.validate_patch or args.submit_pr or args.submit_pr_only or args.control_id or args.all_categories or args.output_dir or args.source_dir:
+            parser.error('--cleanup-locks cannot be combined with other action flags')
+        cleanup_orphaned_locks(args.website_dir.resolve())
+        return
+
+    if args.validate_patch:
+        if args.submit_pr or args.submit_pr_only or args.control_id or args.all_categories or args.website_dir or args.output_dir or args.source_dir:
+            parser.error('--validate-patch cannot be combined with other action flags')
+        validate_patch(args.validate_patch)
+        return
 
     if (args.submit_pr or args.submit_pr_only) and not args.website_dir:
         parser.error('PR submission requires --website-dir')
