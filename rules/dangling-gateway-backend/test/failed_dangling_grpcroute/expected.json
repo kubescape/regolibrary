@@ -1,0 +1,25 @@
+[
+  {
+    "alertMessage": "GRPCRoute 'orders' backendRef 'ghost-orders' does not exist in namespace 'default'",
+    "packagename": "armo_builtins",
+    "failedPaths": [
+      "spec.rules[0].backendRefs[0].name"
+    ],
+    "fixPaths": [],
+    "alertScore": 4,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "gateway.networking.k8s.io/v1",
+          "kind": "GRPCRoute",
+          "metadata": {
+            "name": "orders"
+          }
+        }
+      ]
+    },
+    "reviewPaths": [
+      "spec.rules[0].backendRefs[0].name"
+    ]
+  }
+]

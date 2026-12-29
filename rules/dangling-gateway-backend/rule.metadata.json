@@ -6,7 +6,7 @@
         {
             "apiGroups": ["gateway.networking.k8s.io"],
             "apiVersions": ["*"],
-            "resources": ["HTTPRoute", "TCPRoute", "UDPRoute"]
+            "resources": ["HTTPRoute", "GRPCRoute", "TLSRoute", "TCPRoute", "UDPRoute"]
         },
         {
             "apiGroups": [""],

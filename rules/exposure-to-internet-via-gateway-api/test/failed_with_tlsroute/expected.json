@@ -1,0 +1,82 @@
+[
+  {
+    "alertMessage": "workload 'broker' is exposed through tlsroute 'broker'",
+    "failedPaths": [],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "metadata": {
+            "name": "broker"
+          }
+        }
+      ]
+    },
+    "relatedObjects": [
+      {
+        "object": {
+          "apiVersion": "gateway.networking.k8s.io/v1",
+          "kind": "TLSRoute",
+          "metadata": {
+            "name": "broker",
+            "namespace": "shop"
+          },
+          "spec": {
+            "parentRefs": [
+              {
+                "name": "public",
+                "namespace": "gateways"
+              }
+            ],
+            "hostnames": [
+              "broker.example.com"
+            ],
+            "rules": [
+              {
+                "backendRefs": [
+                  {
+                    "name": "broker",
+                    "port": 8883
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "failedPaths": [
+          "spec.rules[0].backendRefs[0].name"
+        ],
+        "reviewPaths": [
+          "spec.rules[0].backendRefs[0].name"
+        ]
+      },
+      {
+        "object": {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "metadata": {
+            "name": "broker",
+            "namespace": "shop"
+          },
+          "spec": {
+            "type": "ClusterIP",
+            "selector": {
+              "app": "broker"
+            },
+            "ports": [
+              {
+                "port": 8883,
+                "targetPort": 8883
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+]

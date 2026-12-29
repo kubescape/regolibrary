@@ -5,7 +5,7 @@
             "devops"
         ]
     },
-    "description": "A Gateway API route (HTTPRoute, TCPRoute, UDPRoute) whose backendRef references a Service that does not exist in the target namespace silently routes nowhere. Only Service backends are validated; non-Service backends (custom resources) are skipped.",
+    "description": "A Gateway API route (HTTPRoute, GRPCRoute, TLSRoute, TCPRoute, UDPRoute) whose backendRef references a Service that does not exist in the target namespace silently routes nowhere. Only Service backends are validated; non-Service backends (custom resources) are skipped.",
     "remediation": "Create the referenced Service or correct the route backendRef.",
     "rulesNames": [
         "dangling-gateway-backend"

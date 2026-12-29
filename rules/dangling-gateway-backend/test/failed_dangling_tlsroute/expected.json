@@ -1,0 +1,25 @@
+[
+  {
+    "alertMessage": "TLSRoute 'broker' backendRef 'ghost-broker' does not exist in namespace 'default'",
+    "packagename": "armo_builtins",
+    "failedPaths": [
+      "spec.rules[0].backendRefs[0].name"
+    ],
+    "fixPaths": [],
+    "alertScore": 4,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "gateway.networking.k8s.io/v1",
+          "kind": "TLSRoute",
+          "metadata": {
+            "name": "broker"
+          }
+        }
+      ]
+    },
+    "reviewPaths": [
+      "spec.rules[0].backendRefs[0].name"
+    ]
+  }
+]
