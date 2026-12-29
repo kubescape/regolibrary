@@ -47,12 +47,15 @@ deny contains msga if {
 }
 
 grants_sensitive_access(rule, _) if {
-	rule.resources[_] in ["*", "pods", "pods/exec", "*/exec", "pods/attach", "*/attach", "pods/portforward", "*/portforward", "deployments", "jobs", "cronjobs", "secrets"]
+	some group in ["", "apps", "batch"]
+	rule.apiGroups[_] in [group, "*"]
+	is_sensitive_resource(group, rule.resources[_])
 }
 
 # Nodes are cluster scoped, so only a ClusterRoleBinding grants access to them.
 grants_sensitive_access(rule, rolebinding) if {
 	"nodes" in rule.resources
+	rule.apiGroups[_] in ["", "*"]
 	rolebinding.kind == "ClusterRoleBinding"
 }
 
@@ -79,3 +82,12 @@ is_same_role_and_binding(role, rolebinding) if {
 	rolebinding.roleRef.kind == role.kind
 	startswith(role.apiVersion, rolebinding.roleRef.apiGroup)
 }
+
+# The same resource name in another API group is another resource, such as pods in metrics.k8s.io.
+is_sensitive_resource("", resource) if {
+	resource in ["*", "pods", "pods/exec", "*/exec", "pods/attach", "*/attach", "pods/portforward", "*/portforward", "secrets"]
+}
+
+is_sensitive_resource("apps", resource) if resource in ["*", "deployments"]
+
+is_sensitive_resource("batch", resource) if resource in ["*", "jobs", "cronjobs"]
