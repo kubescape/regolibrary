@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: numeric-key-config
+data:
+  # Quoted here because testrunner's YAML-to-JSON helper keeps only string keys.
+  # Long digit-run keys overflow int and must still be reported as quoted map keys.
+  '12345678901234567890': "-----BEGIN RSA PRIVATE KEY-----MIItestkeymaterial"
+  '99999999999999999999': "log-level-info"

@@ -2,10 +2,10 @@
   {
     "alertMessage": "this configmap has sensitive information: c0012-qualified-name-credentials",
     "deletePaths": [
-      "data[api-key]"
+      "data['api-key']"
     ],
     "failedPaths": [
-      "data[api-key]"
+      "data['api-key']"
     ],
     "fixPaths": [],
     "ruleStatus": "",
@@ -26,10 +26,10 @@
   {
     "alertMessage": "this configmap has sensitive information: c0012-qualified-name-credentials",
     "deletePaths": [
-      "data[api-secret]"
+      "data['api-secret']"
     ],
     "failedPaths": [
-      "data[api-secret]"
+      "data['api-secret']"
     ],
     "fixPaths": [],
     "ruleStatus": "",
@@ -50,10 +50,10 @@
   {
     "alertMessage": "this configmap has sensitive information: c0012-qualified-name-credentials",
     "deletePaths": [
-      "data[auth-token-key]"
+      "data['auth-token-key']"
     ],
     "failedPaths": [
-      "data[auth-token-key]"
+      "data['auth-token-key']"
     ],
     "fixPaths": [],
     "ruleStatus": "",

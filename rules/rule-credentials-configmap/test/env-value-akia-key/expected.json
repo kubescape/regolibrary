@@ -1,7 +1,7 @@
 [{
     "alertMessage": "this configmap has sensitive information: akia-key-configmap",
-    "deletePaths": ["data[DB_URL]"],
-    "failedPaths": ["data[DB_URL]"],
+    "deletePaths": ["data['DB_URL']"],
+    "failedPaths": ["data['DB_URL']"],
     "fixPaths": [],
     "ruleStatus": "",
     "packagename": "armo_builtins",
