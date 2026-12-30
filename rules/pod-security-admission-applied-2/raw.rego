@@ -26,16 +26,18 @@ admission_policy_enabled(namespace) if {
 	namespace.metadata.labels["pod-security.kubernetes.io/enforce"] in ["baseline", "restricted"]
 }
 
+# Mutating webhooks don't count: most of them, like sidecar injectors, only
+# change pods, and policy engines use a validating webhook to reject them.
 has_external_policy_control(inp) if {
 	admissionwebhook := inp[_]
-	admissionwebhook.kind in ["ValidatingWebhookConfiguration", "MutatingWebhookConfiguration"]
+	admissionwebhook.kind == "ValidatingWebhookConfiguration"
 	rule := admissionwebhook.webhooks[i].rules[j]
 	rule.scope != "Cluster"
 	receives_new_pods(rule)
 }
 
 # A webhook can only restrict pods if the API server sends it their creation.
-# "pods/*" and "*/*" match the resource itself as well as its subresources.
+# "pods/*" and "*/*" also match the pod itself, not only its subresources.
 receives_new_pods(rule) if {
 	some api_group in rule.apiGroups
 	api_group in ["", "*"]
