@@ -1,0 +1,82 @@
+[
+    {
+        "alertMessage": "Subject: User-jane has ClusterRole secret-owner with a wildcard in the resources or verbs",
+        "failedPaths": [
+            "relatedObjects[1].rules[1].verbs[1]",
+            "relatedObjects[0].subjects[0]",
+            "relatedObjects[0].roleRef.name"
+        ],
+        "reviewPaths": [
+            "relatedObjects[1].rules[1].verbs[1]",
+            "relatedObjects[0].subjects[0]",
+            "relatedObjects[0].roleRef.name"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 3,
+        "alertObject": {
+            "externalObjects": {
+                "apiGroup": "rbac.authorization.k8s.io",
+                "kind": "User",
+                "name": "jane",
+                "relatedObjects": [
+                    {
+                        "apiVersion": "rbac.authorization.k8s.io/v1",
+                        "kind": "ClusterRoleBinding",
+                        "metadata": {
+                            "name": "jane"
+                        },
+                        "roleRef": {
+                            "apiGroup": "rbac.authorization.k8s.io",
+                            "kind": "ClusterRole",
+                            "name": "secret-owner"
+                        },
+                        "subjects": [
+                            {
+                                "apiGroup": "rbac.authorization.k8s.io",
+                                "kind": "User",
+                                "name": "jane"
+                            }
+                        ]
+                    },
+                    {
+                        "apiVersion": "rbac.authorization.k8s.io/v1",
+                        "kind": "ClusterRole",
+                        "metadata": {
+                            "name": "secret-owner"
+                        },
+                        "rules": [
+                            {
+                                "apiGroups": [
+                                    ""
+                                ],
+                                "resources": [
+                                    "pods"
+                                ],
+                                "verbs": [
+                                    "get",
+                                    "list",
+                                    "watch"
+                                ]
+                            },
+                            {
+                                "apiGroups": [
+                                    ""
+                                ],
+                                "resources": [
+                                    "configmaps",
+                                    "secrets"
+                                ],
+                                "verbs": [
+                                    "get",
+                                    "*"
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    }
+]

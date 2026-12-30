@@ -12,7 +12,7 @@
     "attributes": {
     },
     "rulesNames": [
-        "rule-list-all-cluster-admins-v1"
+        "rule-wildcard-in-role"
     ],
     "baseScore": 7,
     "impact_statement": "",
