@@ -1,0 +1,18 @@
+[{
+    "alertMessage": "this configmap has sensitive information: numeric-key-config",
+    "deletePaths": ["data['12345678901234567890']"],
+    "failedPaths": ["data['12345678901234567890']"],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 9,
+    "alertObject": {
+        "k8sApiObjects": [{
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "metadata": {
+                "name": "numeric-key-config"
+            }
+        }]
+    }
+}]

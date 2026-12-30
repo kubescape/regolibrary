@@ -2,10 +2,10 @@
   {
     "alertMessage": "this configmap has sensitive information: c0012-credentials",
     "deletePaths": [
-      "data[password]"
+      "data['password']"
     ],
     "failedPaths": [
-      "data[password]"
+      "data['password']"
     ],
     "fixPaths": [],
     "ruleStatus": "",
@@ -26,10 +26,10 @@
   {
     "alertMessage": "this configmap has sensitive information: c0012-credentials",
     "deletePaths": [
-      "data[password-name]"
+      "data['password-name']"
     ],
     "failedPaths": [
-      "data[password-name]"
+      "data['password-name']"
     ],
     "fixPaths": [],
     "ruleStatus": "",
@@ -50,10 +50,10 @@
   {
     "alertMessage": "this configmap has sensitive information: c0012-credentials",
     "deletePaths": [
-      "data[secret]"
+      "data['secret']"
     ],
     "failedPaths": [
-      "data[secret]"
+      "data['secret']"
     ],
     "fixPaths": [],
     "ruleStatus": "",

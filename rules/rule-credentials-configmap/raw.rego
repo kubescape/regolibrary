@@ -23,7 +23,7 @@ deny contains msga if {
 	# a key-name hit alone is not enough when the value/key clearly identifies a reference
 	not is_reference_for_generic_key_name(map_secret, map_key, key_name)
 
-	path := sprintf("data[%v]", [map_key])
+	path := sprintf("data['%v']", [map_key])
 
 	msga := {
 		"alertMessage": sprintf("this configmap has sensitive information: %v", [configmap.metadata.name]),
@@ -53,7 +53,7 @@ deny contains msga if {
 	not is_allowed_value(map_secret)
 	not is_allowed_key_name(map_key)
 
-	path := sprintf("data[%v]", [map_key])
+	path := sprintf("data['%v']", [map_key])
 
 	msga := {
 		"alertMessage": sprintf("this configmap has sensitive information: %v", [configmap.metadata.name]),
@@ -85,7 +85,7 @@ deny contains msga if {
 	not is_allowed_value(map_secret)
 	not is_allowed_key_name(map_key)
 
-	path := sprintf("data[%v]", [map_key])
+	path := sprintf("data['%v']", [map_key])
 
 	msga := {
 		"alertMessage": sprintf("this configmap has sensitive information: %v", [configmap.metadata.name]),
