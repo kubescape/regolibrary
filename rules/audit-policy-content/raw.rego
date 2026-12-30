@@ -38,7 +38,7 @@ deny contains msga if {
 	rawPolicyFile := api_server_info.auditPolicyFile
 	policyFile = yaml.unmarshal(base64.decode(rawPolicyFile.content))
 
-	are_audit_file_rules_valid(policyFile.rules)
+	are_audit_file_rules_invalid(policyFile.rules)
 
 	failed_obj := json.patch(policyFile, [{
 		"op": "add",
@@ -56,92 +56,109 @@ deny contains msga if {
 	}
 }
 
-# Sample rules object
-# rules:
-# - level: RequestResponse
-#   resources:
-#   - group: ""
-#     resources: ["pods"]
-are_audit_file_rules_valid(rules) if {
-	seeked_resources_with_audit_level := {
-		"secrets": {
-			"auditLevel": "Metadata",
-			"mode": "equal",
-		},
-		"configmaps": {
-			"auditLevel": "Metadata",
-			"mode": "equal",
-		},
-		"tokenreviews": {
-			"auditLevel": "Metadata",
-			"mode": "equal",
-		},
-		"pods": {
-			"auditLevel": "None",
-			"mode": "not-equal",
-		},
-		"deployments": {
-			"auditLevel": "None",
-			"mode": "not-equal",
-		},
-		"pods/exec": {
-			"auditLevel": "None",
-			"mode": "not-equal",
-		},
-		"pods/portforward": {
-			"auditLevel": "None",
-			"mode": "not-equal",
-		},
-		"pods/proxy": {
-			"auditLevel": "None",
-			"mode": "not-equal",
-		},
-		"services/proxy": {
-			"auditLevel": "None",
-			"mode": "not-equal",
-		},
-	}
-
-	# Policy file must contain every resource
-	some resource, config in seeked_resources_with_audit_level
-
-	# Every seeked resource mu have valid audit levels
-	not test_all_rules_against_one_seeked_resource(resource, config, rules)
+# Secrets, ConfigMaps and TokenReviews hold sensitive data, so only their metadata may be logged.
+sensitive_resources := {
+	{"group": "", "resource": "secrets"},
+	{"group": "", "resource": "configmaps"},
+	{"group": "authentication.k8s.io", "resource": "tokenreviews"},
 }
 
-test_all_rules_against_one_seeked_resource(seeked_resource, value_of_seeked_resource, rules) if {
-	# Filter down rules to only those concerning a seeked resource
-	rules_with_seeked_resource := [rule | rule := rules[_]; is_rule_concering_seeked_resource(rule, seeked_resource)]
-	rules_count := count(rules_with_seeked_resource)
-
-	# Move forward only if there are some
-	rules_count > 0
-
-	# Check if rules concerning seeked resource have valid audit levels
-	valid_rules := [rule | rule := rules_with_seeked_resource[_]; validate_rule_audit_level(rule, value_of_seeked_resource)]
-	valid_rules_count := count(valid_rules)
-
-	valid_rules_count > 0
-
-	# Compare all rules for that specififc resource with those with valid rules, if amount of them differs,
-	# it means that there are also some rules which invalid audit level
-	valid_rules_count == rules_count
+# The other resources can use any level except None.
+other_resources := {
+	{"group": "", "resource": "pods"},
+	{"group": "apps", "resource": "deployments"},
+	{"group": "", "resource": "pods/exec"},
+	{"group": "", "resource": "pods/portforward"},
+	{"group": "", "resource": "pods/proxy"},
+	{"group": "", "resource": "services/proxy"},
 }
 
-is_rule_concering_seeked_resource(rule, seeked_resource) if {
-	seeked_resource in rule.resources[_].resources
+are_audit_file_rules_invalid(rules) if {
+	some target in (sensitive_resources | other_resources)
+	not has_valid_default_level(rules, target)
 }
 
-# Sample single rule:
-#  	 level: RequestResponse
-#    resources:
-#    - group: ""
-#      resources: ["pods"]
-validate_rule_audit_level(rule, value_of_seeked_resource) := result if {
-	value_of_seeked_resource.mode == "equal"
-	result := rule.level == value_of_seeked_resource.auditLevel
-} else := result if {
-	result := rule.level != value_of_seeked_resource.auditLevel
+are_audit_file_rules_invalid(rules) if {
+	some target in (sensitive_resources | other_resources)
+	some i, rule in rules
+	is_narrowed(rule)
+	names_resource(rule, target)
+	not after_default_rule(rules, i, target)
+	not is_level_valid(rule.level, target)
+	not is_user_exemption(rule)
+}
+
+# The API server uses the first rule that matches a request. The default rule of a
+# resource is the first one that matches every request for it.
+default_rule_index(rules, target) := min({i |
+	some i, rule in rules
+	not is_narrowed(rule)
+	matches_resource(rule, target)
+})
+
+# Without a default rule the level is None, so this is undefined and the policy fails.
+has_valid_default_level(rules, target) if {
+	is_level_valid(rules[default_rule_index(rules, target)].level, target)
+}
+
+after_default_rule(rules, i, target) if i > default_rule_index(rules, target)
+
+is_level_valid("Metadata", _)
+
+is_level_valid(level, target) if {
+	target in other_resources
+	level in {"Request", "RequestResponse"}
+}
+
+# Rules that match only some of the requests for a resource
+is_narrowed(rule) if {
+	some field in ["users", "userGroups", "verbs", "namespaces"]
+	count(rule[field]) > 0
+}
+
+is_narrowed(rule) if {
+	count(rule.resources[_].resourceNames) > 0
+}
+
+# A policy may skip the requests of specific users, for example noisy system components.
+is_user_exemption(rule) if {
+	rule.level == "None"
+	count(rule.users) > 0
+}
+
+names_resource(rule, target) if {
+	target.resource in rule.resources[_].resources
+}
+
+# A rule without resources matches all of them, unless it is only for non-resource URLs.
+matches_resource(rule, _) if {
+	count(object.get(rule, "resources", [])) == 0
+	count(object.get(rule, "nonResourceURLs", [])) == 0
+}
+
+matches_resource(rule, target) if {
+	some entry in rule.resources
+	object.get(entry, "group", "") in {target.group, "*"}
+	matches_name(object.get(entry, "resources", []), target.resource)
+}
+
+# No names means every resource of the group.
+matches_name([], _)
+
+matches_name(names, resource) if {
+	some name in names
+	name in {"*", resource}
+}
+
+# "pods/*" matches pods and its subresources, "*/proxy" matches that subresource everywhere.
+matches_name(names, resource) if {
+	parts := split(resource, "/")
+	sprintf("%s/*", [parts[0]]) in names
+}
+
+matches_name(names, resource) if {
+	parts := split(resource, "/")
+	sprintf("*/%s", [parts[1]]) in names
 }
 
 is_api_server_info(obj) if {
