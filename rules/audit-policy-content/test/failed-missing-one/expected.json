@@ -118,23 +118,6 @@
                                 ]
                             }
                         ]
-                    },
-                    {
-                        "level": "Request",
-                        "resources": [
-                            {
-                                "group": ""
-                            },
-                            {
-                                "group": "extensions"
-                            }
-                        ]
-                    },
-                    {
-                        "level": "Metadata",
-                        "omitStages": [
-                            "RequestReceived"
-                        ]
                     }
                 ]
             }
