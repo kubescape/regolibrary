@@ -17,6 +17,7 @@ deny contains msga if {
 	rule := role.rules[p]
 	subject := rolebinding.subjects[k]
 	is_same_subjects(subjectVector, subject, rolebinding)
+	grants_access_to_kube_system(rolebinding)
 
 	rule_path := sprintf("relatedObjects[%d].rules[%d]", [i, p])
 
@@ -65,6 +66,7 @@ deny contains msga if {
 	rule := role.rules[p]
 	subject := rolebinding.subjects[k]
 	is_same_subjects(subjectVector, subject, rolebinding)
+	grants_access_to_kube_system(rolebinding)
 
 	rule_path := sprintf("relatedObjects[%d].rules[%d]", [i, p])
 
@@ -95,6 +97,15 @@ deny contains msga if {
 			"externalObjects": subjectVector,
 		},
 	}
+}
+
+# The 'coredns' configmap is in kube-system, and a RoleBinding grants access
+# only in its own namespace, also when it references a ClusterRole
+grants_access_to_kube_system(rolebinding) if rolebinding.kind == "ClusterRoleBinding"
+
+grants_access_to_kube_system(rolebinding) if {
+	rolebinding.kind == "RoleBinding"
+	rolebinding.metadata.namespace == "kube-system"
 }
 
 # for service accounts
