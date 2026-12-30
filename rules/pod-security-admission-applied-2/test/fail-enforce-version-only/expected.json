@@ -1,0 +1,29 @@
+[
+    {
+        "alertMessage": "Namespace: version-only does not enable pod security admission",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "metadata.labels[pod-security.kubernetes.io/enforce]",
+                "value": "YOUR_VALUE"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Namespace",
+                    "metadata": {
+                        "labels": {
+                            "pod-security.kubernetes.io/enforce-version": "latest"
+                        },
+                        "name": "version-only"
+                    }
+                }
+            ]
+        }
+    }
+]

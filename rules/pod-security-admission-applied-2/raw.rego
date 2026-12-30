@@ -21,13 +21,28 @@ deny contains msga if {
 	}
 }
 
+# "privileged" allows every pod, and enforce-version does nothing without enforce
 admission_policy_enabled(namespace) if {
-	some label, _ in namespace.metadata.labels
-	startswith(label, "pod-security.kubernetes.io/enforce")
+	namespace.metadata.labels["pod-security.kubernetes.io/enforce"] in ["baseline", "restricted"]
 }
 
+# Mutating webhooks don't count: most of them, like sidecar injectors, only
+# change pods, and policy engines use a validating webhook to reject them.
 has_external_policy_control(inp) if {
 	admissionwebhook := inp[_]
-	admissionwebhook.kind in ["ValidatingWebhookConfiguration", "MutatingWebhookConfiguration"]
-	admissionwebhook.webhooks[i].rules[j].scope != "Cluster"
+	admissionwebhook.kind == "ValidatingWebhookConfiguration"
+	rule := admissionwebhook.webhooks[i].rules[j]
+	rule.scope != "Cluster"
+	receives_new_pods(rule)
+}
+
+# A webhook can only restrict pods if the API server sends it their creation.
+# "pods/*" and "*/*" also match the pod itself, not only its subresources.
+receives_new_pods(rule) if {
+	some api_group in rule.apiGroups
+	api_group in ["", "*"]
+	some resource in rule.resources
+	resource in ["pods", "pods/*", "*", "*/*"]
+	some operation in rule.operations
+	operation in ["CREATE", "*"]
 }
