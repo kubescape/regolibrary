@@ -178,7 +178,7 @@ CIS-4.2.8,kubelet-hostname-override
 CIS-4.2.9,kubelet-event-qps
 CIS-5.1.1,cluster-admin-role
 CIS-5.1.2,rule-can-list-get-secrets-v1
-CIS-5.1.3,rule-list-all-cluster-admins-v1
+CIS-5.1.3,rule-wildcard-in-role
 CIS-5.1.4,rule-can-create-pod
 CIS-5.1.5,automount-default-service-account
 CIS-5.1.5,namespace-without-service-account

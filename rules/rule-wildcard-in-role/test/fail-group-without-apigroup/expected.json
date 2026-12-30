@@ -1,0 +1,65 @@
+[
+    {
+        "alertMessage": "Subject: Group-developers has ClusterRole viewer with a wildcard in the resources or verbs",
+        "failedPaths": [
+            "relatedObjects[1].rules[0].resources[0]",
+            "relatedObjects[0].subjects[0]",
+            "relatedObjects[0].roleRef.name"
+        ],
+        "reviewPaths": [
+            "relatedObjects[1].rules[0].resources[0]",
+            "relatedObjects[0].subjects[0]",
+            "relatedObjects[0].roleRef.name"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 3,
+        "alertObject": {
+            "externalObjects": {
+                "kind": "Group",
+                "name": "developers",
+                "relatedObjects": [
+                    {
+                        "apiVersion": "rbac.authorization.k8s.io/v1",
+                        "kind": "ClusterRoleBinding",
+                        "metadata": {
+                            "name": "viewer"
+                        },
+                        "roleRef": {
+                            "apiGroup": "rbac.authorization.k8s.io",
+                            "kind": "ClusterRole",
+                            "name": "viewer"
+                        },
+                        "subjects": [
+                            {
+                                "kind": "Group",
+                                "name": "developers"
+                            }
+                        ]
+                    },
+                    {
+                        "apiVersion": "rbac.authorization.k8s.io/v1",
+                        "kind": "ClusterRole",
+                        "metadata": {
+                            "name": "viewer"
+                        },
+                        "rules": [
+                            {
+                                "apiGroups": [
+                                    ""
+                                ],
+                                "resources": [
+                                    "*"
+                                ],
+                                "verbs": [
+                                    "get"
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    }
+]

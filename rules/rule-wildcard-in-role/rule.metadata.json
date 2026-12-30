@@ -1,0 +1,27 @@
+{
+  "name": "rule-wildcard-in-role",
+  "attributes": {
+    "resourcesAggregator": "subject-role-rolebinding"
+  },
+  "ruleLanguage": "Rego",
+  "match": [
+    {
+      "apiGroups": [
+        "rbac.authorization.k8s.io"
+      ],
+      "apiVersions": [
+        "v1"
+      ],
+      "resources": [
+        "Role",
+        "ClusterRole",
+        "ClusterRoleBinding",
+        "RoleBinding"
+      ]
+    }
+  ],
+  "ruleDependencies": [],
+  "description": "determines which subjects have a role with a wildcard in the resources or verbs",
+  "remediation": "",
+  "ruleQuery": "armo_builtins"
+}
