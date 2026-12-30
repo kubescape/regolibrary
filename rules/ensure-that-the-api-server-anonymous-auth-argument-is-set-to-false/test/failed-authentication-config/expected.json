@@ -1,0 +1,26 @@
+[
+    {
+        "alertMessage": "anonymous requests may be enabled, check the file of --authentication-config",
+        "reviewPaths": [
+            "spec.containers[0].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].command[2]"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "kube-apiserver"
+                    }
+                }
+            ]
+        }
+    }
+]
