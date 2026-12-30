@@ -81,7 +81,7 @@ are_audit_file_rules_invalid(rules) if {
 are_audit_file_rules_invalid(rules) if {
 	some target in (sensitive_resources | other_resources)
 	some i, rule in rules
-	is_narrowed(rule)
+	is_narrowed(rule, target)
 	names_resource(rule, target)
 	not after_default_rule(rules, i, target)
 	not is_level_valid(rule.level, target)
@@ -92,7 +92,7 @@ are_audit_file_rules_invalid(rules) if {
 # resource is the first one that matches every request for it.
 default_rule_index(rules, target) := min({i |
 	some i, rule in rules
-	not is_narrowed(rule)
+	not is_narrowed(rule, target)
 	matches_resource(rule, target)
 })
 
@@ -111,13 +111,29 @@ is_level_valid(level, target) if {
 }
 
 # Rules that match only some of the requests for a resource
-is_narrowed(rule) if {
-	some field in ["users", "userGroups", "verbs", "namespaces"]
+is_narrowed(rule, _) if {
+	some field in ["users", "userGroups", "verbs"]
 	count(rule[field]) > 0
 }
 
-is_narrowed(rule) if {
-	count(rule.resources[_].resourceNames) > 0
+# Requests for cluster-scoped resources have the namespace "".
+is_narrowed(rule, target) if {
+	count(rule.namespaces) > 0
+	not is_cluster_scoped_rule(rule, target)
+}
+
+# resourceNames only limits its own entry, so one matching entry without it covers all requests.
+is_narrowed(rule, target) if {
+	entries := matching_entries(rule, target)
+	count(entries) > 0
+	every entry in entries {
+		count(entry.resourceNames) > 0
+	}
+}
+
+is_cluster_scoped_rule(rule, target) if {
+	target.resource == "tokenreviews"
+	"" in rule.namespaces
 }
 
 # A policy may skip the requests of specific users, for example noisy system components.
@@ -127,7 +143,8 @@ is_user_exemption(rule) if {
 }
 
 names_resource(rule, target) if {
-	target.resource in rule.resources[_].resources
+	some entry in matching_entries(rule, target)
+	target.resource in entry.resources
 }
 
 # A rule without resources matches all of them, unless it is only for non-resource URLs.
@@ -136,11 +153,18 @@ matches_resource(rule, _) if {
 	count(object.get(rule, "nonResourceURLs", [])) == 0
 }
 
-matches_resource(rule, target) if {
+matches_resource(rule, target) if count(matching_entries(rule, target)) > 0
+
+matching_entries(rule, target) := [entry |
 	some entry in rule.resources
-	object.get(entry, "group", "") in {target.group, "*"}
+	entry_group(entry) in {target.group, "*"}
 	matches_name(object.get(entry, "resources", []), target.resource)
-}
+]
+
+# A missing or null group is the core group.
+entry_group(entry) := entry.group if {
+	entry.group != null
+} else := ""
 
 # No names means every resource of the group.
 matches_name([], _)
