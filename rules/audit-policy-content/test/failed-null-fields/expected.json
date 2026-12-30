@@ -1,0 +1,32 @@
+[
+    {
+        "alertMessage": "audit policy rules do not cover key security areas or audit levels are invalid",
+        "alertObject": {
+            "externalObjects": {
+                "apiVersion": "audit.k8s.io/v1",
+                "kind": "Policy",
+                "metadata": {
+                    "name": "minikube - Audit policy file"
+                },
+                "rules": [
+                    {
+                        "level": "None",
+                        "nonResourceURLs": null,
+                        "resources": null,
+                        "userGroups": [
+                            "system:authenticated"
+                        ],
+                        "users": null
+                    },
+                    {
+                        "level": "Metadata"
+                    }
+                ]
+            }
+        },
+        "alertScore": 5,
+        "failedPaths": [],
+        "fixPaths": [],
+        "packagename": "armo_builtins"
+    }
+]
