@@ -1,0 +1,71 @@
+[
+    {
+        "alertMessage": "CronJob: hello does not set 'securityContext.fsGroup' with allowed value",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "fixPaths": [
+            {
+                "path": "spec.jobTemplate.spec.template.spec.securityContext.fsGroup",
+                "value": "YOUR_VALUE"
+            }
+        ],
+        "ruleStatus": "",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "batch/v1",
+                    "kind": "CronJob",
+                    "metadata": {
+                        "name": "hello"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Pod: nginx does not set 'securityContext.fsGroup' with allowed value",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "fixPaths": [
+            {
+                "path": "spec.securityContext.fsGroup",
+                "value": "YOUR_VALUE"
+            }
+        ],
+        "ruleStatus": "",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "nginx"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Workload: my-deployment does not set 'securityContext.fsGroup' with allowed value",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "fixPaths": [
+            {
+                "path": "spec.template.spec.securityContext.fsGroup",
+                "value": "YOUR_VALUE"
+            }
+        ],
+        "ruleStatus": "",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "Deployment",
+                    "metadata": {
+                        "name": "my-deployment"
+                    }
+                }
+            ]
+        }
+    }
+]

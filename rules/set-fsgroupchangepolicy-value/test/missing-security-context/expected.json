@@ -1,0 +1,74 @@
+[
+    {
+        "alertMessage": "CronJob: hello does not set 'securityContext.fsGroupChangePolicy' with allowed value",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.jobTemplate.spec.template.spec.securityContext.fsGroupChangePolicy",
+                "value": "Always"
+            }
+        ],
+        "ruleStatus": "",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "batch/v1",
+                    "kind": "CronJob",
+                    "metadata": {
+                        "name": "hello"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Pod: nginx does not set 'securityContext.fsGroupChangePolicy' with allowed value",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.securityContext.fsGroupChangePolicy",
+                "value": "Always"
+            }
+        ],
+        "ruleStatus": "",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "nginx"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "Workload: my-deployment does not set 'securityContext.fsGroupChangePolicy' with allowed value",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.template.spec.securityContext.fsGroupChangePolicy",
+                "value": "Always"
+            }
+        ],
+        "ruleStatus": "",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "apps/v1",
+                    "kind": "Deployment",
+                    "metadata": {
+                        "name": "my-deployment"
+                    }
+                }
+            ]
+        }
+    }
+]
