@@ -1,0 +1,26 @@
+[
+    {
+        "alertMessage": "Node authorization may not be enabled, check the file of --authorization-config",
+        "reviewPaths": [
+            "spec.containers[0].args[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].args[1]"
+        ],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "kube-apiserver"
+                    }
+                }
+            ]
+        }
+    }
+]

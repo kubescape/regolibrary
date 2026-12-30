@@ -8,7 +8,7 @@ deny contains msg if {
 	is_api_server(obj)
 	result = invalid_flag(obj.spec.containers[0])
 	msg := {
-		"alertMessage": "RBAC is not enabled",
+		"alertMessage": object.get(result, "alert_message", "RBAC is not enabled"),
 		"alertScore": 2,
 		"reviewPaths": result.failed_paths,
 		"failedPaths": result.failed_paths,
@@ -62,6 +62,7 @@ invalid_flag(container) := result if {
 	cmd := get_flags(container)
 	full_cmd := concat(" ", cmd)
 	not contains(full_cmd, "--authorization-mode")
+	not config_flag_index(cmd)
 
 	path = append_path(container, 0)
 	result = {
@@ -71,6 +72,29 @@ invalid_flag(container) := result if {
 			"value": "--authorization-mode=RBAC",
 		}],
 	}
+}
+
+# This rule can't read the file, so it has to be reviewed. No flag is suggested, because
+# the API server does not start with both --authorization-config and --authorization-mode.
+invalid_flag(container) := result if {
+	flags := get_flags(container)
+	not contains(concat(" ", flags), "--authorization-mode")
+	path := flag_path(container, config_flag_index(flags))
+	result := {
+		"alert_message": "RBAC may not be enabled, check the file of --authorization-config",
+		"failed_paths": [path],
+		"fix_paths": [],
+	}
+}
+
+# The settings come from a file when the last --authorization-config has a value.
+# "_" in a flag name is the same as "-".
+config_flag_index(flags) := i if {
+	i := max({j |
+		some j, arg in flags
+		replace(split(arg, "=")[0], "_", "-") == "--authorization-config"
+	})
+	not regex.match(`^[^=]+=$`, flags[i])
 }
 
 # Combine command and args so flags are detected regardless of where the
