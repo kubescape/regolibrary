@@ -13,7 +13,7 @@ deny contains msga if {
 	not is_windows_pod(pod.spec)
 
 	# check securityContext has fsGroupChangePolicy set
-	not fsGroupChangePolicySetProperly(pod.spec.securityContext)
+	not fsGroupChangePolicySetProperly(object.get(pod.spec, "securityContext", {}))
 
 	msga := {
 		"alertMessage": sprintf("Pod: %v does not set 'securityContext.fsGroupChangePolicy' with allowed value", [pod.metadata.name]),
@@ -36,7 +36,7 @@ deny contains msga if {
 	not is_windows_pod(wl.spec.template.spec)
 
 	# check securityContext has fsGroupChangePolicy set
-	not fsGroupChangePolicySetProperly(wl.spec.template.spec.securityContext)
+	not fsGroupChangePolicySetProperly(object.get(wl.spec.template.spec, "securityContext", {}))
 
 	msga := {
 		"alertMessage": sprintf("Workload: %v does not set 'securityContext.fsGroupChangePolicy' with allowed value", [wl.metadata.name]),
@@ -58,7 +58,7 @@ deny contains msga if {
 	not is_windows_pod(cj.spec.jobTemplate.spec.template.spec)
 
 	# check securityContext has fsGroupChangePolicy set
-	not fsGroupChangePolicySetProperly(cj.spec.jobTemplate.spec.template.spec.securityContext)
+	not fsGroupChangePolicySetProperly(object.get(cj.spec.jobTemplate.spec.template.spec, "securityContext", {}))
 
 	msga := {
 		"alertMessage": sprintf("CronJob: %v does not set 'securityContext.fsGroupChangePolicy' with allowed value", [cj.metadata.name]),

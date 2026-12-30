@@ -14,7 +14,7 @@ deny contains msga if {
 	not is_windows_pod(pod.spec)
 
 	# check securityContext has fsGroup set properly
-	not fsGroupSetProperly(pod.spec.securityContext)
+	not fsGroupSetProperly(object.get(pod.spec, "securityContext", {}))
 
 	fixPaths = [{"path": sprintf("%v.fsGroup", [securityContextPath]), "value": "YOUR_VALUE"}]
 
@@ -38,7 +38,7 @@ deny contains msga if {
 	not is_windows_pod(cj.spec.jobTemplate.spec.template.spec)
 
 	# check securityContext has fsGroup set properly
-	not fsGroupSetProperly(cj.spec.jobTemplate.spec.template.spec.securityContext)
+	not fsGroupSetProperly(object.get(cj.spec.jobTemplate.spec.template.spec, "securityContext", {}))
 
 	fixPaths = [{"path": sprintf("%v.fsGroup", [securityContextPath]), "value": "YOUR_VALUE"}]
 
@@ -63,7 +63,7 @@ deny contains msga if {
 	not is_windows_pod(wl.spec.template.spec)
 
 	# check securityContext has fsGroup set properly
-	not fsGroupSetProperly(wl.spec.template.spec.securityContext)
+	not fsGroupSetProperly(object.get(wl.spec.template.spec, "securityContext", {}))
 
 	fixPaths = [{"path": sprintf("%v.fsGroup", [securityContextPath]), "value": "YOUR_VALUE"}]
 
