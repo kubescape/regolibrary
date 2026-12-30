@@ -10,6 +10,7 @@ deny contains msga if {
 	rolebinding := subjectVector.relatedObjects[j]
 	endswith(role.kind, "Role")
 	endswith(rolebinding.kind, "Binding")
+	binding_references_role(rolebinding, role)
 	not is_builtin_system_role(role)
 
 	rule := role.rules[p]
@@ -43,6 +44,22 @@ deny contains msga if {
 	}
 }
 
+# A binding is also paired with roles of the same name in other namespaces.
+binding_references_role(rolebinding, role) if {
+	rolebinding.roleRef.kind == role.kind
+	rolebinding.roleRef.name == role.metadata.name
+	same_namespace(rolebinding, role)
+}
+
+same_namespace(_, role) if role.kind == "ClusterRole"
+
+same_namespace(rolebinding, role) if rolebinding.metadata.namespace == role.metadata.namespace
+
+# In manifests the namespace can be missing, and is then not known.
+same_namespace(rolebinding, _) if not rolebinding.metadata.namespace
+
+same_namespace(_, role) if not role.metadata.namespace
+
 # Kubernetes creates these roles and restores them when they are changed.
 # cluster-admin has the label too, but can be bound to any subject.
 is_builtin_system_role(role) if {
@@ -60,9 +77,15 @@ is_same_subjects(subjectVector, subject, rolebinding) if {
 # for users/ groups
 is_same_subjects(subjectVector, subject, _) if {
 	subjectVector.kind == subject.kind
+	subjectVector.kind in ["User", "Group"]
 	subjectVector.name == subject.name
-	subjectVector.apiGroup == subject.apiGroup
+	subject_api_group(subjectVector) == subject_api_group(subject)
 }
+
+# Kubernetes sets this API group when a User or Group subject has none.
+subject_api_group(subject) := "rbac.authorization.k8s.io" if object.get(subject, "apiGroup", "") == ""
+
+subject_api_group(subject) := subject.apiGroup if subject.apiGroup != ""
 
 # A RoleBinding can leave out the namespace of a ServiceAccount subject,
 # which Kubernetes then resolves to the RoleBinding's own namespace
