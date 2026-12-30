@@ -1,0 +1,27 @@
+[
+    {
+        "alertMessage": "kubelet nodes can read objects that are not associated with them",
+        "reviewPaths": [],
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[4]",
+                "value": "--authorization-mode=Node"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "kube-apiserver"
+                    }
+                }
+            ]
+        }
+    }
+]

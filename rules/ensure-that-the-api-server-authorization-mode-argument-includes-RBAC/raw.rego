@@ -94,7 +94,14 @@ config_flag_index(flags) := i if {
 		some j, arg in flags
 		replace(split(arg, "=")[0], "_", "-") == "--authorization-config"
 	})
-	not regex.match(`^[^=]+=$`, flags[i])
+	not has_empty_value(flags, i)
+}
+
+has_empty_value(flags, i) if regex.match(`^[^=]+=$`, flags[i])
+
+has_empty_value(flags, i) if {
+	not contains(flags[i], "=")
+	flags[i + 1] == ""
 }
 
 # Combine command and args so flags are detected regardless of where the
