@@ -1,0 +1,18 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: pod-cleanup
+webhooks:
+- name: pod-cleanup.example.com
+  rules:
+  - apiGroups: [""]
+    apiVersions: ["v1"]
+    operations: ["DELETE"]
+    resources: ["pods"]
+    scope: "*"
+  clientConfig:
+    service:
+      namespace: pod-cleanup
+      name: pod-cleanup
+  admissionReviewVersions: ["v1"]
+  sideEffects: None

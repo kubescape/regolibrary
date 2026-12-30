@@ -23,7 +23,8 @@
                 "*"
             ],
             "resources": [
-                "ValidatingWebhookConfiguration"
+                "ValidatingWebhookConfiguration",
+                "MutatingWebhookConfiguration"
             ]
         }
     ],
