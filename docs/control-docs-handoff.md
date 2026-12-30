@@ -48,3 +48,36 @@ checkout and regenerate its explorer index.
 
 To add a new control to the handoff, add its ID and explicit category to
 `docs/control-categories.json` in the same PR that adds the control.
+
+## Operational safety and recovery
+
+- **Reservation locks (`-lock`):** Each publisher atomically pushes both the
+  proposal branch (`control-docs/...`) and a matching unique `<branch>-lock` ref.
+  The `<branch>-lock` ref is intentionally retained while `<branch>` exists on
+  `origin` because `git push` returns exit code `0` (`Everything up-to-date`) on
+  an identical commit SHA, making the unique lock SHA the ownership guard against
+  concurrent publishers. Once a PR's proposal branch has been deleted (after
+  merge or close), run
+  `python3 scripts/handoff-control-docs.py --website-dir <kubescape.io> --cleanup-locks`
+  to remove orphaned `-lock` refs safely via `--force-with-lease`.
+- **PR creation reconciliation:** If `gh pr create` fails on the client after
+  pushing, the publisher checks `gh pr list --head <branch> --state open --json url,headRefOid`
+  before deleting remote refs. Only an open PR whose `headRefOid` matches the
+  pushed commit is reconciled (preserving both `<branch>` and `<branch>-lock`
+  and returning its URL). If no open PR exists, both refs are deleted
+  atomically with `--force-with-lease`. If reconciliation fails or returns a
+  mismatched commit, remote refs are left untouched so a live PR is never
+  orphaned.
+- **Patch validation:** Before `publish` applies the artifact from `prepare`,
+  `scripts/handoff-control-docs.py --validate-patch` enforces plain UTF-8 text
+  diffs with mode `100644` only (no binaries, symlinks, submodules, mode
+  changes, renames, copies, or deletions) restricted to:
+  - newly added `docs/docs/controls/<slug>.md` pages (existing control pages
+    cannot be modified);
+  - `docs/docs/controls/index.md` (added or modified);
+  - `scripts/control_metadata.json` (modified only).
+- **Website drift between `prepare` and `publish`:** If intervening changes
+  to `kubescape/kubescape.io` prevent the prepared patch from applying cleanly,
+  `git apply --check --index` fails with an error and stops publication. Re-run
+  `Sync new control docs to kubescape.io` via `workflow_dispatch` so a fresh
+  patch is prepared against the updated website checkout.

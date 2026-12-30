@@ -393,6 +393,8 @@ class HandoffPRRetryTests(unittest.TestCase):
             handoff.apply_website_handoff(w1, make_sample_plan("C-0327", "c-0327"), dry_run=False)
 
             def failing_gh(cmd, **_kwargs):
+                if cmd[:3] == ["gh", "pr", "list"]:
+                    return subprocess.CompletedProcess(cmd, 0, stdout="[]\n", stderr="")
                 raise subprocess.CalledProcessError(1, cmd, stderr="API timeout")
 
             with self._run_with_mock_gh(failing_gh):
@@ -414,6 +416,150 @@ class HandoffPRRetryTests(unittest.TestCase):
                 )
             self.assertEqual(retry["branch"], "control-docs/c-0327-abcdef1-600-2")
             self.assertEqual(retry["pr_url"], "https://github.com/kubescape/kubescape.io/pull/2")
+            self.assertEqual(
+                handoff.list_remote_branches(w1, "control-docs/"),
+                {
+                    "control-docs/c-0327-abcdef1-600-2",
+                    "control-docs/c-0327-abcdef1-600-2-lock",
+                },
+            )
+
+    def test_reconciles_existing_pr_when_create_errors_on_client(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, _ = init_bare_and_clone(base)
+            w1 = self._clone_fresh(remote, base / "w1")
+            handoff.apply_website_handoff(w1, make_sample_plan("C-0327", "c-0327"), dry_run=False)
+            pr_url = "https://github.com/kubescape/kubescape.io/pull/77"
+
+            def flaky_gh(cmd, **_kwargs):
+                if cmd[:3] == ["gh", "pr", "list"]:
+                    head_sha = subprocess.check_output(
+                        ["git", "-C", str(w1), "rev-parse", "HEAD"], text=True
+                    ).strip()
+                    return subprocess.CompletedProcess(
+                        cmd, 0, stdout=json.dumps([{"url": pr_url, "headRefOid": head_sha}]), stderr=""
+                    )
+                raise subprocess.CalledProcessError(1, cmd, stderr="client timeout after accept")
+
+            with self._run_with_mock_gh(flaky_gh):
+                result = handoff.submit_website_pr(
+                    w1, control_id="C-0327", source_sha="abcdef1234", run_id="601", run_attempt="1",
+                )
+
+            self.assertEqual(result["branch"], "control-docs/c-0327-abcdef1-601-1")
+            self.assertEqual(result["pr_url"], pr_url)
+            self.assertEqual(
+                handoff.list_remote_branches(w1, "control-docs/"),
+                {
+                    "control-docs/c-0327-abcdef1-601-1",
+                    "control-docs/c-0327-abcdef1-601-1-lock",
+                },
+            )
+
+    def test_does_not_reconcile_mismatched_open_pr_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, _ = init_bare_and_clone(base)
+            w1 = self._clone_fresh(remote, base / "w1")
+            handoff.apply_website_handoff(w1, make_sample_plan("C-0327", "c-0327"), dry_run=False)
+
+            def mismatched_gh(cmd, **_kwargs):
+                if cmd[:3] == ["gh", "pr", "list"]:
+                    return subprocess.CompletedProcess(
+                        cmd,
+                        0,
+                        stdout=json.dumps([{"url": "https://github.com/kubescape/kubescape.io/pull/12", "headRefOid": "0" * 40}]),
+                        stderr="",
+                    )
+                raise subprocess.CalledProcessError(1, cmd, stderr="client timeout")
+
+            with self._run_with_mock_gh(mismatched_gh):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    handoff.submit_website_pr(
+                        w1, control_id="C-0327", source_sha="abcdef1234", run_id="604", run_attempt="1",
+                    )
+
+            # Fail safe: leave remote refs intact instead of returning or deleting a mismatched PR.
+            self.assertEqual(
+                handoff.list_remote_branches(w1, "control-docs/"),
+                {
+                    "control-docs/c-0327-abcdef1-604-1",
+                    "control-docs/c-0327-abcdef1-604-1-lock",
+                },
+            )
+
+    def test_cleanup_locks_rejects_dry_run(self):
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "scripts" / "handoff-control-docs.py"),
+                "--cleanup-locks",
+                "--dry-run",
+                "--website-dir",
+                str(REPO_ROOT),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("cannot be combined", proc.stderr)
+
+    def test_cleanup_orphaned_locks_removes_only_deleted_proposal_locks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, _ = init_bare_and_clone(base)
+            w1 = self._clone_fresh(remote, base / "w1")
+            handoff.apply_website_handoff(w1, make_sample_plan("C-0327", "c-0327"), dry_run=False)
+
+            def ok_gh(cmd, **_kwargs):
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout="https://github.com/kubescape/kubescape.io/pull/88\n", stderr=""
+                )
+
+            with self._run_with_mock_gh(ok_gh):
+                res = handoff.submit_website_pr(
+                    w1, control_id="C-0327", source_sha="abcdef1234", run_id="603", run_attempt="1",
+                )
+
+            branch = res["branch"]
+            lock = branch + "-lock"
+
+            # While proposal branch exists, its lock must remain.
+            self.assertEqual(handoff.cleanup_orphaned_locks(w1), [])
+            self.assertEqual(handoff.list_remote_branches(w1, "control-docs/"), {branch, lock})
+
+            # Once proposal branch is deleted on remote, its orphaned lock is removed.
+            subprocess.check_call(
+                ["git", "-C", str(w1), "push", "origin", f":refs/heads/{branch}"],
+                stderr=subprocess.DEVNULL,
+            )
+            self.assertEqual(handoff.cleanup_orphaned_locks(w1), [lock])
+            self.assertEqual(handoff.list_remote_branches(w1, "control-docs/"), set())
+
+    def test_failed_reconciliation_leaves_remote_refs_intact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, _ = init_bare_and_clone(base)
+            w1 = self._clone_fresh(remote, base / "w1")
+            handoff.apply_website_handoff(w1, make_sample_plan("C-0327", "c-0327"), dry_run=False)
+
+            def failing_gh(cmd, **_kwargs):
+                raise subprocess.CalledProcessError(1, cmd, stderr="GitHub unavailable")
+
+            with self._run_with_mock_gh(failing_gh):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    handoff.submit_website_pr(
+                        w1, control_id="C-0327", source_sha="abcdef1234", run_id="602", run_attempt="1",
+                    )
+
+            self.assertEqual(
+                handoff.list_remote_branches(w1, "control-docs/"),
+                {
+                    "control-docs/c-0327-abcdef1-602-1",
+                    "control-docs/c-0327-abcdef1-602-1-lock",
+                },
+            )
 
     def test_failed_push_restores_same_checkout_for_retry(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -600,18 +746,43 @@ class SyncWorkflowTests(unittest.TestCase):
         self.assertIn("--submit-pr-only", publish_text)
         self.assertNotIn("--all-categories", publish_text)
 
+        step_names = [step.get("name") for step in publish["steps"]]
+        self.assertIn("Validate prepared website changes", step_names)
+        self.assertIn("Apply prepared website changes", step_names)
+        self.assertLess(
+            step_names.index("Validate prepared website changes"),
+            step_names.index("Apply prepared website changes"),
+        )
+        validate_step = next(
+            step for step in publish["steps"]
+            if step.get("name") == "Validate prepared website changes"
+        )
+        self.assertIn("--validate-patch artifacts/control-docs.patch", validate_step["run"])
+
         apply_steps = [
             step for step in publish["steps"]
             if step.get("name") == "Apply prepared website changes"
         ]
         self.assertEqual(len(apply_steps), 1)
-        self.assertEqual(
-            apply_steps[0]["run"].strip(),
-            "git -C website apply --binary --index ../artifacts/control-docs.patch",
+        apply_run = apply_steps[0]["run"]
+        self.assertIn("git -C website apply --check --index ../artifacts/control-docs.patch", apply_run)
+        self.assertIn("git -C website apply --index ../artifacts/control-docs.patch", apply_run)
+        self.assertNotIn("--binary", apply_run)
+
+        prepare_run = next(
+            step["run"] for step in prepare["steps"]
+            if step.get("name") == "Prepare website changes"
         )
+        self.assertNotIn("--binary", prepare_run)
+        self.assertIn("diff --cached --no-ext-diff --no-textconv", prepare_run)
 
     def test_prepare_to_publish_workflow_path_with_historical_source(self):
         workflow = self._load_workflow()
+        validate_cmd = next(
+            step["run"].strip()
+            for step in workflow["jobs"]["publish"]["steps"]
+            if step.get("name") == "Validate prepared website changes"
+        )
         apply_cmd = next(
             step["run"].strip()
             for step in workflow["jobs"]["publish"]["steps"]
@@ -666,7 +837,7 @@ class SyncWorkflowTests(unittest.TestCase):
                 cwd=str(prepare_trusted),
             )
             patch_bytes = subprocess.check_output(
-                ["git", "-C", "../website", "diff", "--cached", "--binary"],
+                ["git", "-C", "../website", "diff", "--cached", "--no-ext-diff", "--no-textconv"],
                 cwd=str(prepare_trusted),
             )
             self.assertTrue(patch_bytes)
@@ -688,8 +859,9 @@ class SyncWorkflowTests(unittest.TestCase):
             artifacts_dir.mkdir(parents=True)
             shutil.copy(prepare_ws / "control-docs.patch", artifacts_dir / "control-docs.patch")
 
-            # Execute the exact workflow command from publish_ws.
-            subprocess.check_call(["sh", "-c", apply_cmd], cwd=str(publish_ws))
+            # Execute the exact validate + apply workflow commands from publish_ws.
+            subprocess.check_call(["bash", "-c", validate_cmd], cwd=str(publish_ws))
+            subprocess.check_call(["bash", "-c", apply_cmd], cwd=str(publish_ws))
 
             # Fake `gh` binary on PATH to exercise `--submit-pr-only` via CLI.
             fake_bin = base / "bin"
@@ -802,6 +974,171 @@ class SyncWorkflowTests(unittest.TestCase):
             )
             self.assertIn("C-0327:container:Kagent MCP server unauthenticated", pushed_index)
             self.assertIn(f"--head {expected_branch}", gh_log.read_text(encoding="utf-8"))
+
+
+class PatchValidationTests(unittest.TestCase):
+    def _write_patch(self, tmp: Path, content: str) -> Path:
+        patch = tmp / "control-docs.patch"
+        patch.write_text(content, encoding="utf-8")
+        return patch
+
+    def test_accepts_valid_handoff_patch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            patch = self._write_patch(
+                Path(tmp),
+                "\n".join([
+                    "diff --git a/docs/docs/controls/c-0327.md b/docs/docs/controls/c-0327.md",
+                    "new file mode 100644",
+                    "index 0000000..1111111",
+                    "--- /dev/null",
+                    "+++ b/docs/docs/controls/c-0327.md",
+                    "@@ -0,0 +1,2 @@",
+                    "+# C-0327",
+                    "+Hello",
+                    "diff --git a/docs/docs/controls/index.md b/docs/docs/controls/index.md",
+                    "index 1111111..2222222 100644",
+                    "--- a/docs/docs/controls/index.md",
+                    "+++ b/docs/docs/controls/index.md",
+                    "@@ -1 +1,2 @@",
+                    " existing",
+                    "+C-0327:container:Example",
+                    "diff --git a/scripts/control_metadata.json b/scripts/control_metadata.json",
+                    "index 1111111..2222222 100644",
+                    "--- a/scripts/control_metadata.json",
+                    "+++ b/scripts/control_metadata.json",
+                    "@@ -1 +1,2 @@",
+                    " {",
+                    "+  \"C-0327\": {}",
+                    "",
+                ]),
+            )
+            self.assertEqual(
+                handoff.validate_patch(patch),
+                [
+                    "docs/docs/controls/c-0327.md",
+                    "docs/docs/controls/index.md",
+                    "scripts/control_metadata.json",
+                ],
+            )
+
+    def test_rejects_disallowed_paths_and_patch_types(self):
+        cases = {
+            "empty": "",
+            "out_of_scope": "\n".join([
+                "diff --git a/.github/workflows/evil.yml b/.github/workflows/evil.yml",
+                "new file mode 100644",
+                "--- /dev/null",
+                "+++ b/.github/workflows/evil.yml",
+                "@@ -0,0 +1 @@",
+                "+name: evil",
+            ]),
+            "traversal": "\n".join([
+                "diff --git a/docs/docs/controls/../../evil.md b/docs/docs/controls/../../evil.md",
+                "new file mode 100644",
+                "--- /dev/null",
+                "+++ b/docs/docs/controls/../../evil.md",
+                "@@ -0,0 +1 @@",
+                "+evil",
+            ]),
+            "modify_existing_control": "\n".join([
+                "diff --git a/docs/docs/controls/c-0001.md b/docs/docs/controls/c-0001.md",
+                "index 1111111..2222222 100644",
+                "--- a/docs/docs/controls/c-0001.md",
+                "+++ b/docs/docs/controls/c-0001.md",
+                "@@ -1 +1 @@",
+                "-old",
+                "+new",
+            ]),
+            "delete_file": "\n".join([
+                "diff --git a/docs/docs/controls/c-0001.md b/docs/docs/controls/c-0001.md",
+                "deleted file mode 100644",
+                "--- a/docs/docs/controls/c-0001.md",
+                "+++ /dev/null",
+                "@@ -1 +0,0 @@",
+                "-old",
+            ]),
+            "symlink_mode": "\n".join([
+                "diff --git a/docs/docs/controls/c-0327.md b/docs/docs/controls/c-0327.md",
+                "new file mode 120000",
+                "--- /dev/null",
+                "+++ b/docs/docs/controls/c-0327.md",
+                "@@ -0,0 +1 @@",
+                "+/etc/passwd",
+            ]),
+            "executable_mode": "\n".join([
+                "diff --git a/docs/docs/controls/c-0327.md b/docs/docs/controls/c-0327.md",
+                "new file mode 100755",
+                "--- /dev/null",
+                "+++ b/docs/docs/controls/c-0327.md",
+                "@@ -0,0 +1 @@",
+                "+#!/bin/sh",
+            ]),
+            "rename": "\n".join([
+                "diff --git a/docs/docs/controls/c-0327.md b/docs/docs/controls/c-0327.md",
+                "rename from docs/docs/controls/c-0001.md",
+                "rename to docs/docs/controls/c-0327.md",
+            ]),
+            "binary": "\n".join([
+                "diff --git a/docs/docs/controls/c-0327.md b/docs/docs/controls/c-0327.md",
+                "new file mode 100644",
+                "--- /dev/null",
+                "+++ b/docs/docs/controls/c-0327.md",
+                "GIT binary patch",
+                "literal 4",
+            ]),
+            "new_metadata_file": "\n".join([
+                "diff --git a/scripts/control_metadata.json b/scripts/control_metadata.json",
+                "new file mode 100644",
+                "--- /dev/null",
+                "+++ b/scripts/control_metadata.json",
+                "@@ -0,0 +1 @@",
+                "+{}",
+            ]),
+            "appended_traditional_diff": "\n".join([
+                "diff --git a/docs/docs/controls/c-0327.md b/docs/docs/controls/c-0327.md",
+                "new file mode 100644",
+                "--- /dev/null",
+                "+++ b/docs/docs/controls/c-0327.md",
+                "@@ -0,0 +1 @@",
+                "+# C-0327",
+                "--- /dev/null",
+                "+++ b/outside.txt",
+                "@@ -0,0 +1 @@",
+                "+pwned",
+            ]),
+            "truncated_hunk": "\n".join([
+                "diff --git a/docs/docs/controls/c-0327.md b/docs/docs/controls/c-0327.md",
+                "new file mode 100644",
+                "--- /dev/null",
+                "+++ b/docs/docs/controls/c-0327.md",
+                "@@ -0,0 +1,2 @@",
+                "+# C-0327",
+            ]),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, content in cases.items():
+                with self.subTest(case=name):
+                    patch = self._write_patch(Path(tmp), content)
+                    with self.assertRaises(SystemExit):
+                        handoff.validate_patch(patch)
+
+    def test_accepts_unicode_line_separators_inside_hunk_content(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            patch = self._write_patch(
+                Path(tmp),
+                "\n".join([
+                    "diff --git a/docs/docs/controls/c-0327.md b/docs/docs/controls/c-0327.md",
+                    "new file mode 100644",
+                    "index 0000000..1111111",
+                    "--- /dev/null",
+                    "+++ b/docs/docs/controls/c-0327.md",
+                    "@@ -0,0 +1,2 @@",
+                    "+# C-0327\u2028subtitle",
+                    "+body\x0cpage",
+                    "",
+                ]),
+            )
+            self.assertEqual(handoff.validate_patch(patch), ["docs/docs/controls/c-0327.md"])
 
 
 if __name__ == "__main__":

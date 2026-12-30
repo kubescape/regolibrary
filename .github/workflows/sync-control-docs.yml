@@ -65,7 +65,7 @@ jobs:
           fi
           python3 scripts/handoff-control-docs.py "${args[@]}"
           git -C ../website add -- docs/docs/controls scripts/control_metadata.json docs/docs/controls/index.md
-          git -C ../website diff --cached --binary > ../control-docs.patch
+          git -C ../website diff --cached --no-ext-diff --no-textconv > ../control-docs.patch
           if [ -s ../control-docs.patch ]; then
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
           else
@@ -106,8 +106,16 @@ jobs:
         with:
           name: control-docs-handoff
           path: artifacts
+      - name: Validate prepared website changes
+        run: python3 trusted/scripts/handoff-control-docs.py --validate-patch artifacts/control-docs.patch
       - name: Apply prepared website changes
-        run: git -C website apply --binary --index ../artifacts/control-docs.patch
+        run: |
+          set -euo pipefail
+          if ! git -C website apply --check --index ../artifacts/control-docs.patch; then
+            echo "::error::kubescape/kubescape.io changed between prepare and publish, or the patch no longer applies cleanly. Re-run this workflow to prepare a fresh patch."
+            exit 1
+          fi
+          git -C website apply --index ../artifacts/control-docs.patch
       - name: Open a website pull request
         env:
           GH_TOKEN: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}
