@@ -57,32 +57,30 @@ deny contains msga if {
 }
 
 # Secrets, ConfigMaps and TokenReviews hold sensitive data, so only their metadata may be logged.
-sensitive_resources := {
-	{"group": "", "resource": "secrets"},
-	{"group": "", "resource": "configmaps"},
-	{"group": "authentication.k8s.io", "resource": "tokenreviews"},
-}
-
 # The other resources can use any level except None.
-other_resources := {
-	{"group": "", "resource": "pods"},
-	{"group": "apps", "resource": "deployments"},
-	{"group": "", "resource": "pods/exec"},
-	{"group": "", "resource": "pods/portforward"},
-	{"group": "", "resource": "pods/proxy"},
-	{"group": "", "resource": "services/proxy"},
+are_audit_file_rules_invalid(rules) if {
+	some target in [
+		{"group": "", "resource": "secrets", "sensitive": true},
+		{"group": "", "resource": "configmaps", "sensitive": true},
+		{"group": "authentication.k8s.io", "resource": "tokenreviews", "sensitive": true},
+		{"group": "", "resource": "pods", "sensitive": false},
+		{"group": "apps", "resource": "deployments", "sensitive": false},
+		{"group": "", "resource": "pods/exec", "sensitive": false},
+		{"group": "", "resource": "pods/portforward", "sensitive": false},
+		{"group": "", "resource": "pods/proxy", "sensitive": false},
+		{"group": "", "resource": "services/proxy", "sensitive": false},
+	]
+	is_audit_level_invalid(rules, target)
 }
 
-are_audit_file_rules_invalid(rules) if {
-	some target in (sensitive_resources | other_resources)
+is_audit_level_invalid(rules, target) if {
 	not has_valid_default_level(rules, target)
 }
 
-are_audit_file_rules_invalid(rules) if {
-	some target in (sensitive_resources | other_resources)
+is_audit_level_invalid(rules, target) if {
 	some i, rule in rules
 	is_narrowed(rule, target)
-	names_resource(rule, target)
+	is_checked_for(rule, target)
 	not after_default_rule(rules, i, target)
 	not is_level_valid(rule.level, target)
 	not is_user_exemption(rule)
@@ -106,7 +104,7 @@ after_default_rule(rules, i, target) if i > default_rule_index(rules, target)
 is_level_valid("Metadata", _)
 
 is_level_valid(level, target) if {
-	target in other_resources
+	not target.sensitive
 	level in {"Request", "RequestResponse"}
 }
 
@@ -140,6 +138,14 @@ is_cluster_scoped_rule(rule, target) if {
 is_user_exemption(rule) if {
 	rule.level == "None"
 	count(rule.users) > 0
+}
+
+# Narrowed rules are checked when they name the resource, or match it without a limit on the users.
+is_checked_for(rule, target) if names_resource(rule, target)
+
+is_checked_for(rule, target) if {
+	matches_resource(rule, target)
+	count(object.get(rule, "users", [])) == 0
 }
 
 names_resource(rule, target) if {
