@@ -32,15 +32,22 @@ get_flag_values(cmd, i) := {"path_index": i, "origin": origin, "prefix": "--enab
 	re := " ?--enable-admission-plugins=(.*?)(?: |$)"
 	matchs := regex.find_all_string_submatch_n(re, cmd[i], -1)
 	count(matchs) == 1
-	values := [val | val := split(matchs[0][1], ",")[j]; val != ""]
+	values := plugin_names(matchs[0][1])
 	origin := matchs[0][0]
 }
 
 # The value can also be the next argument
 get_flag_values(cmd, i) := {"path_index": i + 1, "origin": cmd[i + 1], "prefix": "", "values": values} if {
 	cmd[i] == "--enable-admission-plugins"
-	values := [val | val := split(cmd[i + 1], ",")[j]; val != ""]
+	values := plugin_names(cmd[i + 1])
 }
+
+# The API server reads the list as CSV, so a name can be in double quotes
+plugin_names(list) := [name |
+	some quoted_name in split(list, ",")
+	name := trim(quoted_name, "\"")
+	name != ""
+]
 
 # The API server enables the plugins of every --enable-admission-plugins,
 # so the missing plugin is added to the last one.
