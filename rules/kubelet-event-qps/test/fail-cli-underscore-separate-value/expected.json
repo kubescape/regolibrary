@@ -1,0 +1,22 @@
+[
+    {
+        "alertMessage": "Value of the --event-qps argument is set to 0",
+        "alertObject": {
+            "externalObjects": {
+                "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+                "data": {
+                    "cmdLine": "/var/lib/minikube/binaries/v1.23.1/kubelet --bootstrap-kubeconfig=/etc/kubernetes/bootstrap-kubelet.conf --event_qps 0 --config=/var/lib/kubelet/config.yaml"
+                },
+                "kind": "KubeletInfo",
+                "metadata": {
+                    "name": "node-1"
+                }
+            }
+        },
+        "alertScore": 2,
+        "reviewPaths": [],
+        "failedPaths": [],
+        "fixPaths": [],
+        "packagename": "armo_builtins"
+    }
+]
