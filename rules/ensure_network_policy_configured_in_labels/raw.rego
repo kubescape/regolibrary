@@ -4,11 +4,12 @@ package armo_builtins
 import rego.v1
 
 deny contains msga if {
+	# Collected before the workloads, so once and not again for each of them.
+	networkpolicies := [networkpolicy | networkpolicy = input[_]; is_network_policy(networkpolicy)]
+
 	workload_kinds := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "Pod", "CronJob"}
 	workload := input[_]
 	workload_kinds[workload.kind]
-
-	networkpolicies := [networkpolicy | networkpolicy = input[_]; is_network_policy(networkpolicy)]
 	not connected_to_any_network_policy(workload, networkpolicies)
 
 	msga := {

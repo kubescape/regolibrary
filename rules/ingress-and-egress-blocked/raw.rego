@@ -85,10 +85,11 @@ deny contains msga if {
 
 # For workloads
 deny contains msga if {
+	# Collected before the workloads, so once and not again for each of them.
+	networkpolicies := [networkpolicie | networkpolicie = input[_]; is_network_policy(networkpolicie)]
 	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
-	networkpolicies := [networkpolicie | networkpolicie = input[_]; is_network_policy(networkpolicie)]
 	network_policies_connected_to_pod := [networkpolicie | networkpolicie = networkpolicies[_]; wlConnectedToNetworkPolicy(wl, networkpolicie)]
 	count(network_policies_connected_to_pod) > 0
 	goodPolicies := [goodpolicie | goodpolicie = network_policies_connected_to_pod[_]; is_ingerss_egress_policy(goodpolicie)]
@@ -106,10 +107,11 @@ deny contains msga if {
 
 # For workloads
 deny contains msga if {
+	# Collected before the workloads, so once and not again for each of them.
+	networkpolicies := [networkpolicie | networkpolicie = input[_]; is_network_policy(networkpolicie)]
 	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
-	networkpolicies := [networkpolicie | networkpolicie = input[_]; is_network_policy(networkpolicie)]
 	network_policies_connected_to_pod := [networkpolicie | networkpolicie = networkpolicies[_]; wlConnectedToNetworkPolicy(wl, networkpolicie)]
 	count(network_policies_connected_to_pod) < 1
 
@@ -125,9 +127,10 @@ deny contains msga if {
 
 # For Cronjobs
 deny contains msga if {
+	# Collected before the workloads, so once and not again for each of them.
+	networkpolicies := [networkpolicie | networkpolicie = input[_]; is_network_policy(networkpolicie)]
 	wl := input[_]
 	wl.kind == "CronJob"
-	networkpolicies := [networkpolicie | networkpolicie = input[_]; is_network_policy(networkpolicie)]
 	network_policies_connected_to_pod := [networkpolicie | networkpolicie = networkpolicies[_]; cronjob_connected_to_network_policy(wl, networkpolicie)]
 	count(network_policies_connected_to_pod) > 0
 	goodPolicies := [goodpolicie | goodpolicie = network_policies_connected_to_pod[_]; is_ingerss_egress_policy(goodpolicie)]
@@ -145,9 +148,10 @@ deny contains msga if {
 
 # For Cronjobs
 deny contains msga if {
+	# Collected before the workloads, so once and not again for each of them.
+	networkpolicies := [networkpolicie | networkpolicie = input[_]; is_network_policy(networkpolicie)]
 	wl := input[_]
 	wl.kind == "CronJob"
-	networkpolicies := [networkpolicie | networkpolicie = input[_]; is_network_policy(networkpolicie)]
 	network_policies_connected_to_pod := [networkpolicie | networkpolicie = networkpolicies[_]; cronjob_connected_to_network_policy(wl, networkpolicie)]
 	count(network_policies_connected_to_pod) < 1
 
