@@ -43,3 +43,4 @@ test:
 	go mod tidy
 	go test -v -tags=$(TAGS) rego_test.go -run TestAllRules
 	go test -v exceptions_test.go
+	go test -v default_config_test.go

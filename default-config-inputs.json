@@ -14,7 +14,7 @@
             "imageDigestExemptRepositories": [],
             "floatingImageTags": [],
             "trustedCosignPublicKeys": [],
-            "cosignRequireTransparencyLog": ["true"],
+            "cosignRequireTransparencyLog": [],
             "cosignRekorURL": [],
             "trustedCosignIdentities": [],
             "insecureCapabilities": [
