@@ -11,7 +11,7 @@
         "fixPaths": [
             {
                 "path": "spec.containers[0].command[5]",
-                "value": "--enable-admission-plugins=DenyServiceExternalIPs"
+                "value": "--enable-admission-plugins=NamespaceLifecycle,LimitRanger,ServiceAccount,DefaultStorageClass,DefaultTolerationSeconds,NodeRestriction,MutatingAdmissionWebhook,ValidatingAdmissionWebhook,ResourceQuota,DenyServiceExternalIPs"
             }
         ],
         "ruleStatus": "",

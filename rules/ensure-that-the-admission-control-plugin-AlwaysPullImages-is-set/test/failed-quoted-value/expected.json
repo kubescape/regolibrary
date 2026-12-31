@@ -1,0 +1,31 @@
+[
+    {
+        "alertMessage": "Admission control policy is not set to AlwaysPullImages",
+        "reviewPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].command[1]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--enable-admission-plugins=LimitRanger,AlwaysPullImages"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "kube-apiserver"
+                    }
+                }
+            ]
+        }
+    }
+]

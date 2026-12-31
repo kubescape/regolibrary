@@ -27,33 +27,47 @@ is_api_server(obj) if {
 	endswith(obj.spec.containers[0].command[0], "kube-apiserver")
 }
 
-get_flag_values(cmd) := {"origin": origin, "values": values} if {
-	re := " ?--enable-admission-plugins=(.+?)(?: |$)"
-	matchs := regex.find_all_string_submatch_n(re, cmd, -1)
+get_flag_values(cmd, i) := {"path_index": i, "origin": origin, "prefix": "--enable-admission-plugins=", "values": values} if {
+	re := " ?--enable-admission-plugins=(.*?)(?: |$)"
+	matchs := regex.find_all_string_submatch_n(re, cmd[i], -1)
 	count(matchs) == 1
-	values := [val | val := split(matchs[0][1], ",")[j]; val != ""]
+	values := plugin_names(matchs[0][1])
 	origin := matchs[0][0]
 }
 
-# Assume flag set only once
+# The value can also be the next argument
+get_flag_values(cmd, i) := {"path_index": i + 1, "origin": cmd[i + 1], "prefix": "", "values": values} if {
+	cmd[i] == "--enable-admission-plugins"
+	values := plugin_names(cmd[i + 1])
+}
+
+# The API server reads the list as CSV, so a name can be in double quotes
+plugin_names(list) := [name |
+	some quoted_name in split(list, ",")
+	name := trim(quoted_name, "\"")
+	name != ""
+]
+
+# The API server enables the plugins of every --enable-admission-plugins,
+# so the missing plugin is added to the last one.
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	flag := get_flag_values(cmd[i])
+	flags := [flag | some i, _ in cmd; flag := get_flag_values(cmd, i)]
+	enabled := {plugin | plugin := flags[_].values[_]}
 
 	# value check
-	not "AlwaysPullImages" in flag.values
+	not "AlwaysPullImages" in enabled
 
 	# get fixed and failed paths
-	fixed_values := array.concat(flag.values, ["AlwaysPullImages"])
-	fixed_flag = sprintf("%s=%s", ["--enable-admission-plugins", concat(",", fixed_values)])
-	fixed_cmd = replace(cmd[i], flag.origin, fixed_flag)
-	path := flag_path(container, i)
+	last := flags[count(flags) - 1]
+	fixed_flag := concat("", [last.prefix, concat(",", array.concat(last.values, ["AlwaysPullImages"]))])
+	path := flag_path(container, last.path_index)
 
 	result := {
 		"failed_paths": [path],
 		"fix_paths": [{
 			"path": path,
-			"value": fixed_cmd,
+			"value": replace(cmd[last.path_index], last.origin, fixed_flag),
 		}],
 	}
 }
