@@ -1,0 +1,31 @@
+[
+    {
+        "alertMessage": "The API server is not configured to limit the rate at which it accepts requests. This could lead to a denial of service attack",
+        "reviewPaths": [
+            "spec.containers[0].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].command[2]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[2]",
+                "value": "ResourceQuota,EventRateLimit"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "kube-apiserver"
+                    }
+                }
+            ]
+        }
+    }
+]
