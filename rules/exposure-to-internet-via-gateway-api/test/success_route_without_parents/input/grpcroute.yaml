@@ -1,0 +1,15 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: GRPCRoute
+metadata:
+  name: orders
+  namespace: shop
+spec:
+  hostnames:
+  - orders.example.com
+  rules:
+  - matches:
+    - method:
+        service: shop.v1.Orders
+    backendRefs:
+    - name: orders
+      port: 9090

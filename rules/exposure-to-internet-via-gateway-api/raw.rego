@@ -7,6 +7,7 @@ deny contains msga if {
 	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Pod", "Job", "CronJob"}
 	httproute := input[_]
 	httproute.kind in ["HTTPRoute", "GRPCRoute", "TLSRoute", "TCPRoute", "UDPRoute"]
+	may_be_attached(httproute)
 
 	svc := input[_]
 	svc.kind == "Service"
@@ -136,3 +137,37 @@ backend_reference_allowed(svc, route) if {
 	to.kind == "Service"
 	object.get(to, "name", svc.metadata.name) == svc.metadata.name
 }
+
+# A route without parentRefs is not attached to any Gateway. A parent without a
+# status may still accept the route, for example in a file scan.
+may_be_attached(route) if {
+	some ref in route.spec.parentRefs
+	not rejected_by_parent(route, ref)
+}
+
+rejected_by_parent(route, ref) if {
+	accepted := [accepted_status(parent) |
+		some parent in route.status.parents
+		parent_key(parent.parentRef, route) == parent_key(ref, route)
+	]
+	count(accepted) > 0
+	every status in accepted {
+		status == "False"
+	}
+}
+
+accepted_status(parent) := status if {
+	some condition in parent.conditions
+	condition.type == "Accepted"
+	status := condition.status
+} else := "Unknown"
+
+# The fields that identify a parent, with the defaults of the Gateway API.
+parent_key(ref, route) := [
+	object.get(ref, "group", "gateway.networking.k8s.io"),
+	object.get(ref, "kind", "Gateway"),
+	object.get(ref, "namespace", namespace_of(route)),
+	ref.name,
+	object.get(ref, "sectionName", ""),
+	object.get(ref, "port", 0),
+]
