@@ -139,7 +139,7 @@ jobs:
         name: Checkout repository
         with:
           # Avoid persisting GITHUB_TOKEN as a git http.extraheader, which would
-          # override the explicit ARMOSEC_ACCESS_KEY passed to the tag-push steps
+          # override the explicit App token passed to the tag-push steps
           # below and re-introduce the workflows-permission failure.
           persist-credentials: false
 
@@ -150,17 +150,28 @@ jobs:
           ORIGINAL_TAG: ${{ github.ref_name }}
           SUB_STRING: "-rc."
 
+      - name: Generate App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.REGOLIBRARY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REGOLIBRARY_APP_PRIVATE_KEY }}
+          owner: kubescape
+          repositories: regolibrary
+          permission-contents: write
+          permission-workflows: write
+
       # Create and push the full version tag (e.g., v2.0.1)
       - name: Create and Push Full Tag
         uses: rickstaa/action-create-tag@a1c7777fcb2fee4f19b0f283ba888afa11678b72 # v1.7.2
         with:
           tag: ${{ steps.generate_tag.outputs.NEW_TAG }}
           force_push_tag: false
-          # Use PAT (with `workflow` scope) instead of GITHUB_TOKEN: the tagged
+          # Use the App token instead of GITHUB_TOKEN: the tagged
           # commit may modify files under .github/workflows/, which GITHUB_TOKEN
           # cannot push (the `workflows` GitHub App permission is not available
           # via the Actions `permissions:` block).
-          github_token: ${{ secrets.ARMOSEC_ACCESS_KEY }}
+          github_token: ${{ steps.app-token.outputs.token }}
 
       - name: Generate Short Tag
         id: short_tag
@@ -174,11 +185,11 @@ jobs:
         with:
           tag: ${{ env.SHORT_TAG }}
           force_push_tag: true
-          # Use PAT (with `workflow` scope) instead of GITHUB_TOKEN: the tagged
+          # Use the App token instead of GITHUB_TOKEN: the tagged
           # commit may modify files under .github/workflows/, which GITHUB_TOKEN
           # cannot push (the `workflows` GitHub App permission is not available
           # via the Actions `permissions:` block).
-          github_token: ${{ secrets.ARMOSEC_ACCESS_KEY }}
+          github_token: ${{ steps.app-token.outputs.token }}
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         id: download-artifact
