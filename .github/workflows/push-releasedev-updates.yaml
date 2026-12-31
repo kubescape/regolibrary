@@ -7,9 +7,6 @@ on:
   push:
     branches: [master]
 
-env:
-  GH_ACCESS_TOKEN: ${{ secrets.ARMOSEC_ACCESS_KEY }}
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,10 +15,8 @@ jobs:
       with:
         ref: ${{ github.head_ref }}
         fetch-depth: 0
-        token: ${{ env.GH_ACCESS_TOKEN }}
-
-    - run: git config --global url.https://${{ env.GH_ACCESS_TOKEN }}@github.com/armosec/.insteadOf https://github.com/armosec/
-    - run: git config --global url.https://${{ env.GH_ACCESS_TOKEN }}@github.com/kubescape/.insteadOf https://github.com/kubescape/
+        # A persisted GITHUB_TOKEN would override the App token in the push below.
+        persist-credentials: false
 
     - name: Run export script
       run: |
@@ -36,9 +31,20 @@ jobs:
         git add .
         git commit -a -m "Updating releaseDev files $(date)"
 
+    - name: Generate App token
+      id: app-token
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+      with:
+        client-id: ${{ secrets.REGOLIBRARY_APP_CLIENT_ID }}
+        private-key: ${{ secrets.REGOLIBRARY_APP_PRIVATE_KEY }}
+        owner: kubescape
+        repositories: regolibrary-dev
+        permission-contents: write
+        permission-workflows: write
+
     - name: Push changes
       uses: ad-m/github-push-action@d91a481090679876dfc4178fef17f286781251df # v0.8.0
       with:
-        github_token: ${{ env.GH_ACCESS_TOKEN }}
+        github_token: ${{ steps.app-token.outputs.token }}
         repository: kubescape/regolibrary-dev
         force: true
