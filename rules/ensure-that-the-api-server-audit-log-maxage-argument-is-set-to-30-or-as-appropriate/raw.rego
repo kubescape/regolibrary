@@ -35,9 +35,15 @@ get_flag_value(cmd) := {"origin": origin, "value": value} if {
 	origin := matchs[0][0]
 }
 
-# Assume flag set only once
+# pflag uses the last occurrence of a repeated flag.
+last_maxage_index(cmd) := max({i |
+	some i, arg in cmd
+	startswith(arg, "--audit-log-maxage=")
+})
+
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
+	i := last_maxage_index(cmd)
 	flag = get_flag_value(cmd[i])
 	flag.value < 30
 	fixed = replace(cmd[i], flag.origin, "--audit-log-maxage=30")

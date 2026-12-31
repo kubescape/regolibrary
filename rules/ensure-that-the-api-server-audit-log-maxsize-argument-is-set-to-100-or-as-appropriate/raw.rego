@@ -32,6 +32,12 @@ is_api_server(obj) if {
 is_flag_like(token) if startswith(token, "--")
 is_flag_like(token) if regex.match(`^-[a-zA-Z]`, token)
 
+# pflag uses the last occurrence of a repeated flag.
+last_maxsize_index(cmd) := max({i |
+	some i, arg in cmd
+	split(arg, "=")[0] == "--audit-log-maxsize"
+})
+
 # Locate --audit-log-maxsize in the combined command/args list. pflag accepts
 # both "--audit-log-maxsize=100" and the separate "--audit-log-maxsize", "100"
 # form, so handle both. path_index is the element to rewrite when remediating.
@@ -40,7 +46,8 @@ find_maxsize_flag(cmd) := {
 	"raw_value": raw,
 	"fix_value": "--audit-log-maxsize=100",
 } if {
-	some i, token in cmd
+	i := last_maxsize_index(cmd)
+	token := cmd[i]
 	startswith(token, "--audit-log-maxsize=")
 	raw := trim_prefix(token, "--audit-log-maxsize=")
 }
@@ -50,7 +57,8 @@ find_maxsize_flag(cmd) := {
 	"raw_value": cmd[i + 1],
 	"fix_value": "100",
 } if {
-	some i, token in cmd
+	i := last_maxsize_index(cmd)
+	token := cmd[i]
 	token == "--audit-log-maxsize"
 	i + 1 < count(cmd)
 	not is_flag_like(cmd[i + 1])
@@ -61,7 +69,8 @@ find_maxsize_flag(cmd) := {
 	"raw_value": "",
 	"fix_value": "--audit-log-maxsize=100",
 } if {
-	some i, token in cmd
+	i := last_maxsize_index(cmd)
+	token := cmd[i]
 	token == "--audit-log-maxsize"
 	is_flag_like(cmd[i + 1])
 }
@@ -71,7 +80,8 @@ find_maxsize_flag(cmd) := {
 	"raw_value": "",
 	"fix_value": "--audit-log-maxsize=100",
 } if {
-	some i, token in cmd
+	i := last_maxsize_index(cmd)
+	token := cmd[i]
 	token == "--audit-log-maxsize"
 	i + 1 == count(cmd)
 }

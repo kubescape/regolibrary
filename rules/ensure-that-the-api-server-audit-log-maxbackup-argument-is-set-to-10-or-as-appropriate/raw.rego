@@ -32,6 +32,12 @@ is_api_server(obj) if {
 is_flag_like(token) if startswith(token, "--")
 is_flag_like(token) if regex.match(`^-[a-zA-Z]`, token)
 
+# pflag uses the last occurrence of a repeated flag.
+last_maxbackup_index(cmd) := max({i |
+	some i, arg in cmd
+	split(arg, "=")[0] == "--audit-log-maxbackup"
+})
+
 # Locate --audit-log-maxbackup in the combined command/args list. pflag accepts
 # both "--audit-log-maxbackup=10" and the separate "--audit-log-maxbackup", "10"
 # form, so handle both. path_index is the element to rewrite when remediating.
@@ -40,7 +46,8 @@ find_maxbackup_flag(cmd) := {
 	"raw_value": raw,
 	"fix_value": "--audit-log-maxbackup=10",
 } if {
-	some i, token in cmd
+	i := last_maxbackup_index(cmd)
+	token := cmd[i]
 	startswith(token, "--audit-log-maxbackup=")
 	raw := trim_prefix(token, "--audit-log-maxbackup=")
 }
@@ -50,7 +57,8 @@ find_maxbackup_flag(cmd) := {
 	"raw_value": cmd[i + 1],
 	"fix_value": "10",
 } if {
-	some i, token in cmd
+	i := last_maxbackup_index(cmd)
+	token := cmd[i]
 	token == "--audit-log-maxbackup"
 	i + 1 < count(cmd)
 	not is_flag_like(cmd[i + 1])
@@ -61,7 +69,8 @@ find_maxbackup_flag(cmd) := {
 	"raw_value": "",
 	"fix_value": "--audit-log-maxbackup=10",
 } if {
-	some i, token in cmd
+	i := last_maxbackup_index(cmd)
+	token := cmd[i]
 	token == "--audit-log-maxbackup"
 	is_flag_like(cmd[i + 1])
 }
@@ -71,7 +80,8 @@ find_maxbackup_flag(cmd) := {
 	"raw_value": "",
 	"fix_value": "--audit-log-maxbackup=10",
 } if {
-	some i, token in cmd
+	i := last_maxbackup_index(cmd)
+	token := cmd[i]
 	token == "--audit-log-maxbackup"
 	i + 1 == count(cmd)
 }
