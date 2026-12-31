@@ -59,19 +59,19 @@ namespace_labels(namespace) := object.union(
 )
 
 # Every matchLabels entry and every matchExpressions requirement must match, so
-# an empty selector matches every namespace.
+# an empty or null selector matches everything.
 selector_matches(selector, labels) if {
-	not match_labels_mismatch(object.get(selector, "matchLabels", {}), labels)
-	not match_expressions_mismatch(object.get(selector, "matchExpressions", []), labels)
+	not match_labels_mismatch(selector, labels)
+	not match_expressions_mismatch(selector, labels)
 }
 
-match_labels_mismatch(match_labels, labels) if {
-	some key, value in match_labels
+match_labels_mismatch(selector, labels) if {
+	some key, value in selector.matchLabels
 	not labels[key] == value
 }
 
-match_expressions_mismatch(expressions, labels) if {
-	some expression in expressions
+match_expressions_mismatch(selector, labels) if {
+	some expression in selector.matchExpressions
 	not expression_matches(expression, labels)
 }
 
