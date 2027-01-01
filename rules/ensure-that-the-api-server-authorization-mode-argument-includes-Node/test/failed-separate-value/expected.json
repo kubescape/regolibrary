@@ -1,0 +1,101 @@
+[
+    {
+        "alertMessage": "kubelet nodes can read objects that are not associated with them",
+        "reviewPaths": [
+            "spec.containers[0].command[3]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].command[3]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[3]",
+                "value": "RBAC,Node"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-command"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "kubelet nodes can read objects that are not associated with them",
+        "reviewPaths": [
+            "spec.containers[0].args[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].args[2]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].args[2]",
+                "value": "RBAC,Node"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-args"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "kubelet nodes can read objects that are not associated with them",
+        "reviewPaths": [
+            "spec.containers[0].args[0]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].args[0]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].args[0]",
+                "value": "RBAC,Node"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-boundary"
+                    }
+                }
+            ]
+        }
+    }
+]
