@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    component: kube-apiserver
+    tier: control-plane
+  name: kube-apiserver-command
+  namespace: kube-system
+spec:
+  containers:
+    - command:
+        - kube-apiserver
+        - --advertise-address=192.168.49.2
+        - --authorization-mode
+        - Node,RBAC
+      image: registry.k8s.io/kube-apiserver:v1.32.0
+      name: kube-apiserver
+  hostNetwork: true

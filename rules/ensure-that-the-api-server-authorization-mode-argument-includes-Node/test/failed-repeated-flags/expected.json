@@ -1,0 +1,72 @@
+[
+    {
+        "alertMessage": "kubelet nodes can read objects that are not associated with them",
+        "reviewPaths": [
+            "spec.containers[0].command[1]",
+            "spec.containers[0].command[3]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].command[1]",
+            "spec.containers[0].command[3]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--authorization-mode=RBAC,Node"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-both-forms"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "kubelet nodes can read objects that are not associated with them",
+        "reviewPaths": [
+            "spec.containers[0].command[1]",
+            "spec.containers[0].command[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].command[1]",
+            "spec.containers[0].command[2]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[1]",
+                "value": "--authorization-mode=RBAC,Node"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-equals-form"
+                    }
+                }
+            ]
+        }
+    }
+]

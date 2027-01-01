@@ -27,33 +27,35 @@ is_api_server(obj) if {
 	endswith(obj.spec.containers[0].command[0], "kube-apiserver")
 }
 
-get_flag_values(cmd) := {"origin": origin, "values": values} if {
+get_flag_values(cmd, i) := {"path_index": i, "origin": origin, "prefix": "--authorization-mode=", "values": values} if {
 	re := " ?--authorization-mode=(.+?)(?: |$)"
-	matchs := regex.find_all_string_submatch_n(re, cmd, -1)
+	matchs := regex.find_all_string_submatch_n(re, cmd[i], -1)
 	count(matchs) == 1
 	values := [val | val := split(matchs[0][1], ",")[j]; val != ""]
 	origin := matchs[0][0]
 }
 
-# Assume flag set only once
+# The value can also be the next argument: --authorization-mode RBAC
+get_flag_values(cmd, i) := {"path_index": i + 1, "origin": cmd[i + 1], "prefix": "", "values": values} if {
+	cmd[i] == "--authorization-mode"
+	values := [val | some val in split(cmd[i + 1], ","); val != ""]
+}
+
+# The API server enables the modes of every --authorization-mode,
+# so Node is missing only if no flag includes it.
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	flag := get_flag_values(cmd[i])
+	flags := [flag | some i, _ in cmd; flag := get_flag_values(cmd, i)]
+	not "Node" in [mode | some flag in flags; some mode in flag.values]
 
-	# value check
-	not "Node" in flag.values
-
-	# get fixed and failed paths
-	fixed_values := array.concat(flag.values, ["Node"])
-	fixed_flag = sprintf("%s=%s", ["--authorization-mode", concat(",", fixed_values)])
-	fixed_cmd = replace(cmd[i], flag.origin, fixed_flag)
-	path := flag_path(container, i)
-
+	# Adding Node to the first flag is enough
+	first := flags[0]
+	fixed_modes := concat(",", array.concat(first.values, ["Node"]))
 	result := {
-		"failed_paths": [path],
+		"failed_paths": [flag_path(container, flag.path_index) | some flag in flags],
 		"fix_paths": [{
-			"path": path,
-			"value": fixed_cmd,
+			"path": flag_path(container, first.path_index),
+			"value": replace(cmd[first.path_index], first.origin, concat("", [first.prefix, fixed_modes])),
 		}],
 	}
 }

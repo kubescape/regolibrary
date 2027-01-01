@@ -1,0 +1,101 @@
+[
+    {
+        "alertMessage": "RBAC is not enabled",
+        "reviewPaths": [
+            "spec.containers[0].command[3]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].command[3]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[3]",
+                "value": "Node,RBAC"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-command"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "RBAC is not enabled",
+        "reviewPaths": [
+            "spec.containers[0].args[2]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].args[2]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].args[2]",
+                "value": "Node,RBAC"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-args"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "alertMessage": "RBAC is not enabled",
+        "reviewPaths": [
+            "spec.containers[0].args[0]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].args[0]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].args[0]",
+                "value": "Node,RBAC"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-boundary"
+                    }
+                }
+            ]
+        }
+    }
+]

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    component: kube-apiserver
+    tier: control-plane
+  name: kube-apiserver-equals-form
+  namespace: kube-system
+spec:
+  containers:
+    - command:
+        - kube-apiserver
+        - --authorization-mode=RBAC
+        - --authorization-mode=Node
+      image: registry.k8s.io/kube-apiserver:v1.32.0
+      name: kube-apiserver
+  hostNetwork: true
