@@ -58,15 +58,31 @@ invalid_flag(container) := result if {
 	}
 }
 
-get_fixed_flag(values) := fixed if {
-	count(values) == 0
-	fixed = "--authorization-mode=RBAC" # If no authorization-mode, set it to RBAC, as recommended by CIS
+# The value can also be the next argument: --authorization-mode AlwaysAllow
+invalid_flag(container) := result if {
+	cmd := get_flags(container)
+	cmd[i] == "--authorization-mode"
+	values := split(cmd[i + 1], ",")
+	"AlwaysAllow" in values
+
+	fixed_values := [val | some val in values; val != "AlwaysAllow"; val != ""]
+	path := flag_path(container, i + 1)
+
+	result := {
+		"failed_paths": [path],
+		"fix_paths": [{
+			"path": path,
+			"value": get_fixed_value(fixed_values),
+		}],
+	}
 }
 
-get_fixed_flag(values) := fixed if {
-	count(values) > 0
-	fixed = sprintf("--authorization-mode=%s", [concat(",", values)])
-}
+get_fixed_flag(values) := sprintf("--authorization-mode=%s", [get_fixed_value(values)])
+
+# If no authorization-mode, set it to RBAC, as recommended by CIS
+get_fixed_value(values) := "RBAC" if count(values) == 0
+
+get_fixed_value(values) := concat(",", values) if count(values) > 0
 
 # Combine command and args so flags are detected regardless of where the
 # distribution places them. kubeadm puts flags in command; RKE2/k3s keep
