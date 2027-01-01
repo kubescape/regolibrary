@@ -1,0 +1,23 @@
+[
+    {
+        "alertMessage": "Failed to analyze config file",
+        "alertObject": {
+            "externalObjects": {
+                "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+                "data": {
+                    "cmdLine": "/usr/bin/kubelet --tls-cert-file=/etc/kubernetes/kubelet.crt --config=/var/lib/kubelet/config.yaml",
+                    "configFile": {}
+                },
+                "kind": "KubeletInfo",
+                "metadata": {
+                    "name": ""
+                }
+            }
+        },
+        "alertScore": 2,
+        "failedPaths": [],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins"
+    }
+]

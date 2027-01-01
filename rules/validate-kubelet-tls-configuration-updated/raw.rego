@@ -123,6 +123,35 @@ deny contains msga if {
 	}
 }
 
+## Host sensor failed to get config file content, or the content can't be decoded
+deny contains msga if {
+	some obj in input
+	is_kubelet_info(obj)
+
+	command := obj.data.cmdLine
+
+	contains(command, "--config")
+	count(not_set_arguments(command)) != 0
+
+	not config_file_parses(obj)
+
+	msga := {
+		"alertMessage": "Failed to analyze config file",
+		"alertScore": 2,
+		"failedPaths": [],
+		"fixPaths": [],
+		"packagename": "armo_builtins",
+		"alertObject": {"externalObjects": {
+			"apiVersion": obj.apiVersion,
+			"kind": obj.kind,
+			"metadata": obj.metadata,
+			"data": obj.data,
+		}},
+	}
+}
+
+config_file_parses(obj) if yaml.is_valid(base64.decode(obj.data.configFile.content))
+
 extract_failed_object(resultList, keyField) := failed_objects if {
 	failed_objects_array = [mapped |
 		singleResult := resultList[_]
