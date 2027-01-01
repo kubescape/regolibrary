@@ -1,0 +1,253 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mypod
+spec:
+  containers:
+  - name: app
+    image: nginx:1.25
+    volumeMounts:
+    - name: all-keys
+      mountPath: /etc/all-keys
+      subPath: config.yaml
+    - name: optional
+      mountPath: /etc/optional
+      subPath: config.yaml
+    - name: other-kind-all-keys
+      mountPath: /etc/other-kind-all-keys
+      subPath: config.yaml
+    - name: other-kind-optional
+      mountPath: /etc/other-kind-optional
+      subPath: config.yaml
+    - name: not-in-scan
+      mountPath: /etc/not-in-scan
+      subPath: config.yaml
+    - name: not-in-scan-pod-name
+      mountPath: /etc/not-in-scan-pod-name
+      subPath: config.yaml
+    - name: not-in-scan-last
+      mountPath: /etc/not-in-scan-last
+      subPath: config.yaml
+    - name: all-keys-last
+      mountPath: /etc/all-keys-last
+      subPath: config.yaml
+    - name: other-spelling
+      mountPath: /etc/other-spelling
+      subPath: config.yaml
+    - name: other-file
+      mountPath: /etc/other-file
+      subPath: config.yaml
+    - name: other-key
+      mountPath: /etc/other-key
+      subPath: config.yaml
+    - name: no-keys
+      mountPath: /etc/no-keys
+      subPath: config.yaml
+    - name: two-spellings
+      mountPath: /etc/two-spellings
+      subPath: config.yaml
+    - name: folder
+      mountPath: /etc/folder
+      subPath: conf
+    - name: whole-volume
+      mountPath: /etc/whole-volume
+    - name: whole-volume-dot
+      mountPath: /etc/whole-volume-dot
+      subPath: .
+    - name: trust-bundle
+      mountPath: /etc/trust-bundle
+      subPath: config.yaml
+    - name: certificate
+      mountPath: /etc/certificate
+      subPath: config.yaml
+  volumes:
+  - name: all-keys
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - configMap:
+          name: app-config-override
+  - name: optional
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - configMap:
+          name: app-config-override
+          optional: true
+          items:
+          - key: config.yaml
+            path: config.yaml
+  - name: other-kind-all-keys
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - secret:
+          name: other
+  - name: other-kind-optional
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - secret:
+          name: other
+          optional: true
+          items:
+          - key: config
+            path: config.yaml
+  - name: not-in-scan
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - configMap:
+          name: elsewhere
+          items:
+          - key: config.yaml
+            path: config.yaml
+  - name: not-in-scan-pod-name
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - configMap:
+          name: mypod
+          items:
+          - key: config.yaml
+            path: config.yaml
+  - name: not-in-scan-last
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - downwardAPI:
+          items:
+          - path: config.yaml
+            fieldRef:
+              fieldPath: metadata.labels
+      - configMap:
+          name: elsewhere
+          items:
+          - key: config.yaml
+            path: other
+  - name: all-keys-last
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - configMap:
+          name: app-config-override
+      - downwardAPI:
+          items:
+          - path: config.yaml
+            fieldRef:
+              fieldPath: metadata.labels
+      - configMap:
+          name: no-keys
+  - name: other-spelling
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - secret:
+          name: other
+          items:
+          - key: config
+            path: ./config.yaml
+  - name: other-file
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - downwardAPI:
+          items:
+          - path: labels
+            fieldRef:
+              fieldPath: metadata.labels
+  - name: other-key
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - configMap:
+          name: app-config-override
+          items:
+          - key: log.yaml
+            path: log.yaml
+  - name: no-keys
+    projected:
+      sources:
+      - configMap:
+          name: no-keys
+      - downwardAPI:
+          items:
+          - path: config.yaml
+            fieldRef:
+              fieldPath: metadata.labels
+  - name: two-spellings
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+          items:
+          - key: config.yaml
+            path: config.yaml
+          - key: config.yaml
+            path: ./config.yaml
+      - downwardAPI:
+          items:
+          - path: .//config.yaml
+            fieldRef:
+              fieldPath: metadata.labels
+  - name: folder
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+          items:
+          - key: config.yaml
+            path: conf/config.yaml
+      - downwardAPI:
+          items:
+          - path: conf/./config.yaml
+            fieldRef:
+              fieldPath: metadata.labels
+  - name: whole-volume
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - downwardAPI:
+          items:
+          - path: config.yaml
+            fieldRef:
+              fieldPath: metadata.labels
+  - name: whole-volume-dot
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - downwardAPI:
+          items:
+          - path: config.yaml
+            fieldRef:
+              fieldPath: metadata.labels
+  - name: trust-bundle
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - clusterTrustBundle:
+          name: example
+          path: config.yaml
+  - name: certificate
+    projected:
+      sources:
+      - configMap:
+          name: app-config
+      - podCertificate:
+          signerName: example.com/signer
+          keyType: ED25519
+          credentialBundlePath: config.yaml

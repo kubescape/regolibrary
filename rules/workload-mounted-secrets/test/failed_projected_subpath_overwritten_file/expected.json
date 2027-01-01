@@ -1,0 +1,226 @@
+[
+    {
+        "alertMessage": "Pod: mypod has mounted secret",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[0]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "Secret",
+                    "metadata": {
+                        "name": "app-secret-override"
+                    },
+                    "stringData": {
+                        "config.yaml": "c"
+                    }
+                }
+            }
+        ],
+        "reviewPaths": [
+            "spec.containers[0].volumeMounts[0]"
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted secret",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[1]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "Secret",
+                    "metadata": {
+                        "name": "app-secret"
+                    },
+                    "stringData": {
+                        "config.yaml": "a",
+                        "log.yaml": "b"
+                    }
+                }
+            }
+        ],
+        "reviewPaths": [
+            "spec.containers[0].volumeMounts[1]"
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted secret",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[2]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "Secret",
+                    "metadata": {
+                        "name": "app-secret-override"
+                    },
+                    "stringData": {
+                        "config.yaml": "c"
+                    }
+                }
+            }
+        ],
+        "reviewPaths": [
+            "spec.containers[0].volumeMounts[2]"
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted secret",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[3]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "Secret",
+                    "metadata": {
+                        "name": "app-secret-override"
+                    },
+                    "stringData": {
+                        "config.yaml": "c"
+                    }
+                }
+            }
+        ],
+        "reviewPaths": [
+            "spec.containers[0].volumeMounts[3]"
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted secret",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[4]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "Secret",
+                    "metadata": {
+                        "name": "app-secret"
+                    },
+                    "stringData": {
+                        "config.yaml": "a",
+                        "log.yaml": "b"
+                    }
+                }
+            }
+        ],
+        "reviewPaths": [
+            "spec.containers[0].volumeMounts[4]"
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted secret",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[4]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "kind": "Secret",
+                    "metadata": {
+                        "name": "app-secret-override"
+                    },
+                    "stringData": {
+                        "config.yaml": "c"
+                    }
+                }
+            }
+        ],
+        "reviewPaths": [
+            "spec.containers[0].volumeMounts[4]"
+        ]
+    }
+]

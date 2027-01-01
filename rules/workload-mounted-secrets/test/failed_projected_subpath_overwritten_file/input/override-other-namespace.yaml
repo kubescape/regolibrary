@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-secret-override
+  namespace: other
+stringData:
+  log.yaml: d

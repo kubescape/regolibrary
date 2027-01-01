@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config-override
+  namespace: other
+data:
+  log.yaml: d

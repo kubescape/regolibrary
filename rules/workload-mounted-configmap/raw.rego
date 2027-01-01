@@ -23,6 +23,7 @@ deny contains msga if {
 	mount := container.volumeMounts[k]
 	mount.name == volume.name
 	mount_exposes_source(mount, source, configMap)
+	not is_overwritten(mount, source, configMap)
 
 	failedPaths := sprintf("%s[%d].volumeMounts[%d]", [concat(".", containers_path), j, k])
 
@@ -47,14 +48,18 @@ mounted_configmaps(volume) := direct | projected if {
 			"index": index,
 			"shared": count(volume.projected.sources) > 1,
 			"item_paths": [item.path | some item in projection.configMap.items],
+			"later": array.slice(volume.projected.sources, index + 1, count(volume.projected.sources)),
 		}
 	}
 }
 
-# every live pod gets such a volume with the CA of the API server, on OpenShift also with the service CA
+# Every live pod gets such a volume with the CA of the API server, on OpenShift also with the service CA. Both come
+# next to a token and with exactly these items. The same ConfigMap with other files is not what the platform mounts.
 is_injected_api_access(volume, projection) if {
 	startswith(volume.name, "kube-api-access-")
-	projection.configMap.name in {"kube-root-ca.crt", "openshift-service-ca.crt"}
+	volume.projected.sources[_].serviceAccountToken
+	key := {"kube-root-ca.crt": "ca.crt", "openshift-service-ca.crt": "service-ca.crt"}[projection.configMap.name]
+	[[item.key, item.path] | some item in projection.configMap.items] == [[key, key]]
 }
 
 # a volume of its own holds nothing else
@@ -78,6 +83,42 @@ projected_files([], obj) := [key |
 	some field in ["data", "binaryData"]
 	some key, _ in obj[field]
 ]
+
+# The kubelet writes the sources in order, so a later one overwrites a file with the same path. Only a mount of one file
+# is looked at: a folder or the whole volume can show other files too, and the advice there can be to delete a source.
+is_overwritten(mount, source, obj) if {
+	path := normalize_path(mount_sub_path(mount))
+	files := {file | some file in projected_files(source.item_paths, obj); normalize_path(file) == path}
+	count(files) > 0
+
+	# a ConfigMap with unknown files can write the file again, and may not be reported: only what comes after it counts
+	unknown := {i | some i, later in source.later; later.configMap; not has_known_files(later.configMap, obj.metadata)}
+	sure := array.slice(source.later, max(unknown | {-1}) + 1, count(source.later))
+	count(files - {file | some later in sure; some file in written_paths(later)}) == 0
+}
+
+# Without items the files are the keys. They can change, and a subPath mount keeps the file from the container start.
+# A ConfigMap that is not in the input is not reported.
+has_known_files(configMap, metadata) if {
+	configMap.items[0]
+	some obj in input
+	obj.kind == "ConfigMap"
+	obj.metadata.name == configMap.name
+	is_same_namespace(obj.metadata, metadata)
+}
+
+# Only the files that are in every container: it does not start without the items of a source that is not optional.
+# A clusterTrustBundle or podCertificate does not count: before Kubernetes 1.37 the API server drops it by default.
+# The kubelet cleans only the paths of the downward API first. Of "key" and "./key" in other sources either can win.
+written_paths(projection) := union({
+	{normalize_path(item.path) | some item in projection.downwardAPI.items},
+	{path | path := projection.serviceAccountToken.path},
+	{item.path |
+		some kind in ["configMap", "secret"]
+		not projection[kind].optional == true
+		some item in projection[kind].items
+	},
+})
 
 # subPath is a literal path; only subPathExpr expands $(VAR) references
 mount_sub_path(mount) := sub_path if {
