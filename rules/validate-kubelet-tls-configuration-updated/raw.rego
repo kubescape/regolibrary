@@ -13,7 +13,7 @@ deny contains msga if {
 
 	not contains(command, "--config")
 
-	res := not_set_arguments(command)
+	res := array.concat(not_set_arguments(command), empty_arguments(command))
 	count(res) != 0
 
 	failed_args := extract_failed_object(res, "cliArg")
@@ -27,6 +27,28 @@ deny contains msga if {
 		"failedPaths": [],
 		"packagename": "armo_builtins",
 		"alertObject": {"externalObjects": external_obj},
+	}
+}
+
+# An empty flag takes precedence over the value in the config file
+deny contains msga if {
+	some obj in input
+	is_kubelet_info(obj)
+
+	command := obj.data.cmdLine
+
+	contains(command, "--config")
+
+	res := empty_arguments(command)
+	count(res) != 0
+
+	msga := {
+		"alertMessage": sprintf("%v should be set", [extract_failed_object(res, "cliArg")]),
+		"alertScore": 2,
+		"fixPaths": [],
+		"failedPaths": [],
+		"packagename": "armo_builtins",
+		"alertObject": {"externalObjects": json.filter(obj, ["apiVersion", "data/cmdLine", "kind", "metadata"])},
 	}
 }
 
@@ -84,7 +106,7 @@ deny contains msga if {
 	decodedConfigContent := base64.decode(obj.data.configFile.content)
 	yamlConfig := yaml.unmarshal(decodedConfigContent)
 
-	not yamlConfig[not_set_prop]
+	not set_prop(yamlConfig, not_set_prop)
 
 	msga := {
 		"alertMessage": sprintf("%v should be set", [failed_args]),
@@ -120,9 +142,14 @@ not_set_arguments(cmd) := result if {
 		"cliArg": wanted[i][0],
 		"configProp": wanted[i][1],
 	} |
-		not contains(cmd, wanted[i][0])
+		not flag_value(cmd, wanted[i][0])
 	]
 }
+
+empty_arguments(cmd) := [{"cliArg": arg} |
+	some arg in ["--tls-cert-file", "--tls-private-key-file"]
+	flag_value(cmd, arg) == ""
+]
 
 not_set_props(yamlConfig) := result if {
 	wanted = [
@@ -134,9 +161,33 @@ not_set_props(yamlConfig) := result if {
 		"cliArg": wanted[i][1],
 		"configProp": wanted[i][0],
 	} |
-		not yamlConfig[wanted[i][0]]
+		not set_prop(yamlConfig, wanted[i][0])
 	]
 }
+
+set_prop(yamlConfig, prop) := value if {
+	value := yamlConfig[prop]
+	not value in {"", null}
+}
+
+# The value of a flag, or "" if it is set without one. Undefined if it is not set.
+# Like pflag, the last occurrence wins, and =value and a separate value both work.
+# The kubelet reads underscores in a flag name as dashes (WordSepNormalizeFunc).
+flag_value(command, name) := value if {
+	args := split(command, " ")
+	last := max({i |
+		some i, arg in args
+		replace(split(arg, "=")[0], "_", "-") == name
+	})
+	value := value_at(args, last)
+}
+
+# The host sensor drops empty arguments, so after an empty value comes the next flag.
+value_at(args, i) := substring(args[i], indexof(args[i], "=") + 1, -1) if {
+	contains(args[i], "=")
+} else := args[i + 1] if {
+	not startswith(args[i + 1], "-")
+} else := ""
 
 is_kubelet_info(obj) if {
 	obj.kind == "KubeletInfo"
