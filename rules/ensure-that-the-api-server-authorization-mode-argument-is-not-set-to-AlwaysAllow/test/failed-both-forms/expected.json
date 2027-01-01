@@ -13,11 +13,11 @@
             {
                 "path": "spec.containers[0].command[2]",
                 "value": "--authorization-mode=Node"
-            },
-            {
-                "path": "spec.containers[0].command[4]",
-                "value": "RBAC"
             }
+        ],
+        "deletePaths": [
+            "spec.containers[0].command[3]",
+            "spec.containers[0].command[4]"
         ],
         "ruleStatus": "",
         "packagename": "armo_builtins",
