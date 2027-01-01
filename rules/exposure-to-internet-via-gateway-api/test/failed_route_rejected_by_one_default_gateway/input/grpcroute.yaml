@@ -19,7 +19,7 @@ status:
   - parentRef:
       group: gateway.networking.k8s.io
       kind: Gateway
-      name: default
+      name: default-1
       namespace: gateways
     controllerName: example.com/controller
     conditions:

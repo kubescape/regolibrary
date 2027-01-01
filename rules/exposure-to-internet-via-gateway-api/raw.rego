@@ -138,34 +138,26 @@ backend_reference_allowed(svc, route) if {
 	object.get(to, "name", svc.metadata.name) == svc.metadata.name
 }
 
-# A route is attached through its parentRefs, or to default Gateways when it asks
-# for them. A parent without a status may still accept the route, for example in a
-# file scan.
+# A route is attached through its parentRefs. A parent without a status may still
+# accept the route, for example in a file scan.
 may_be_attached(route) if {
 	some ref in route.spec.parentRefs
-	not rejected(statuses_of_parent(route, ref))
+	not rejected_by_parent(route, ref)
 }
 
+# Default Gateways are not named in the route, so one that has not written a status
+# yet can't be noticed. A rejection by another one doesn't rule it out.
 may_be_attached(route) if {
 	not object.get(route.spec, "useDefaultGateways", "None") in ["", "None"]
-	not rejected(statuses_of_default_gateways(route))
 }
 
-statuses_of_parent(route, ref) := [accepted_status(parent, route) |
-	some parent in route.status.parents
-	parent_key(parent.parentRef, route) == parent_key(ref, route)
-]
-
-# Default Gateways are only listed in the status, not in parentRefs.
-statuses_of_default_gateways(route) := [accepted_status(parent, route) |
-	refs := {parent_key(ref, route) | some ref in route.spec.parentRefs}
-	some parent in route.status.parents
-	not parent_key(parent.parentRef, route) in refs
-]
-
-rejected(statuses) if {
-	count(statuses) > 0
-	every status in statuses {
+rejected_by_parent(route, ref) if {
+	accepted := [accepted_status(parent, route) |
+		some parent in route.status.parents
+		parent_key(parent.parentRef, route) == parent_key(ref, route)
+	]
+	count(accepted) > 0
+	every status in accepted {
 		status == "False"
 	}
 }
