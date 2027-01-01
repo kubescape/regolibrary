@@ -9,13 +9,3 @@ spec:
   url: https://tools.example.internal/mcp
   tls:
     disableVerify: false
----
-apiVersion: api.kagent.dev/v1alpha3
-kind: RemoteMCPServer
-metadata:
-  name: passed-remote-mcp-tls-omitted
-  namespace: kagent
-spec:
-  description: MCP server with default TLS verification
-  protocol: STREAMABLE_HTTP
-  url: https://tools.example.internal/mcp

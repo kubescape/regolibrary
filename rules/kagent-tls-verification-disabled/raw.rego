@@ -9,13 +9,12 @@ deny contains msga if {
 	obj.kind in {"ModelConfig", "RemoteMCPServer"}
 	obj.spec.tls.disableVerify == true
 
-	path := "spec.tls.disableVerify"
 	msga := {
-		"alertMessage": sprintf("%v '%v' disables TLS certificate verification at %v", [obj.kind, obj.metadata.name, path]),
+		"alertMessage": sprintf("%v '%v' disables TLS certificate verification at spec.tls.disableVerify", [obj.kind, obj.metadata.name]),
 		"packagename": "armo_builtins",
 		"alertScore": 7,
-		"failedPaths": [path],
-		"reviewPaths": [path],
+		"failedPaths": ["spec.tls.disableVerify"],
+		"reviewPaths": ["spec.tls.disableVerify"],
 		"fixPaths": [],
 		"alertObject": {"k8sApiObjects": [obj]},
 	}
