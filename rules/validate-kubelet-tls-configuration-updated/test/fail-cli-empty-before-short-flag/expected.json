@@ -1,0 +1,22 @@
+[
+    {
+        "alertMessage": "--tls-private-key-file should be set",
+        "alertObject": {
+            "externalObjects": {
+                "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+                "data": {
+                    "cmdLine": "/usr/bin/kubelet --tls-cert-file=/etc/kubernetes/kubelet.crt --tls-private-key-file -v=2 --config=/var/lib/kubelet/config.yaml"
+                },
+                "kind": "KubeletInfo",
+                "metadata": {
+                    "name": ""
+                }
+            }
+        },
+        "alertScore": 2,
+        "failedPaths": [],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins"
+    }
+]

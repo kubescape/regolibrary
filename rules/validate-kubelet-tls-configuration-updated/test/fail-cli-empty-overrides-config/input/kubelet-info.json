@@ -1,0 +1,10 @@
+{
+    "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+    "kind": "KubeletInfo",
+    "data": {
+        "cmdLine": "/usr/bin/kubelet --tls-cert-file= --tls-private-key-file= --config=/var/lib/kubelet/config.yaml",
+        "configFile": {
+            "content": "YXBpVmVyc2lvbjoga3ViZWxldC5jb25maWcuazhzLmlvL3YxYmV0YTEKa2luZDogS3ViZWxldENvbmZpZ3VyYXRpb24KdGxzQ2VydEZpbGU6IC9ldGMva3ViZXJuZXRlcy9rdWJlbGV0LmNydAp0bHNQcml2YXRlS2V5RmlsZTogL2V0Yy9rdWJlcm5ldGVzL2t1YmVsZXQua2V5Cg=="
+        }
+    }
+}

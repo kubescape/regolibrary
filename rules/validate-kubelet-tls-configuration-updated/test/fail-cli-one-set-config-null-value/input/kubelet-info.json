@@ -1,0 +1,10 @@
+{
+    "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+    "kind": "KubeletInfo",
+    "data": {
+        "cmdLine": "/usr/bin/kubelet --tls-cert-file=/etc/kubernetes/kubelet.crt --config=/var/lib/kubelet/config.yaml",
+        "configFile": {
+            "content": "YXBpVmVyc2lvbjoga3ViZWxldC5jb25maWcuazhzLmlvL3YxYmV0YTEKa2luZDogS3ViZWxldENvbmZpZ3VyYXRpb24KdGxzUHJpdmF0ZUtleUZpbGU6Cg=="
+        }
+    }
+}
