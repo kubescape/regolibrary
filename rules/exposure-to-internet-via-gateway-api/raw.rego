@@ -138,29 +138,57 @@ backend_reference_allowed(svc, route) if {
 	object.get(to, "name", svc.metadata.name) == svc.metadata.name
 }
 
-# A route without parentRefs is not attached to any Gateway. A parent without a
-# status may still accept the route, for example in a file scan.
+# A route is attached through its parentRefs, or to default Gateways when it asks
+# for them. A parent without a status may still accept the route, for example in a
+# file scan.
 may_be_attached(route) if {
 	some ref in route.spec.parentRefs
-	not rejected_by_parent(route, ref)
+	not rejected(statuses_of_parent(route, ref))
 }
 
-rejected_by_parent(route, ref) if {
-	accepted := [accepted_status(parent) |
-		some parent in route.status.parents
-		parent_key(parent.parentRef, route) == parent_key(ref, route)
-	]
-	count(accepted) > 0
-	every status in accepted {
+may_be_attached(route) if {
+	not object.get(route.spec, "useDefaultGateways", "None") in ["", "None"]
+	not rejected(statuses_of_default_gateways(route))
+}
+
+statuses_of_parent(route, ref) := [accepted_status(parent, route) |
+	some parent in route.status.parents
+	parent_key(parent.parentRef, route) == parent_key(ref, route)
+]
+
+# Default Gateways are only listed in the status, not in parentRefs.
+statuses_of_default_gateways(route) := [accepted_status(parent, route) |
+	refs := {parent_key(ref, route) | some ref in route.spec.parentRefs}
+	some parent in route.status.parents
+	not parent_key(parent.parentRef, route) in refs
+]
+
+rejected(statuses) if {
+	count(statuses) > 0
+	every status in statuses {
 		status == "False"
 	}
 }
 
-accepted_status(parent) := status if {
+accepted_status(parent, route) := status if {
 	some condition in parent.conditions
 	condition.type == "Accepted"
+	is_current(condition, route)
 	status := condition.status
 } else := "Unknown"
+
+# A condition set for an older generation says nothing about the route as it is now.
+is_current(condition, route) if {
+	not condition.observedGeneration
+}
+
+is_current(condition, route) if {
+	not route.metadata.generation
+}
+
+is_current(condition, route) if {
+	condition.observedGeneration == route.metadata.generation
+}
 
 # The fields that identify a parent, with the defaults of the Gateway API.
 parent_key(ref, route) := [
