@@ -13,6 +13,7 @@
                 "value": "--authorization-mode=RBAC"
             }
         ],
+        "deletePaths": [],
         "ruleStatus": "",
         "packagename": "armo_builtins",
         "alertScore": 2,
@@ -46,6 +47,7 @@
                 "value": "--authorization-mode=Node"
             }
         ],
+        "deletePaths": [],
         "ruleStatus": "",
         "packagename": "armo_builtins",
         "alertScore": 2,

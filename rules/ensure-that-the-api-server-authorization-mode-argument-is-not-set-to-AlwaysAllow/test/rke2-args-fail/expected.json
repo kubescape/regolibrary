@@ -13,6 +13,7 @@
                 "value": "--authorization-mode=Node"
             }
         ],
+        "deletePaths": [],
         "ruleStatus": "",
         "packagename": "armo_builtins",
         "alertScore": 2,

@@ -13,6 +13,7 @@ deny contains msg if {
 		"reviewPaths": result.failed_paths,
 		"failedPaths": result.failed_paths,
 		"fixPaths": result.fix_paths,
+		"deletePaths": result.delete_paths,
 		"packagename": "armo_builtins",
 		"alertObject": {"k8sApiObjects": [obj]},
 	}
@@ -27,45 +28,57 @@ is_api_server(obj) if {
 	endswith(obj.spec.containers[0].command[0], "kube-apiserver")
 }
 
-get_flag_values(cmd) := {"origin": origin, "values": values} if {
+get_flag_values(cmd, i) := {"indexes": [i], "path_index": i, "origin": origin, "prefix": "--authorization-mode=", "values": values} if {
 	re := " ?--authorization-mode=(.+?)(?: |$)"
-	matchs := regex.find_all_string_submatch_n(re, cmd, -1)
+	matchs := regex.find_all_string_submatch_n(re, cmd[i], -1)
 	count(matchs) == 1
 	values := [val | val := split(matchs[0][1], ",")[j]; val != ""]
 	origin := matchs[0][0]
 }
 
-# Assume flag set only once
+# The value can also be the next argument: --authorization-mode AlwaysAllow
+get_flag_values(cmd, i) := {"indexes": [i, i + 1], "path_index": i + 1, "origin": cmd[i + 1], "prefix": "", "values": values} if {
+	cmd[i] == "--authorization-mode"
+	values := [val | some val in split(cmd[i + 1], ","); val != ""]
+}
+
+# The API server enables the modes of every --authorization-mode,
+# so each one that includes AlwaysAllow fails.
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	flag := get_flag_values(cmd[i])
-
-	# Check if include AlwaysAllow
-	"AlwaysAllow" in flag.values
-
-	# get fixed and failed paths
-	fixed_values := [val | val = flag.values[_]; val != "AlwaysAllow"]
-	fixed_flag = get_fixed_flag(fixed_values)
-	fixed_cmd = replace(cmd[i], flag.origin, fixed_flag)
-	path := flag_path(container, i)
+	flags := [flag | some i, _ in cmd; flag := get_flag_values(cmd, i)]
+	failed := [flag | some flag in flags; "AlwaysAllow" in flag.values]
+	count(failed) > 0
+	kept := [mode | some flag in flags; some mode in flag.values; mode != "AlwaysAllow"]
 
 	result := {
-		"failed_paths": [path],
-		"fix_paths": [{
-			"path": path,
-			"value": fixed_cmd,
-		}],
+		"failed_paths": [flag_path(container, flag.path_index) | some flag in failed],
+		"fix_paths": [fix |
+			some k, flag in failed
+			modes := fixed_modes(flag, k, kept)
+			fix := {
+				"path": flag_path(container, flag.path_index),
+				"value": replace(cmd[flag.path_index], flag.origin, concat("", [flag.prefix, modes])),
+			}
+		],
+		"delete_paths": [flag_path(container, index) |
+			some k, flag in failed
+			not fixed_modes(flag, k, kept)
+			some index in flag.indexes
+		],
 	}
 }
 
-get_fixed_flag(values) := fixed if {
-	count(values) == 0
-	fixed = "--authorization-mode=RBAC" # If no authorization-mode, set it to RBAC, as recommended by CIS
+fixed_modes(flag, _, _) := concat(",", modes) if {
+	modes := [mode | some mode in flag.values; mode != "AlwaysAllow"]
+	count(modes) > 0
 }
 
-get_fixed_flag(values) := fixed if {
-	count(values) > 0
-	fixed = sprintf("--authorization-mode=%s", [concat(",", values)])
+# If no mode is left, set the first flag to RBAC, as recommended by CIS.
+# The API server rejects a mode given twice, so other flags left empty are removed.
+fixed_modes(_, k, kept) := "RBAC" if {
+	k == 0
+	count(kept) == 0
 }
 
 # Combine command and args so flags are detected regardless of where the
