@@ -27,31 +27,34 @@ is_api_server(obj) if {
 	endswith(obj.spec.containers[0].command[0], "kube-apiserver")
 }
 
-get_flag_value(cmd) := {"origin": origin, "value": value} if {
-	re := " ?--audit-log-maxage=(.+?)(?: |$)"
-	matchs := regex.find_all_string_submatch_n(re, cmd, -1)
-	count(matchs) == 1
-	value = to_number(matchs[0][1])
-	origin := matchs[0][0]
-}
-
-# pflag uses the last occurrence of a repeated flag.
+# pflag accepts the value after "=" or as the next argument, and uses the last
+# occurrence of a repeated flag.
 last_maxage_index(cmd) := max({i |
 	some i, arg in cmd
-	startswith(arg, "--audit-log-maxage=")
+	split(arg, "=")[0] == "--audit-log-maxage"
 })
+
+get_flag_value(cmd) := {"index": i, "value": value, "fixed": "--audit-log-maxage=30"} if {
+	i := last_maxage_index(cmd)
+	startswith(cmd[i], "--audit-log-maxage=")
+	value := to_number(trim_prefix(cmd[i], "--audit-log-maxage="))
+}
+
+get_flag_value(cmd) := {"index": i + 1, "value": value, "fixed": "30"} if {
+	i := last_maxage_index(cmd)
+	cmd[i] == "--audit-log-maxage"
+	value := to_number(cmd[i + 1])
+}
 
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	i := last_maxage_index(cmd)
-	flag = get_flag_value(cmd[i])
+	flag = get_flag_value(cmd)
 	flag.value < 30
-	fixed = replace(cmd[i], flag.origin, "--audit-log-maxage=30")
-	path = flag_path(container, i)
+	path = flag_path(container, flag.index)
 	result = {
 		"alert": sprintf("Audit log retention period is %v days, which is too small (should be at least 30 days)", [flag.value]),
 		"failed_paths": [path],
-		"fix_paths": [{"path": path, "value": fixed}],
+		"fix_paths": [{"path": path, "value": flag.fixed}],
 	}
 }
 
