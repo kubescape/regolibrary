@@ -63,6 +63,38 @@ deny contains msga if {
 	}
 }
 
+## Host sensor failed to get config file content, or the content cannot be parsed
+deny contains msga if {
+	some obj in input
+	is_kubelet_info(obj)
+
+	command := obj.data.cmdLine
+
+	not is_feature_gate_set_via_cli(command)
+	contains(command, "--config")
+
+	not config_file_parses(obj)
+
+	msga := {
+		"alertMessage": "Failed to analyze config file",
+		"alertScore": 6,
+		"reviewPaths": [],
+		"failedPaths": [],
+		"fixPaths": [],
+		"packagename": "armo_builtins",
+		"alertObject": {"externalObjects": {
+			"apiVersion": obj.apiVersion,
+			"kind": obj.kind,
+			"metadata": obj.metadata,
+			"data": obj.data,
+		}},
+	}
+}
+
+config_file_parses(obj) if {
+	_ = yaml.unmarshal(base64.decode(obj.data.configFile.content))
+}
+
 ## Inner rules
 is_kubelet_info(obj) if {
 	obj.kind == "KubeletInfo"
