@@ -13,7 +13,7 @@ deny contains msga if {
 	fixed_path := get_fixed_path(result)
 
 	msga := {
-		"alertMessage": sprintf("the following service account: %v in the following namespace: %v mounts service account tokens in pods by default", [service_account.metadata.name, service_account.metadata.namespace]),
+		"alertMessage": sprintf("the following service account: %v in the following namespace: %v mounts service account tokens in pods by default", [service_account.metadata.name, object.get(service_account.metadata, "namespace", "default")]),
 		"alertScore": 9,
 		"packagename": "armo_builtins",
 		"fixPaths": fixed_path,
