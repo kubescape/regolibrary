@@ -1,0 +1,41 @@
+[
+    {
+        "alertMessage": "AlwaysAllow authorization mode is enabled",
+        "reviewPaths": [
+            "spec.containers[0].command[2]",
+            "spec.containers[0].command[4]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].command[2]",
+            "spec.containers[0].command[4]"
+        ],
+        "fixPaths": [
+            {
+                "path": "spec.containers[0].command[2]",
+                "value": "--authorization-mode=Node"
+            },
+            {
+                "path": "spec.containers[0].command[4]",
+                "value": "RBAC"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 2,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "labels": {
+                            "component": "kube-apiserver",
+                            "tier": "control-plane"
+                        },
+                        "name": "kube-apiserver-control-plane"
+                    }
+                }
+            ]
+        }
+    }
+]

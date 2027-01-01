@@ -27,57 +27,44 @@ is_api_server(obj) if {
 	endswith(obj.spec.containers[0].command[0], "kube-apiserver")
 }
 
-get_flag_values(cmd) := {"origin": origin, "values": values} if {
+get_flag_values(cmd, i) := {"path_index": i, "origin": origin, "prefix": "--authorization-mode=", "values": values} if {
 	re := " ?--authorization-mode=(.+?)(?: |$)"
-	matchs := regex.find_all_string_submatch_n(re, cmd, -1)
+	matchs := regex.find_all_string_submatch_n(re, cmd[i], -1)
 	count(matchs) == 1
 	values := [val | val := split(matchs[0][1], ",")[j]; val != ""]
 	origin := matchs[0][0]
 }
 
-# Assume flag set only once
-invalid_flag(container) := result if {
-	cmd := get_flags(container)
-	flag := get_flag_values(cmd[i])
-
-	# Check if include AlwaysAllow
-	"AlwaysAllow" in flag.values
-
-	# get fixed and failed paths
-	fixed_values := [val | val = flag.values[_]; val != "AlwaysAllow"]
-	fixed_flag = get_fixed_flag(fixed_values)
-	fixed_cmd = replace(cmd[i], flag.origin, fixed_flag)
-	path := flag_path(container, i)
-
-	result := {
-		"failed_paths": [path],
-		"fix_paths": [{
-			"path": path,
-			"value": fixed_cmd,
-		}],
-	}
-}
-
 # The value can also be the next argument: --authorization-mode AlwaysAllow
+get_flag_values(cmd, i) := {"path_index": i + 1, "origin": cmd[i + 1], "prefix": "", "values": values} if {
+	cmd[i] == "--authorization-mode"
+	values := [val | some val in split(cmd[i + 1], ","); val != ""]
+}
+
+# The API server enables the modes of every --authorization-mode,
+# so each one that includes AlwaysAllow fails.
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	cmd[i] == "--authorization-mode"
-	values := split(cmd[i + 1], ",")
-	"AlwaysAllow" in values
-
-	fixed_values := [val | some val in values; val != "AlwaysAllow"; val != ""]
-	path := flag_path(container, i + 1)
+	flags := [flag |
+		some i, _ in cmd
+		flag := get_flag_values(cmd, i)
+		"AlwaysAllow" in flag.values
+	]
+	count(flags) > 0
 
 	result := {
-		"failed_paths": [path],
-		"fix_paths": [{
-			"path": path,
-			"value": get_fixed_value(fixed_values),
-		}],
+		"failed_paths": [flag_path(container, flag.path_index) | some flag in flags],
+		"fix_paths": [fix |
+			some flag in flags
+			fix := {
+				"path": flag_path(container, flag.path_index),
+				"value": replace(cmd[flag.path_index], flag.origin, get_fixed_flag(flag)),
+			}
+		],
 	}
 }
 
-get_fixed_flag(values) := sprintf("--authorization-mode=%s", [get_fixed_value(values)])
+get_fixed_flag(flag) := concat("", [flag.prefix, get_fixed_value([val | some val in flag.values; val != "AlwaysAllow"])])
 
 # If no authorization-mode, set it to RBAC, as recommended by CIS
 get_fixed_value(values) := "RBAC" if count(values) == 0
