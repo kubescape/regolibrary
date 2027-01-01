@@ -1,0 +1,182 @@
+[
+    {
+        "alertMessage": "Pod: mypod has mounted configMap",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [
+            "spec.volumes[0].projected.sources[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[0]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "data": {
+                        "app.conf": "test"
+                    },
+                    "kind": "ConfigMap",
+                    "metadata": {
+                        "name": "kube-root-ca.crt"
+                    }
+                }
+            }
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted configMap",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [
+            "spec.volumes[1].projected.sources[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[1]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "data": {
+                        "app.conf": "test"
+                    },
+                    "kind": "ConfigMap",
+                    "metadata": {
+                        "name": "kube-root-ca.crt"
+                    }
+                }
+            }
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted configMap",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [
+            "spec.volumes[2].projected.sources[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[2]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "data": {
+                        "app.conf": "test"
+                    },
+                    "kind": "ConfigMap",
+                    "metadata": {
+                        "name": "kube-root-ca.crt"
+                    }
+                }
+            }
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted configMap",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [
+            "spec.volumes[3].projected.sources[0]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[3]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "data": {
+                        "app.conf": "test"
+                    },
+                    "kind": "ConfigMap",
+                    "metadata": {
+                        "name": "kube-root-ca.crt"
+                    }
+                }
+            }
+        ]
+    },
+    {
+        "alertMessage": "Pod: mypod has mounted configMap",
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "apiVersion": "v1",
+                    "kind": "Pod",
+                    "metadata": {
+                        "name": "mypod"
+                    }
+                }
+            ]
+        },
+        "deletePaths": [
+            "spec.volumes[4].projected.sources[1]"
+        ],
+        "failedPaths": [
+            "spec.containers[0].volumeMounts[4]"
+        ],
+        "fixPaths": [],
+        "packagename": "armo_builtins",
+        "relatedObjects": [
+            {
+                "object": {
+                    "apiVersion": "v1",
+                    "data": {
+                        "app.conf": "test"
+                    },
+                    "kind": "ConfigMap",
+                    "metadata": {
+                        "name": "kube-root-ca.crt"
+                    }
+                }
+            }
+        ]
+    }
+]

@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-secret
+stringData:
+  labels: a
+  token: b
+  password: c

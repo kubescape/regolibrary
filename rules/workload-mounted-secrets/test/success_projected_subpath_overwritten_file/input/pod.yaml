@@ -1,0 +1,96 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mypod
+spec:
+  containers:
+  - name: app
+    image: nginx:1.25
+    volumeMounts:
+    - name: downward-api
+      mountPath: /etc/labels
+      subPath: labels
+    - name: downward-api-dot
+      mountPath: /etc/dot/labels
+      subPath: labels
+    - name: downward-api
+      mountPath: /etc/dot-mount/labels
+      subPath: ./labels
+    - name: token
+      mountPath: /etc/token
+      subPath: token
+    - name: other-kind
+      mountPath: /etc/password
+      subPath: password
+    - name: downward-api-last
+      mountPath: /etc/last/labels
+      subPath: labels
+    - name: other-file-last
+      mountPath: /etc/other-file/labels
+      subPath: labels
+  volumes:
+  - name: downward-api
+    projected:
+      sources:
+      - secret:
+          name: app-secret
+      - downwardAPI:
+          items:
+          - path: labels
+            fieldRef:
+              fieldPath: metadata.labels
+  - name: downward-api-dot
+    projected:
+      sources:
+      - secret:
+          name: app-secret
+      - downwardAPI:
+          items:
+          - path: ./labels
+            fieldRef:
+              fieldPath: metadata.labels
+  - name: token
+    projected:
+      sources:
+      - secret:
+          name: app-secret
+      - serviceAccountToken:
+          path: token
+  - name: other-kind
+    projected:
+      sources:
+      - secret:
+          name: app-secret
+      - configMap:
+          name: other
+          optional:
+          items:
+          - key: secret
+            path: password
+  - name: downward-api-last
+    projected:
+      sources:
+      - secret:
+          name: app-secret
+      - secret:
+          name: app-secret-override
+      - downwardAPI:
+          items:
+          - path: labels
+            fieldRef:
+              fieldPath: metadata.labels
+  - name: other-file-last
+    projected:
+      sources:
+      - secret:
+          name: app-secret
+      - downwardAPI:
+          items:
+          - path: labels
+            fieldRef:
+              fieldPath: metadata.labels
+      - secret:
+          name: app-secret-override
+          items:
+          - key: labels
+            path: other
