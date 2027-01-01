@@ -1,0 +1,25 @@
+{
+    "name": "Kagent TLS verification disabled",
+    "attributes": {
+        "controlTypeTags": [
+            "security"
+        ]
+    },
+    "description": "Ensure Kagent ModelConfig and RemoteMCPServer resources do not disable TLS certificate verification. Setting spec.tls.disableVerify to true allows man-in-the-middle interception of prompts, tool arguments, results, and credentials.",
+    "remediation": "Remove spec.tls.disableVerify or set it to false across ModelConfig and RemoteMCPServer resources, and use valid TLS certificates for upstream endpoints.",
+    "rulesNames": [
+        "kagent-tls-verification-disabled"
+    ],
+    "test": "Check that ModelConfig and RemoteMCPServer resources under api.kagent.dev/v1alpha3 do not set spec.tls.disableVerify to true.",
+    "controlID": "C-0324",
+    "baseScore": 7.0,
+    "category": {
+        "name": "Workload"
+    },
+    "scanningScope": {
+        "matches": [
+            "cluster",
+            "file"
+        ]
+    }
+}

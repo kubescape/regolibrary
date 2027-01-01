@@ -1,0 +1,28 @@
+{
+  "name": "kagent-tls-verification-disabled",
+  "attributes": {
+    "hostSensorRule": "false",
+    "imageScanRelated": false
+  },
+  "ruleLanguage": "Rego",
+  "match": [
+    {
+      "apiGroups": [
+        "api.kagent.dev"
+      ],
+      "apiVersions": [
+        "v1alpha3"
+      ],
+      "resources": [
+        "ModelConfig",
+        "RemoteMCPServer"
+      ]
+    }
+  ],
+  "ruleDependencies": [],
+  "configInputs": [],
+  "controlConfigInputs": [],
+  "description": "Fails when a Kagent ModelConfig or RemoteMCPServer sets spec.tls.disableVerify to true, disabling TLS certificate verification for upstream connections.",
+  "remediation": "Remove spec.tls.disableVerify or set it to false, and configure trusted TLS certificates for the upstream ModelConfig or RemoteMCPServer endpoint.",
+  "ruleQuery": "armo_builtins"
+}

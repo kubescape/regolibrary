@@ -1,0 +1,12 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: failed-modelconfig-tls
+  namespace: kagent
+spec:
+  provider: OpenAI
+  model: gpt-4o
+  apiKeySecret: openai-secret
+  apiKeySecretKey: OPENAI_API_KEY
+  tls:
+    disableVerify: true

@@ -69,6 +69,10 @@ func TestAgentRuntimeFrameworkContract(t *testing.T) {
 			"api.kagent.dev/v1alpha3/ModelConfig",
 			"api.kagent.dev/v1alpha3/ModelProviderConfig",
 		}},
+		"C-0324": {"kagent-tls-verification-disabled", []string{
+			"api.kagent.dev/v1alpha3/ModelConfig",
+			"api.kagent.dev/v1alpha3/RemoteMCPServer",
+		}},
 		"C-0326": {"kagent-plaintext-upstream-endpoint", []string{
 			"api.kagent.dev/v1alpha3/RemoteMCPServer",
 			"api.kagent.dev/v1alpha3/ModelProviderConfig",
