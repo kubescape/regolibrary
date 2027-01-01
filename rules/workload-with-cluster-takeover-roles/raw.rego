@@ -262,7 +262,10 @@ is_takeover_action("", resource, verb) if {
 	verb in ["create", "*"]
 }
 
-is_takeover_action("", "serviceaccounts", verb) if verb in ["impersonate", "*"]
+is_takeover_action("", resource, verb) if {
+	resource in ["serviceaccounts", "*"]
+	verb in ["impersonate", "*"]
+}
 
 # A RoleBinding can grant "bind" on ClusterRoles: it allows binding them in its namespace.
 is_takeover_action("rbac.authorization.k8s.io", resource, verb) if {
