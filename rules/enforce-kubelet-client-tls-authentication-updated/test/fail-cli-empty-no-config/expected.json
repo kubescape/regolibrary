@@ -1,0 +1,23 @@
+[
+    {
+        "alertMessage": "kubelet client TLS authentication is not enabled",
+        "alertObject": {
+            "externalObjects": {
+                "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+                "data": {
+                    "cmdLine": "/usr/bin/kubelet --client-ca-file="
+                },
+                "kind": "KubeletInfo",
+                "metadata": {
+                    "name": ""
+                }
+            }
+        },
+        "alertScore": 6,
+        "reviewPaths": [],
+        "failedPaths": [],
+        "fixPaths": [],
+        "ruleStatus": "",
+        "packagename": "armo_builtins"
+    }
+]
