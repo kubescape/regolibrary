@@ -7,6 +7,7 @@ deny contains msga if {
 	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Pod", "Job", "CronJob"}
 	httproute := input[_]
 	httproute.kind in ["HTTPRoute", "GRPCRoute", "TLSRoute", "TCPRoute", "UDPRoute"]
+	may_be_attached(httproute)
 
 	svc := input[_]
 	svc.kind == "Service"
@@ -136,3 +137,57 @@ backend_reference_allowed(svc, route) if {
 	to.kind == "Service"
 	object.get(to, "name", svc.metadata.name) == svc.metadata.name
 }
+
+# A route is attached through its parentRefs. A parent without a status may still
+# accept the route, for example in a file scan.
+may_be_attached(route) if {
+	some ref in route.spec.parentRefs
+	not rejected_by_parent(route, ref)
+}
+
+# Default Gateways are not named in the route, so one that has not written a status
+# yet can't be noticed. A rejection by another one doesn't rule it out.
+may_be_attached(route) if {
+	not object.get(route.spec, "useDefaultGateways", "None") in ["", "None"]
+}
+
+rejected_by_parent(route, ref) if {
+	accepted := [accepted_status(parent, route) |
+		some parent in route.status.parents
+		parent_key(parent.parentRef, route) == parent_key(ref, route)
+	]
+	count(accepted) > 0
+	every status in accepted {
+		status == "False"
+	}
+}
+
+accepted_status(parent, route) := status if {
+	some condition in parent.conditions
+	condition.type == "Accepted"
+	is_current(condition, route)
+	status := condition.status
+} else := "Unknown"
+
+# A condition set for an older generation says nothing about the route as it is now.
+is_current(condition, route) if {
+	not condition.observedGeneration
+}
+
+is_current(condition, route) if {
+	not route.metadata.generation
+}
+
+is_current(condition, route) if {
+	condition.observedGeneration == route.metadata.generation
+}
+
+# The fields that identify a parent, with the defaults of the Gateway API.
+parent_key(ref, route) := [
+	object.get(ref, "group", "gateway.networking.k8s.io"),
+	object.get(ref, "kind", "Gateway"),
+	object.get(ref, "namespace", namespace_of(route)),
+	ref.name,
+	object.get(ref, "sectionName", ""),
+	object.get(ref, "port", 0),
+]

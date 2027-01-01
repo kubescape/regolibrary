@@ -1,0 +1,110 @@
+[
+  {
+    "alertMessage": "workload 'orders' is exposed through grpcroute 'orders'",
+    "failedPaths": [],
+    "fixPaths": [],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "metadata": {
+            "name": "orders"
+          }
+        }
+      ]
+    },
+    "relatedObjects": [
+      {
+        "object": {
+          "apiVersion": "gateway.networking.k8s.io/v1",
+          "kind": "GRPCRoute",
+          "metadata": {
+            "name": "orders",
+            "namespace": "shop"
+          },
+          "spec": {
+            "parentRefs": [
+              {
+                "name": "internal",
+                "namespace": "gateways"
+              }
+            ],
+            "useDefaultGateways": "All",
+            "hostnames": [
+              "orders.example.com"
+            ],
+            "rules": [
+              {
+                "matches": [
+                  {
+                    "method": {
+                      "service": "shop.v1.Orders"
+                    }
+                  }
+                ],
+                "backendRefs": [
+                  {
+                    "name": "orders",
+                    "port": 9090
+                  }
+                ]
+              }
+            ]
+          },
+          "status": {
+            "parents": [
+              {
+                "parentRef": {
+                  "group": "gateway.networking.k8s.io",
+                  "kind": "Gateway",
+                  "name": "internal",
+                  "namespace": "gateways"
+                },
+                "controllerName": "example.com/controller",
+                "conditions": [
+                  {
+                    "type": "Accepted",
+                    "status": "False",
+                    "reason": "NotAllowedByListeners"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "failedPaths": [
+          "spec.rules[0].backendRefs[0].name"
+        ],
+        "reviewPaths": [
+          "spec.rules[0].backendRefs[0].name"
+        ]
+      },
+      {
+        "object": {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "metadata": {
+            "name": "orders",
+            "namespace": "shop"
+          },
+          "spec": {
+            "type": "ClusterIP",
+            "selector": {
+              "app": "orders"
+            },
+            "ports": [
+              {
+                "port": 9090,
+                "targetPort": 9090
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+]
