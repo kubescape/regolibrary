@@ -19,13 +19,13 @@ deny contains msga if {
 	# check if sa has cluster takeover roles
 	role := input[_]
 	role.kind in ["Role", "ClusterRole"]
-	is_takeover_role(role)
 
 	rolebinding := input[_]
 	rolebinding.kind in ["RoleBinding", "ClusterRoleBinding"]
 	rolebinding.roleRef.name == role.metadata.name
 	rolebinding.roleRef.kind == role.kind
 	role_in_binding_scope(role, rolebinding)
+	is_takeover_role(role, rolebinding)
 	rolebinding.subjects[j].kind == "ServiceAccount"
 	rolebinding.subjects[j].name == sa.metadata.name
 	subject_namespace(rolebinding.subjects[j], rolebinding) == obj_namespace(sa)
@@ -181,7 +181,7 @@ is_same_namespace(metadata1, metadata2) if {
 }
 
 # look for rule allowing create/update workloads
-is_takeover_role(role) if {
+is_takeover_role(role, _) if {
 	takeover_resources := ["pods", "*"]
 	takeover_verbs := ["create", "update", "patch", "*"]
 	takeover_api_groups := ["", "*"]
@@ -196,7 +196,7 @@ is_takeover_role(role) if {
 }
 
 # look for rule allowing secret access
-is_takeover_role(role) if {
+is_takeover_role(role, _) if {
 	takeover_resources := ["secrets", "*"]
 	takeover_verbs := ["get", "list", "watch", "*"]
 	takeover_api_groups := ["", "*"]
@@ -210,3 +210,82 @@ is_takeover_role(role) if {
 	]
 	count(takeover_rule) > 0
 }
+
+# look for rule allowing another way to run code as, or to get the rights of, another account
+is_takeover_role(role, rolebinding) if {
+	rule := role.rules[_]
+	grants_takeover(rule.apiGroups[_], rule.resources[_], rule.verbs[_], rolebinding)
+}
+
+grants_takeover(api_group, resource, verb, _) if {
+	some group in ["", "apps", "batch", "rbac.authorization.k8s.io"]
+	api_group in [group, "*"]
+	is_takeover_action(group, resource, verb)
+}
+
+# These resources are cluster scoped, so a RoleBinding does not grant access to them.
+grants_takeover(api_group, resource, verb, rolebinding) if {
+	rolebinding.kind == "ClusterRoleBinding"
+	some group in ["", "rbac.authorization.k8s.io"]
+	api_group in [group, "*"]
+	is_cluster_takeover_action(group, resource, verb)
+}
+
+# A controller creates pods from its template, with any ServiceAccount of the namespace.
+is_takeover_action("apps", resource, verb) if {
+	resource in ["deployments", "replicasets", "daemonsets", "statefulsets", "*"]
+	verb in ["create", "update", "patch", "*"]
+}
+
+is_takeover_action("", "replicationcontrollers", verb) if verb in ["create", "update", "patch", "*"]
+
+is_takeover_action("batch", resource, verb) if {
+	resource in ["cronjobs", "*"]
+	verb in ["create", "update", "patch", "*"]
+}
+
+# The pod template of an existing Job can't be changed to run something else.
+is_takeover_action("batch", "jobs", verb) if verb in ["create", "*"]
+
+is_takeover_action("", resource, verb) if {
+	resource in ["pods/exec", "*/exec"]
+	verb in ["create", "get", "*"]
+}
+
+is_takeover_action("", resource, verb) if {
+	resource in ["pods/ephemeralcontainers", "*/ephemeralcontainers"]
+	verb in ["update", "patch", "*"]
+}
+
+is_takeover_action("", resource, verb) if {
+	resource in ["serviceaccounts/token", "*/token"]
+	verb in ["create", "*"]
+}
+
+is_takeover_action("", resource, verb) if {
+	resource in ["serviceaccounts", "*"]
+	verb in ["impersonate", "*"]
+}
+
+# A RoleBinding can grant "bind" on ClusterRoles: it allows binding them in its namespace.
+is_takeover_action("rbac.authorization.k8s.io", resource, verb) if {
+	resource in ["clusterroles", "roles", "*"]
+	verb in ["bind", "*"]
+}
+
+is_takeover_action("rbac.authorization.k8s.io", resource, verb) if {
+	resource in ["roles", "*"]
+	verb in ["escalate", "*"]
+}
+
+is_cluster_takeover_action("", resource, verb) if {
+	resource in ["users", "groups"]
+	verb in ["impersonate", "*"]
+}
+
+is_cluster_takeover_action("", resource, verb) if {
+	resource in ["nodes/proxy", "*/proxy"]
+	verb in ["get", "create", "*"]
+}
+
+is_cluster_takeover_action("rbac.authorization.k8s.io", "clusterroles", "escalate")
