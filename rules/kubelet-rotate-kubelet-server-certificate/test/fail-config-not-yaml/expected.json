@@ -1,0 +1,25 @@
+[
+    {
+        "alertMessage": "Failed to analyze config file",
+        "alertObject": {
+            "externalObjects": {
+                "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+                "kind": "KubeletInfo",
+                "metadata": {
+                    "name": "node-1"
+                },
+                "data": {
+                    "cmdLine": "/usr/bin/kubelet --config=/var/lib/kubelet/config.yaml",
+                    "configFile": {
+                        "content": "dGxzQ2VydEZpbGU6IFsK"
+                    }
+                }
+            }
+        },
+        "alertScore": 6,
+        "reviewPaths": [],
+        "failedPaths": [],
+        "fixPaths": [],
+        "packagename": "armo_builtins"
+    }
+]

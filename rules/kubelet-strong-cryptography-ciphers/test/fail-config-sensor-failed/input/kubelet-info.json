@@ -1,0 +1,10 @@
+{
+    "apiVersion": "hostdata.kubescape.cloud/v1beta0",
+    "kind": "KubeletInfo",
+    "metadata": {
+        "name": "node-1"
+    },
+    "data": {
+        "cmdLine": "/usr/bin/kubelet --config=/var/lib/kubelet/config.yaml"
+    }
+}
