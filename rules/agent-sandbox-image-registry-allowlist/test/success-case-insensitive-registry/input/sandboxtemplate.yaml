@@ -1,0 +1,17 @@
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxTemplate
+metadata:
+  name: case-insensitive-registry-template
+  namespace: default
+spec:
+  podTemplate:
+    spec:
+      runtimeClassName: gvisor
+      initContainers:
+      - name: setup
+        image: Localhost/app:v1
+      containers:
+      - name: docker-upper
+        image: Docker.io/org/app:v1
+      - name: ghcr-lower
+        image: ghcr.io/org/app:v1
