@@ -1,0 +1,122 @@
+[
+  {
+    "alertMessage": "Audit log retention period value \"abc\" is not a valid integer",
+    "failedPaths": [
+      "spec.containers[0].command[2]"
+    ],
+    "reviewPaths": [
+      "spec.containers[0].command[2]"
+    ],
+    "deletePaths": null,
+    "fixPaths": [
+      {
+        "path": "spec.containers[0].command[2]",
+        "value": "30"
+      }
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 2,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "kube-apiserver-a"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "Audit log retention period value \"\" is not a valid integer",
+    "failedPaths": [
+      "spec.containers[0].command[1]"
+    ],
+    "reviewPaths": [
+      "spec.containers[0].command[1]"
+    ],
+    "deletePaths": null,
+    "fixPaths": [
+      {
+        "path": "spec.containers[0].command[1]",
+        "value": "--audit-log-maxage=30"
+      }
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 2,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "kube-apiserver-b"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "Audit log retention period value \"\" is not a valid integer",
+    "failedPaths": [
+      "spec.containers[0].command[1]"
+    ],
+    "reviewPaths": [
+      "spec.containers[0].command[1]"
+    ],
+    "deletePaths": null,
+    "fixPaths": [
+      {
+        "path": "spec.containers[0].command[1]",
+        "value": "--audit-log-maxage=30"
+      }
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 2,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "kube-apiserver-c"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "alertMessage": "Audit log retention period value \"\" is not a valid integer",
+    "failedPaths": [
+      "spec.containers[0].command[1]"
+    ],
+    "reviewPaths": [
+      "spec.containers[0].command[1]"
+    ],
+    "deletePaths": null,
+    "fixPaths": [
+      {
+        "path": "spec.containers[0].command[1]",
+        "value": "--audit-log-maxage=30"
+      }
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 2,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "kube-apiserver-d"
+          }
+        }
+      ]
+    }
+  }
+]

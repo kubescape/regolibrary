@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-apiserver-b
+  namespace: kube-system
+spec:
+  containers:
+  - name: kube-apiserver
+    image: registry.k8s.io/kube-apiserver:v1.31.1
+    command:
+    - kube-apiserver
+    - --audit-log-maxage
+    - "60"
+    - --audit-log-maxage=0x5

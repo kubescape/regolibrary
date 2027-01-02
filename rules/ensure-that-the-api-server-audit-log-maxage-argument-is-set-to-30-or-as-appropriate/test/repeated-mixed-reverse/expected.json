@@ -1,0 +1,32 @@
+[
+  {
+    "alertMessage": "Audit log retention period is 5 days, which is too small (should be at least 30 days)",
+    "failedPaths": [
+      "spec.containers[0].command[3]"
+    ],
+    "reviewPaths": [
+      "spec.containers[0].command[3]"
+    ],
+    "deletePaths": null,
+    "fixPaths": [
+      {
+        "path": "spec.containers[0].command[3]",
+        "value": "--audit-log-maxage=30"
+      }
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 2,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "kube-apiserver"
+          }
+        }
+      ]
+    }
+  }
+]
