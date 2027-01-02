@@ -26,9 +26,8 @@ deny contains msga if {
 	rolebinding.roleRef.name == role.metadata.name
 	rolebinding.roleRef.kind == role.kind
 	role_in_binding_scope(role, rolebinding)
-	rolebinding.subjects[j].kind == "ServiceAccount"
-	rolebinding.subjects[j].name == sa.metadata.name
-	subject_namespace(rolebinding.subjects[j], rolebinding) == obj_namespace(sa)
+	subject := rolebinding.subjects[j]
+	subject_is_sa(subject, rolebinding, sa)
 
 	deletePath := sprintf("subjects[%d]", [j])
 
@@ -162,6 +161,29 @@ role_in_binding_scope(role, rolebinding) if {
 	role.kind == "Role"
 	rolebinding.kind == "RoleBinding"
 	obj_namespace(role) == obj_namespace(rolebinding)
+}
+
+# subject_is_sa - the subject grants its role to the ServiceAccount. A request with the
+# token of a ServiceAccount has a user name and three groups, so a binding can name
+# these instead of the ServiceAccount itself.
+subject_is_sa(subject, rolebinding, sa) if {
+	subject.kind == "ServiceAccount"
+	subject.name == sa.metadata.name
+	subject_namespace(subject, rolebinding) == obj_namespace(sa)
+}
+
+subject_is_sa(subject, _, sa) if {
+	subject.kind == "User"
+	subject.name == sprintf("system:serviceaccount:%v:%v", [obj_namespace(sa), sa.metadata.name])
+}
+
+subject_is_sa(subject, _, sa) if {
+	subject.kind == "Group"
+	subject.name in {
+		"system:serviceaccounts",
+		sprintf("system:serviceaccounts:%v", [obj_namespace(sa)]),
+		"system:authenticated",
+	}
 }
 
 # A RoleBinding can leave out the namespace of a ServiceAccount subject,
