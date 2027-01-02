@@ -1,0 +1,26 @@
+[
+  {
+    "alertMessage": "RemoteMCPServer 'failed-remote-mcp-tls' disables TLS certificate verification at spec.tls.disableVerify",
+    "failedPaths": [
+      "spec.tls.disableVerify"
+    ],
+    "fixPaths": [],
+    "reviewPaths": [
+      "spec.tls.disableVerify"
+    ],
+    "ruleStatus": "",
+    "packagename": "armo_builtins",
+    "alertScore": 7,
+    "alertObject": {
+      "k8sApiObjects": [
+        {
+          "apiVersion": "api.kagent.dev/v1alpha3",
+          "kind": "RemoteMCPServer",
+          "metadata": {
+            "name": "failed-remote-mcp-tls"
+          }
+        }
+      ]
+    }
+  }
+]

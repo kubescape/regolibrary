@@ -1,0 +1,11 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: failed-remote-mcp-upper-http-tls
+  namespace: kagent
+spec:
+  description: MCP server admitted via uppercase HTTP:// with tls.disableVerify true (kagent#3757)
+  protocol: STREAMABLE_HTTP
+  url: HTTP://tools.example.internal/mcp
+  tls:
+    disableVerify: true

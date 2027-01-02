@@ -1,0 +1,11 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: failed-remote-mcp-tls
+  namespace: kagent
+spec:
+  description: MCP server with TLS verification disabled
+  protocol: STREAMABLE_HTTP
+  url: https://tools.example.internal/mcp
+  tls:
+    disableVerify: true

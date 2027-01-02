@@ -75,6 +75,12 @@
             }
         },
         {
+            "controlID": "C-0324",
+            "patch": {
+                "name": "Kagent TLS verification disabled"
+            }
+        },
+        {
             "controlID": "C-0326",
             "patch": {
                 "name": "Kagent plaintext upstream endpoint"
