@@ -63,7 +63,7 @@ deny contains msga if {
 # Fails if workload has a container that allow privilege escalation
 deny contains msga if {
 	start_of_path := "spec.template.spec."
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
 	not is_windows_pod(wl.spec.template.spec)
@@ -83,7 +83,7 @@ deny contains msga if {
 # Fails if workload has an init container that allow privilege escalation
 deny contains msga if {
 	start_of_path := "spec.template.spec."
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
 	not is_windows_pod(wl.spec.template.spec)

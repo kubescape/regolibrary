@@ -57,7 +57,7 @@ deny contains msga if {
 }
 
 deny contains msga if {
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	start_of_path := "spec.template.spec."
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
@@ -75,7 +75,7 @@ deny contains msga if {
 }
 
 deny contains msga if {
-	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job"}
+	spec_template_spec_patterns := {"Deployment", "ReplicaSet", "DaemonSet", "StatefulSet", "Job", "ReplicationController"}
 	start_of_path := "spec.template.spec."
 	wl := input[_]
 	spec_template_spec_patterns[wl.kind]
