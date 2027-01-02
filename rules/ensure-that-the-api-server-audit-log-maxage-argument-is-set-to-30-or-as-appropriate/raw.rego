@@ -27,42 +27,190 @@ is_api_server(obj) if {
 	endswith(obj.spec.containers[0].command[0], "kube-apiserver")
 }
 
-# pflag accepts the value after "=" or as the next argument, and uses the last
-# occurrence of a repeated flag.
+# A token that looks like another flag (not a signed numeric value) must not
+# be consumed as this flag's value; consuming it would produce a bad remediation.
+is_flag_like(token) if startswith(token, "--")
+is_flag_like(token) if regex.match(`^-[a-zA-Z]`, token)
+
+# pflag uses the last occurrence of a repeated flag.
 last_maxage_index(cmd) := max({i |
 	some i, arg in cmd
 	split(arg, "=")[0] == "--audit-log-maxage"
 })
 
-get_flag_value(cmd) := {"index": i, "value": value, "fixed": "--audit-log-maxage=30"} if {
+# Locate --audit-log-maxage in the combined command/args list. pflag accepts
+# both "--audit-log-maxage=30" and the separate "--audit-log-maxage", "30"
+# form, so handle both. path_index is the element to rewrite when remediating.
+find_maxage_flag(cmd) := {
+	"path_index": i,
+	"raw_value": raw,
+	"fix_value": "--audit-log-maxage=30",
+} if {
 	i := last_maxage_index(cmd)
-	startswith(cmd[i], "--audit-log-maxage=")
-	value := to_number(trim_prefix(cmd[i], "--audit-log-maxage="))
+	token := cmd[i]
+	startswith(token, "--audit-log-maxage=")
+	raw := trim_prefix(token, "--audit-log-maxage=")
 }
 
-get_flag_value(cmd) := {"index": i + 1, "value": value, "fixed": "30"} if {
+find_maxage_flag(cmd) := {
+	"path_index": i + 1,
+	"raw_value": cmd[i + 1],
+	"fix_value": "30",
+} if {
 	i := last_maxage_index(cmd)
-	cmd[i] == "--audit-log-maxage"
-	value := to_number(cmd[i + 1])
+	token := cmd[i]
+	token == "--audit-log-maxage"
+	i + 1 < count(cmd)
+	not is_flag_like(cmd[i + 1])
 }
+
+find_maxage_flag(cmd) := {
+	"path_index": i,
+	"raw_value": "",
+	"fix_value": "--audit-log-maxage=30",
+} if {
+	i := last_maxage_index(cmd)
+	token := cmd[i]
+	token == "--audit-log-maxage"
+	is_flag_like(cmd[i + 1])
+}
+
+find_maxage_flag(cmd) := {
+	"path_index": i,
+	"raw_value": "",
+	"fix_value": "--audit-log-maxage=30",
+} if {
+	i := last_maxage_index(cmd)
+	token := cmd[i]
+	token == "--audit-log-maxage"
+	i + 1 == count(cmd)
+}
+
+# pflag parses int flags with strconv.ParseInt(s, 0, 64): base 0, optional sign,
+# and optional underscores between digits (including after a base prefix, as Go
+# allows). Reject values outside the signed 64-bit range and bound the
+# conversion by significant digits (after stripping leading zeros), so
+# arbitrarily long zero-padded values stay cheap and remain valid.
+
+audit_log_parse_int(s) := value if {
+	count(s) > 0
+	value := audit_log_parse_clean_int(s)
+	value >= -9223372036854775808
+	value <= 9223372036854775807
+}
+
+# Decimal (base 10). Strip underscores, then parse; to_number does not accept
+# a leading '+', so handle it explicitly. int64 has at most 19 decimal digits.
+audit_log_parse_clean_int(s) := audit_log_signed_decimal(s) if {
+	regex.match(`^[+-]?(0|[1-9](_?[0-9])*)$`, s)
+}
+
+# Hexadecimal.
+audit_log_parse_clean_int(s) := audit_log_signed_base_int(s, 2, 16) if {
+	regex.match(`^[+-]?0[xX]_?[0-9a-fA-F](_?[0-9a-fA-F])*$`, s)
+}
+
+# Binary.
+audit_log_parse_clean_int(s) := audit_log_signed_base_int(s, 2, 2) if {
+	regex.match(`^[+-]?0[bB]_?[01](_?[01])*$`, s)
+}
+
+# Octal with 0o/0O prefix.
+audit_log_parse_clean_int(s) := audit_log_signed_base_int(s, 2, 8) if {
+	regex.match(`^[+-]?0[oO]_?[0-7](_?[0-7])*$`, s)
+}
+
+# Legacy octal with leading 0 (also matches 00, 0_0, etc.; plain "0" is decimal).
+audit_log_parse_clean_int(s) := audit_log_signed_base_int(s, 1, 8) if {
+	regex.match(`^[+-]?0_?[0-7](_?[0-7])*$`, s)
+}
+
+audit_log_signed_decimal(s) := value if {
+	sign := audit_log_sign(s)
+	raw := substring(s, audit_log_sign_len(s), count(s) - audit_log_sign_len(s))
+	digits := replace(raw, "_", "")
+	count(digits) <= 19
+	n := to_number(digits)
+	value := sign * n
+}
+
+# Strip leading zeros before applying the significant-digit cap: they do not
+# change the value, so a long zero-padded literal must not be rejected. 64
+# significant digits cover every valid int64 value in any of these bases.
+audit_log_signed_base_int(s, prefix_len, base) := value if {
+	sign := audit_log_sign(s)
+	raw := substring(s, prefix_len + audit_log_sign_len(s), count(s) - (prefix_len + audit_log_sign_len(s)))
+	digits := replace(raw, "_", "")
+	significant := trim_left(digits, "0")
+	count(significant) <= 64
+	value := sign * audit_log_digits_to_int(significant, base)
+}
+audit_log_sign(s) := -1 if startswith(s, "-")
+else := 1
+
+audit_log_sign_len(s) := 1 if startswith(s, "-")
+else := 1 if startswith(s, "+")
+else := 0
+
+audit_log_digits_to_int(digits, _) := 0 if {
+	trimmed := trim_left(digits, "0")
+	trimmed == ""
+}
+
+audit_log_digits_to_int(digits, base) := sum([
+audit_log_digit_weight(chars, base, i) |
+	some i in numbers.range(0, count(chars) - 1)
+]) if {
+	trimmed := trim_left(digits, "0")
+	trimmed != ""
+	chars := split(trimmed, "")
+}
+
+audit_log_digit_weight(chars, base, i) := audit_log_digit_value(chars[i]) * audit_log_int_pow(base, (count(chars) - 1) - i)
+
+audit_log_int_pow(_, 0) := 1
+audit_log_int_pow(base, exp) := product([base | some _ in numbers.range(1, exp)]) if exp > 0
+
+audit_log_digit_value(c) := n if {
+	n := indexof("0123456789abcdef", lower(c))
+	n >= 0
+}
+
+# Normalize the value to a string: command/args entries from a manifest can
+# be parsed as numbers even though Pod specs declare them as strings.
+audit_log_normalize_value(flag) := sprintf("%v", [flag.raw_value])
 
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	flag = get_flag_value(cmd)
-	flag.value < 30
-	path = flag_path(container, flag.index)
-	result = {
-		"alert": sprintf("Audit log retention period is %v days, which is too small (should be at least 30 days)", [flag.value]),
+	flag := find_maxage_flag(cmd)
+	raw_value := audit_log_normalize_value(flag)
+	value := audit_log_parse_int(raw_value)
+	value < 30
+	path := flag_path(container, flag.path_index)
+	result := {
+		"alert": sprintf("Audit log retention period is %v days, which is too small (should be at least 30 days)", [value]),
 		"failed_paths": [path],
-		"fix_paths": [{"path": path, "value": flag.fixed}],
+		"fix_paths": [{"path": path, "value": flag.fix_value}],
 	}
 }
 
 invalid_flag(container) := result if {
 	cmd := get_flags(container)
-	full_cmd = concat(" ", cmd)
-	not contains(full_cmd, "--audit-log-maxage")
-	result = {
+	flag := find_maxage_flag(cmd)
+	raw_value := audit_log_normalize_value(flag)
+	not audit_log_parse_int(raw_value)
+	path := flag_path(container, flag.path_index)
+	result := {
+		"alert": sprintf("Audit log retention period value %q is not a valid integer", [raw_value]),
+		"failed_paths": [path],
+		"fix_paths": [{"path": path, "value": flag.fix_value}],
+	}
+}
+
+invalid_flag(container) := result if {
+	cmd := get_flags(container)
+	not find_maxage_flag(cmd)
+	result := {
 		"alert": "Audit log retention period is not set",
 		"failed_paths": [],
 		"fix_paths": [{
